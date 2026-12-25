@@ -1,0 +1,70 @@
+# ---------------------------------------------------------------------------
+# Build output and compiled binaries
+# ---------------------------------------------------------------------------
+/bin/
+/dist/
+/node_modules/
+npm/wasm/ai18n.wasm
+npm/wasm/wasm_exec.js
+npm/*.tgz
+/ai18n
+/ai18n.exe
+*.exe
+*.dll
+*.so
+*.dylib
+*.test
+
+# ---------------------------------------------------------------------------
+# Test, coverage, profile, and fuzz artifacts
+# ---------------------------------------------------------------------------
+coverage.out
+coverage.*
+__pycache__/
+*.pyc
+*.coverprofile
+*.prof
+*.out
+testdata/fuzz/
+.cache/
+tmp/
+
+# ---------------------------------------------------------------------------
+# Local environment and logs
+# ---------------------------------------------------------------------------
+.env
+.env.*
+!.env.example
+*.log
+
+# ---------------------------------------------------------------------------
+# Go workspace files (created locally, not shared)
+# ---------------------------------------------------------------------------
+go.work
+go.work.sum
+
+# ---------------------------------------------------------------------------
+# OS and editor metadata
+# ---------------------------------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# ---------------------------------------------------------------------------
+# Private assistant/agent instructions and local tooling state
+# ---------------------------------------------------------------------------
+.claude/
+.cursor/
+.windsurf/
+.continue/
+.codex/
+AGENTS.md
+CLAUDE.md
+!agents/templates/AGENTS.md
+
+# NOTE: .ai18n.json, catalog files, and locale files are project source and
+# MUST be committed. Do not add them here.

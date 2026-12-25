@@ -1,0 +1,161 @@
+# Using ai18n with AI coding agents
+
+`ai18n` is built for the AI era: agents can add and update copy fast, while
+humans still review, trace, and approve what ships. This folder contains drop-in
+rules and workflows for **Claude Code**, **Cursor**, and **Codex** (or any agent
+that reads a Markdown rule file), plus the scanner/translation loops that keep
+agents inside the catalog instead of scattering hardcoded strings.
+
+## The core loop
+
+```text
+agent edits code
+  ├─ needs new copy  -> ai18n add "Source" --translation xx-YY="..."
+  ├─ changes copy    -> ai18n set <locale> --source "Source" --text "..."
+  ├─ finds hardcoded -> ai18n scan          (errors + warnings, triage with ai18n-ignore)
+  └─ finishes        -> ai18n update && ai18n check && ai18n scan --strict
+```
+
+`ai18n check` is the final gate for catalog integrity, locales, generated files,
+references, format verbs and `{placeholders}`. `ai18n scan` is the best-effort
+detector for strings that never entered the catalog; `ai18n update` (or
+`ai18n watch` while editing) incrementally refreshes the SQLite index
+(`backend/i18n/locations.sqlite`, reusing rows when size and nanosecond mtime
+are unchanged and falling back to SHA-256), and `ai18n locations` returns the
+exact 1-based `file:line` plus 0-based `start_byte`/`end_byte` offsets of each
+`i18n.VarName` selector for direct edits. `ai18n watch` polls scanned Go source
+metadata (path, size, nanosecond mtime) and runs the same incremental update
+whenever it changes. Project `ignore` patterns and directory `.ai18nignore` /
+`ai18nIgnore` files exclude paths from Go source discovery, the SQLite index,
+`watch`, and `scan`; scanner-only `scan_ignore` adds more for `scan`.
+
+## Templates (copy into your project)
+
+| File | Use it as |
+| --- | --- |
+| [`templates/AGENTS.md`](templates/AGENTS.md) | `AGENTS.md` (Codex and generic agents) |
+| [`templates/AGENTS.md`](templates/AGENTS.md) | `CLAUDE.md` or `.claude/CLAUDE.md` (Claude Code) |
+| [`templates/cursor-ai18n.mdc`](templates/cursor-ai18n.mdc) | `.cursor/rules/ai18n.mdc` (Cursor rules, always applied) |
+
+Keep the rule file committed with your project (do not confuse it with this
+repository's own gitignored local `CLAUDE.md`/`AGENTS.md`).
+
+## Claude Code guide
+
+1. Copy the rules into your project root. There is no template in the npm
+   package; use a repository checkout (or download the file from GitHub):
+
+   ```bash
+   # From an ai18n repository checkout (substitute its path):
+   cp /path/to/ai18n/agents/templates/AGENTS.md CLAUDE.md
+
+   # Or symlink it from a vendored checkout:
+   ln -s /path/to/ai18n/agents/templates/AGENTS.md CLAUDE.md
+   ```
+
+   Claude Code loads `CLAUDE.md` automatically for every task; `.claude/CLAUDE.md`
+   also works if you keep it under `.claude/`. Keep the copied rule file
+   committed with your project (do not confuse it with this repository's own
+   gitignored local `CLAUDE.md`/`AGENTS.md`).
+2. Optional project slash commands can wrap the same CLI calls, for example
+   `.claude/commands/i18n-add.md`:
+
+   ```markdown
+   Add a message to the ai18n catalog and regenerate everything.
+   Arguments: $ARGUMENTS (source text and optionally `--translation locale=text`).
+   Run: `ai18n add $ARGUMENTS`, then `ai18n update && ai18n check`.
+   Use the generated variable name in the calling code.
+   ```
+3. Ask Claude Code to run `ai18n scan` before finishing UI work, and
+   `ai18n scan --strict` in CI-sensitive tasks. Use `ai18n locations --source
+   "<text>"` to jump to file:line and byte-offset references (after `ai18n
+   update` or `ai18n watch` has refreshed the SQLite index), and `ai18n status`
+   for a quick catalog summary. While editing Go files, `ai18n watch` polls
+   source metadata and keeps manifest locations, the SQLite index, and
+   generated files refreshed incrementally (default `watch_interval`/`30s`,
+   allowed `100ms..24h`).
+4. Keep the rule "no AI attribution" in the template: commit messages, PRs,
+   tags, and docs must not add Claude/Anthropic co-author or generated-by lines.
+
+## Cursor guide
+
+1. Copy [`templates/cursor-ai18n.mdc`](templates/cursor-ai18n.mdc) to
+   `.cursor/rules/ai18n.mdc` in your project (Project Rules, `alwaysApply: true`).
+   Older Cursor setups can paste the same content into `.cursorrules`.
+2. In Cursor Agent mode, prompt for behavior changes explicitly:
+   "Add all new user-facing copy through `ai18n add` with translations for every
+   configured locale; do not hardcode strings; run `ai18n update`, `ai18n check`,
+   and `ai18n scan --strict` before finishing."
+3. Cursor's Agent can read the scan output and `ai18n locations` rows (with
+   byte offsets) directly to fix hardcoded strings and update references, and
+   can run `ai18n watch` to refresh the index incrementally while editing.
+
+## Codex guide
+
+1. Copy [`templates/AGENTS.md`](templates/AGENTS.md) to `AGENTS.md` at your
+   repository root. Codex reads `AGENTS.md` automatically for instructions.
+2. Give Codex concrete tasks:
+   - "Run `ai18n scan --json`, add each real user-facing warning with
+     `ai18n add` and translations, then `ai18n update && ai18n check`."
+   - "Translate all missing entries: `ai18n missing`, `ai18n export translations.csv`,
+     fill the locale columns preserving tags/source/placeholders, then
+     `ai18n import translations.csv && ai18n check`."
+3. Because Codex often works in generated-code loops, remind it that
+   `messages_gen.go`, generated React/Vue modules, `manifest.json`, and locale
+   JSON are produced by ai18n — never hand-edit them; use the CLI.
+
+## Workflows
+
+- [`workflows/add-message.md`](workflows/add-message.md) — agent adds a message
+  and wires it into code correctly.
+- [`workflows/scan-hardcoded.md`](workflows/scan-hardcoded.md) — scanner tiers
+  (`error` / `warning` / `ignore`), triage rules, and the closed loop.
+- [`workflows/batch-translate.md`](workflows/batch-translate.md) — AI translation
+  and missing-translation repair through CSV/TSV tables.
+
+## Scanner rules (error / warning / ignore)
+
+`ai18n scan` classifies findings:
+
+- **error** — definite raw `i18n.M("literal")` calls; always exit `1`. Replace
+  with a generated `i18n.M_EN_...` variable.
+- **warning** — suspected hardcoded user-facing text: JSX text, user-facing
+  attributes (`title`, `placeholder`, `alt`, `aria-label`, ...), `alert`/`confirm`,
+  toast/notification messages, Go `errors.New`/`fmt.Errorf`/`http.Error`/gin
+  message fields, Python `raise ...(...)`/`flash`/`jsonify`/`abort`. Warnings
+  exit `0` unless `--strict` is passed.
+- **ignore** — lines containing `ai18n-ignore` (the next line is also ignored),
+  files containing `ai18n-ignore-file`, paths matching project config
+  `ignore`, layered directory `.ai18nignore`/`ai18nIgnore` files
+  (gitignore-like: `*`, `**`, `?`, `[...]`, trailing `/`, trailing `/**`,
+  leading `/`, `!` negation; last match wins), and scanner-only `scan_ignore`
+  in `.ai18n.json`/`.ai18n.yaml` (directory prefixes, globs, trailing `/**`).
+  Ignore files themselves are never scanned; as with git, `!` cannot re-include
+  a file beneath an ignored parent directory. Built-in skips: dot dirs,
+  `node_modules`, `vendor`, `dist`, `build`, `bin`, `tmp`, `testdata`, `tests`,
+  `test`, `__tests__`, `fixtures`, `coverage`, `i18n`, `locales`; test/generated
+  files are skipped.
+
+Not every string is user-facing (`logger.Info("payment completed")`,
+`db.Where("user_id = ?", id)`, `http.MethodPost`); the scanner only matches
+known UI/error/message patterns so warnings stay reviewable. When in doubt,
+let the AI agent triage the warning and add `ai18n-ignore` with a reason rather
+than weakening the rule globally.
+
+## Suggested agent prompt
+
+```text
+You are working in an ai18n project.
+- Never hardcode user-facing text. Find it with `ai18n scan`.
+- Add new copy with `ai18n add "<primary text>" --translation <locale>="<text>" ...`.
+- Keep all locales complete; edit translations with `ai18n set` or
+  `ai18n export`/`ai18n import` tables. Never hand-edit manifest.json, locale
+  JSON, messages_gen.go, or generated interfaces.
+- Preserve format verbs (%s, %d, ...) and {placeholders} exactly.
+- Run `ai18n update && ai18n check && ai18n scan --strict` before finishing.
+  Use `ai18n watch` for incremental metadata-driven refresh while editing, and
+  `ai18n locations --json` (byte offsets) to patch references precisely.
+- Respect `ignore` in project config and `.ai18nignore`/`ai18nIgnore` files;
+  do not weaken them to hide real user-facing copy.
+- Do not add AI attribution lines to commits, PRs, tags, or docs.
+```

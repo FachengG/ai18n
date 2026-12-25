@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "seed": "ai18n",
+  "source_locale": "en-US",
+  "tag_prefix": "m_",
+  "tag_length": 4,
+  "messages": [
+    {
+      "tag": "m_DrFj",
+      "source": "Repay Shareholder Loan",
+      "locations": [
+        "backend/server/handler.go"
+      ]
+    },
+    {
+      "tag": "m_JF34",
+      "source": "Welcome, {name}",
+      "locations": [
+        "backend/server/handler.go"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,59 @@
+{
+  "name": "@good4everyone/ai18n",
+  "version": "1.0.0",
+  "description": "ai18n — i18n for the AI era: CLI launcher plus JavaScript/TypeScript WebAssembly API for deterministic tags, readable identifiers and locale codes",
+  "license": "MIT",
+  "author": "Facheng Guo",
+  "homepage": "https://github.com/FachengG/ai18n",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/FachengG/ai18n.git",
+    "directory": "npm"
+  },
+  "bugs": {
+    "url": "https://github.com/FachengG/ai18n/issues"
+  },
+  "type": "module",
+  "main": "./index.mjs",
+  "module": "./index.mjs",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs",
+      "default": "./index.mjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "ai18n": "bin/ai18n.cjs"
+  },
+  "files": [
+    "bin/ai18n.cjs",
+    "index.mjs",
+    "index.d.ts",
+    "wasm/ai18n.wasm",
+    "wasm/wasm_exec.js",
+    "README.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "i18n",
+    "l10n",
+    "localization",
+    "catalog",
+    "translation",
+    "golang",
+    "react",
+    "vue",
+    "wasm",
+    "webassembly",
+    "typescript",
+    "cli"
+  ]
+}

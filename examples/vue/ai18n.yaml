@@ -1,0 +1,9 @@
+schema_version: 1
+source_locale: en-US
+manifest: backend/i18n/manifest.json
+locales: backend/i18n/locales
+locations_db: backend/i18n/locations.sqlite
+go_output: backend/i18n/messages_gen.go
+generate:
+  - language: vue
+    output: frontend/src/i18n/messages.ts

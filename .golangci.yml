@@ -1,0 +1,26 @@
+version: "2"
+
+run:
+  timeout: 5m
+  tests: true
+
+linters:
+  default: standard
+  enable:
+    - errorlint
+    - misspell
+    - unconvert
+    - nilerr
+  exclusions:
+    rules:
+      # Tests intentionally use helpers and table-driven patterns that trip
+      # strict errcheck/unused heuristics.
+      - path: _test\.go
+        linters:
+          - errcheck
+          - unused
+          - errorlint
+
+formatters:
+  enable:
+    - gofmt

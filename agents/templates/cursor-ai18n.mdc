@@ -1,0 +1,30 @@
+---
+description: ai18n catalog rules for user-facing text
+alwaysApply: true
+---
+
+# ai18n rules
+
+- Never hardcode user-facing copy (buttons, labels, placeholders, errors,
+  notices, empty states). Use the ai18n catalog.
+- Never hand-edit `manifest.json`, `locales/*.json`, `messages_gen.go`, the
+  SQLite location index, or generated interfaces. Use `ai18n add`, `ai18n set`,
+  `ai18n update`, `ai18n generate`, `ai18n export`/`import`.
+- `ai18n add "<primary text>" --translation <locale>="<text>" ...` creates the
+  tag, variable, locale entries, and refreshes generated files. Use the printed
+  variable in code.
+- Preserve `{placeholders}` and `%s`/`%d` format verbs exactly: same count and
+  order as the source (`ai18n check` validates both).
+- Before finishing run: `ai18n update && ai18n check && ai18n scan --strict`.
+- Use `ai18n scan` to find hardcoded text (`ai18n scan --json` for structured
+  findings); errors (`i18n.M("literal")`) must be fixed; warnings need triage
+  (add to catalog or `ai18n-ignore` with a reason). Use `ai18n locations
+  --json` after `ai18n update` (or `ai18n watch`) for exact `file:line` plus
+  `start_byte`/`end_byte` reference offsets; `ai18n watch` polls Go source
+  metadata and refreshes the index incrementally when it changes.
+- Respect `ignore` in project config and directory `.ai18nignore`/`ai18nIgnore`
+  files (gitignore-like patterns; also `scan_ignore` for scanner-only rules).
+  They exclude paths from Go source scanning, the SQLite index, `watch`, and
+  `scan`; never weaken them to hide real user-facing copy. As with git, `!`
+  cannot re-include a file beneath an ignored parent directory.
+- Never change the seed or add AI attribution to commits/docs/PRs.
