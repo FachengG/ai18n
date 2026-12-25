@@ -19,7 +19,7 @@ import (
 )
 
 // Version is injected at build time via
-// -ldflags "-X main.Version=v1.0.0".
+// -ldflags "-X main.Version=v1.0.1".
 var Version = "dev"
 
 func ok(value interface{}) map[string]interface{} {

@@ -4,7 +4,7 @@
 # Requires npm/wasm/ai18n.wasm and npm/wasm/wasm_exec.js (run `make wasm` first).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-VERSION="${VERSION:-1.0.0}"
+VERSION="${VERSION:-1.0.1}"
 VERSION="${VERSION#v}"
 if [ ! -f npm/wasm/ai18n.wasm ] || [ ! -f npm/wasm/wasm_exec.js ]; then
   echo "package-js: npm/wasm artifacts missing; run 'make wasm' first" >&2

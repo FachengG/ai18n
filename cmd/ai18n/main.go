@@ -23,7 +23,7 @@ import (
 
 // Version is the CLI version. Release builds override it with
 //
-//	-ldflags "-X main.Version=v1.0.0"
+//	-ldflags "-X main.Version=v1.0.1"
 //
 // When built by `go install module@version` without ldflags, effectiveVersion
 // falls back to the module version embedded by the Go toolchain.

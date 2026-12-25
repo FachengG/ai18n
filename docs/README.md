@@ -9,6 +9,8 @@ here:
 
 | Document | What it covers |
 | --- | --- |
+| [`install/README.md`](install/README.md) | Per-channel installation guides: GitHub Releases (precompiled binaries), go install, npm (JavaScript/TypeScript package), Homebrew (tap formula), and source builds; each channel has its own README/page and requirements. |
+| [`design.md`](design.md) | Design rationale and technical design details in five languages ([简体中文](design.zh-CN.md) · [日本語](design.ja.md) · [한국어](design.ko.md) · [Español](design.es.md)): goals, pain points, architecture, identifiers, validation, location index/watch, scanner/codegen, distribution channels, and reviewability invariants. |
 | [`configuration.md`](configuration.md) | Config auto-discovery, `ai18n init` flags, full JSON/YAML schema and field tables (including `locations_db`, `scan_dirs`, `scan_ignore`, `ignore`, `watch_interval`), gitignore-like ignore rules (`ignore`, `.ai18nignore`, `ai18nIgnore`), path-resolution rules, strict validation, manifest `locale_codes`, seed model and reset-all-tags consequences. |
 | [`cli.md`](cli.md) | Complete CLI reference for every subcommand (including `scan`, `locations`, `watch`, `status`, `completion`), `add` examples, JSON reports, exit codes, shell completion, and a troubleshooting table. |
 | [`technical.md`](technical.md) | Architecture and component layout, core concepts, handyid v1.0.3 seed/tag algorithm (widths 4–12 and boundary values), variable naming derivation and `locale_codes`, validation engine (format verbs and `{placeholders}`), ignore matcher and limitations, metadata-based incremental SQLite location index with byte offsets, hardcoded-copy scanner, `watch` metadata polling and incremental update loop, library API, codegen summary, and release/packaging architecture (binaries, npm/WASM, Homebrew, source). |
@@ -34,8 +36,12 @@ More in the repository root:
 - [`../SECURITY.md`](../SECURITY.md) — security policy and vulnerability
   reporting.
 - [`../CHANGELOG.md`](../CHANGELOG.md) — release history.
-- [`../npm/README.md`](../npm/README.md) — npm CLI launcher and JS/TS
-  WebAssembly API.
+- [`../npm/README.md`](../npm/README.md) — npm channel README: JavaScript/TypeScript
+  package installation, Node.js CLI launcher, and JS/TS WebAssembly API
+  (full guide: [`install/npm.md`](install/npm.md)).
+- [`../Formula/README.md`](../Formula/README.md) — Homebrew channel README:
+  tap installation, `brew trust`, upgrade/uninstall (full guide:
+  [`install/homebrew.md`](install/homebrew.md)).
 - [`../README.zh-CN.md`](../README.zh-CN.md), [`../README.ja.md`](../README.ja.md),
   [`../README.ko.md`](../README.ko.md), [`../README.es.md`](../README.es.md) —
   translated READMEs (简体中文, 日本語, 한국어, Español).

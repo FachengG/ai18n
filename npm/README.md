@@ -1,27 +1,83 @@
-# @good4everyone/ai18n (npm)
+# @good4everyone/ai18n (npm — JavaScript/TypeScript channel)
 
-**ai18n — i18n for the AI era.** One package provides:
+**ai18n — i18n for the AI era.** This is the **npm (JavaScript/TypeScript)
+channel** of ai18n. It is different from the Go/Homebrew channels: npm installs
+a Node.js package, not the Go module itself.
 
-1. **`ai18n` CLI launcher** — `npm install -g @good4everyone/ai18n` (or `npx @good4everyone/ai18n`) installs a
-   small launcher that downloads the precompiled `ai18n` binary for your
-   platform/CPU from GitHub Releases, verifies it against `checksums.txt`,
-   caches it, and runs it.
-2. **JavaScript/TypeScript API over a Go-compiled WebAssembly core** —
-   `import { loadAi18n } from "@good4everyone/ai18n"` for deterministic stable tags,
-   readable variable names, tag decoding, locale identifier codes, and random
-   seeds in Node.js or the browser.
+- **CLI launcher** (`bin/ai18n.cjs`): `npm install -g @good4everyone/ai18n`
+  installs the `ai18n` command. On first run the launcher resolves the
+  precompiled `ai18n` binary for your platform/CPU from GitHub Releases,
+  downloads it with `checksums.txt`, verifies SHA-256, caches it, and executes
+  it. Every CLI subcommand then works normally.
+- **JavaScript/TypeScript API**: `import { loadAi18n } from
+  "@good4everyone/ai18n"` loads a Go-compiled WebAssembly module exposing
+  deterministic stable tags, readable variable names, tag/slot conversion,
+  locale identifier codes, and random seeds in Node.js or the browser.
+- **Package name**: the package is scoped as `@good4everyone/ai18n` because npm
+  rejects the unscoped name `ai18n` as too similar to the existing `a-i18n`
+  package. The installed command is still `ai18n`.
 
-The catalog, generated interfaces, and `ai18n check` CLI cover Go backends plus
-React/Vue/Angular frontends (and Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin targets).
-`ai18n` is human-reviewable by design: AI agents can add or repair copy fast,
-while humans review one linked catalog (tags, variables, translations, and
-`file:line` locations) and a fail-closed validation gate. See the main
-repository for the full documentation: <https://github.com/FachengG/ai18n>.
+**Full installation guide:**
+[`docs/install/npm.md`](https://github.com/FachengG/ai18n/blob/main/docs/install/npm.md).
+Other channels: [GitHub Releases](https://github.com/FachengG/ai18n/blob/main/docs/install/github-releases.md) ·
+[go install](https://github.com/FachengG/ai18n/blob/main/docs/install/go-install.md) ·
+[Homebrew](https://github.com/FachengG/ai18n/blob/main/docs/install/homebrew.md) ·
+[source build](https://github.com/FachengG/ai18n/blob/main/docs/install/source.md).
 
-## CLI
+## Installation
+
+### Requirements
+
+- Node.js 18+ (npm/npx) for the CLI launcher and WebAssembly API.
+- A supported platform/CPU for the CLI launcher (Linux x64/arm64/armv7/ia32,
+  macOS x64/arm64, Windows x64/arm64, FreeBSD x64). On unsupported platforms,
+  set `AI18N_BINARY=/path/to/ai18n` or build from source with Go 1.27+.
+
+### Install
 
 ```bash
 npm install -g @good4everyone/ai18n
+ai18n version
+# ai18n v1.0.1
+```
+
+Without installing:
+
+```bash
+npx @good4everyone/ai18n@latest --help
+```
+
+Pin a version in CI with `npm install -g @good4everyone/ai18n@1.0.1` (the
+published package version is `1.0.1`).
+
+### How the CLI launcher works
+
+On first run the launcher resolves the release binary for
+`process.platform`/`process.arch`:
+
+| Platform | Binary asset |
+| --- | --- |
+| Linux x64 / arm64 / armv7 / ia32 | `ai18n-linux-amd64`, `ai18n-linux-arm64`, `ai18n-linux-armv7`, `ai18n-linux-386` |
+| macOS x64 / arm64 | `ai18n-darwin-amd64`, `ai18n-darwin-arm64` |
+| Windows x64 / arm64 | `ai18n-windows-amd64.exe`, `ai18n-windows-arm64.exe` |
+| FreeBSD x64 | `ai18n-freebsd-amd64` |
+
+It downloads `checksums.txt` and the binary from the matching GitHub release
+(`v<package version>`), verifies SHA-256, caches the binary under
+`<cache>/v<version>/<asset>/` where `<cache>` is `~/.cache/ai18n`
+(`$XDG_CACHE_HOME/ai18n` when set; `%LOCALAPPDATA%\ai18n` on Windows; override
+the directory with `AI18N_CACHE_DIR`), and executes it. Set
+`AI18N_BINARY=/path/to/ai18n` to bypass downloading (for example a binary built
+with `go build ./cmd/ai18n` or `make build`). The launcher uses only Node.js 18+
+built-ins.
+
+Windows binaries are built and published, but Windows runtime behavior
+(including `watch`) is **not yet tested**; see
+[`docs/configuration.md`](https://github.com/FachengG/ai18n/blob/main/docs/configuration.md#watch-platform-behavior).
+
+## CLI quick start
+
+```bash
 ai18n --help
 ai18n init --source-locale en-US
 ai18n add "Repay Shareholder Loan" \
@@ -30,12 +86,6 @@ ai18n add "Repay Shareholder Loan" \
   --translation fr-FR="Rembourser le prêt de l'actionnaire"
 ai18n check
 ```
-
-Without installing: `npx @good4everyone/ai18n@latest --help`.
-
-The npm package is scoped as `@good4everyone/ai18n` because npm rejects the
-unscoped name `ai18n` as too similar to the existing `a-i18n` package. The
-installed executable is still `ai18n`.
 
 The launcher forwards arguments, stdio, and the CLI exit code, so every
 command works normally (`init`, `new-locale`, `add`, `set`, `update`, `check`,
@@ -62,38 +112,11 @@ matched by `ignore` in the config or directory `.ai18nignore` / `ai18nIgnore`
 files are excluded from source discovery, the index, `watch`, and `scan`
 (scanner-only `scan_ignore` adds more for `scan`).
 
-On first run the launcher resolves the release binary for
-`process.platform`/`process.arch`:
-
-| Platform | Binary asset |
-| --- | --- |
-| Linux x64 / arm64 / armv7 / ia32 | `ai18n-linux-amd64`, `ai18n-linux-arm64`, `ai18n-linux-armv7`, `ai18n-linux-386` |
-| macOS x64 / arm64 | `ai18n-darwin-amd64`, `ai18n-darwin-arm64` |
-| Windows x64 / arm64 | `ai18n-windows-amd64.exe`, `ai18n-windows-arm64.exe` |
-| FreeBSD x64 | `ai18n-freebsd-amd64` |
-
-It downloads `checksums.txt` and the binary from the matching GitHub release,
-verifies SHA-256, caches the binary under `<cache>/v<version>/<asset>/` where
-`<cache>` is `~/.cache/ai18n` (`$XDG_CACHE_HOME/ai18n` when set;
-`%LOCALAPPDATA%\ai18n` on Windows; override the directory with
-`AI18N_CACHE_DIR`), and executes it. Set `AI18N_BINARY=/path/to/ai18n` to
-bypass downloading (for example a binary built with
-`go build ./cmd/ai18n` or `make build`). The launcher uses only Node.js 18+
-built-ins.
-
 If your CPU/OS is not covered, build from source with Go 1.27+:
 
 ```bash
 git clone https://github.com/FachengG/ai18n.git && cd ai18n && make build
 # or: go install github.com/FachengG/ai18n/cmd/ai18n@latest
-```
-
-The package is also installable with Homebrew from the project tap:
-
-```bash
-brew tap FachengG/ai18n https://github.com/FachengG/ai18n
-brew trust --tap FachengG/ai18n   # Homebrew 7+ trust step
-brew install ai18n
 ```
 
 ## JavaScript / TypeScript + WebAssembly API
@@ -108,7 +131,7 @@ const ai18n = await loadAi18n();
 
 ai18n.constants;
 // {
-//   version: "v1.0.0",
+//   version: "v1.0.1",
 //   defaultSeed: "ai18n",
 //   tagPrefix: "m_",
 //   minLength: 4,
@@ -171,6 +194,20 @@ make npm-pack   # stage dist/npm/package and pack dist/npm/<name>-<version>.tgz
 Tests cover constants, slot fixtures/boundaries, custom and random seeds,
 Unicode/romanization-aware variable names, locale codes, error codes,
 precision handling, and the Node CLI launcher.
+
+## Other installation channels
+
+- [GitHub Releases](https://github.com/FachengG/ai18n/blob/main/docs/install/github-releases.md) — precompiled static binaries and archives
+- [go install](https://github.com/FachengG/ai18n/blob/main/docs/install/go-install.md) — Go module proxy (`go install github.com/FachengG/ai18n/cmd/ai18n@v1.0.1`)
+- [Homebrew](https://github.com/FachengG/ai18n/blob/main/docs/install/homebrew.md) — tap formula built from tagged source (channel README: [`Formula/README.md`](https://github.com/FachengG/ai18n/blob/main/Formula/README.md))
+- [Source build](https://github.com/FachengG/ai18n/blob/main/docs/install/source.md) — any Go-supported CPU/OS
+
+For CPU/OS targets not covered by prebuilt binaries, build from source with Go
+1.27+:
+
+```bash
+git clone https://github.com/FachengG/ai18n.git && cd ai18n && make build
+```
 
 ## License
 

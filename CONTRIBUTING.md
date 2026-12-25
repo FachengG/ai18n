@@ -132,7 +132,8 @@ These rules protect persisted catalogs and generated code references.
   `Manifest.LocaleIdentifierCode` resolves custom entries first (exact
   normalized locale, then language subtag) and falls back to the built-in
   table; codegen, manifest location mapping, and the export `variable` column
-  use it. Keep the built-in table and README P.S. reference table in sync.
+  use it. Keep the built-in table and the design doc P.S. locale reference
+  tables (all five languages) in sync.
 
 ### Variable naming
 
@@ -234,12 +235,20 @@ APIs change, update all relevant documentation in the same pull request:
 - `README.ja.md`, `README.ko.md`, `README.es.md` (Japanese, Korean, Spanish
   counterparts; keep cross-links and equivalent sections)
 - `TUTORIAL.md`
-- `docs/*.md` — `README.md`, `configuration.md`, `cli.md`, `technical.md`,
-  `codegen.md`, `integration.md`, `translation-tables.md`, `faq.md`,
-  `frameworks.md` (secondary docs are English-only; keep them aligned with the
+- `docs/*.md` — `README.md`, `design.md` (plus localized design pages),
+  `configuration.md`, `cli.md`, `technical.md`, `codegen.md`, `integration.md`,
+  `translation-tables.md`, `faq.md`, `frameworks.md` (secondary docs are
+  English-only except the localized design pages; keep them aligned with the
   code, README, and each other)
+- `docs/install/` — per-channel installation pages (GitHub Releases,
+  `go install`, npm, Homebrew, source); keep each channel page and its channel
+  README in sync
 - `CHANGELOG.md` (user-visible changes; first release uses only `Added`)
-- `npm/README.md` (npm CLI launcher + JS/TS WebAssembly API)
+- `npm/README.md` (npm/JavaScript/TypeScript channel README: installation,
+  CLI launcher, JS/TS WebAssembly API; align installation with
+  `docs/install/npm.md`)
+- `Formula/README.md` (Homebrew channel README; align with
+  `docs/install/homebrew.md`)
 - `agents/` (README, templates, workflows)
 - `examples/README.md` and the three example READMEs (`examples/vue`, `examples/react`, `examples/angular`), plus any `examples/` docs
 

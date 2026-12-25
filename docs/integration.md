@@ -420,7 +420,7 @@ pinned version and never relies on an ambient install:
 #!/usr/bin/env bash
 # scripts/ai18n.sh — pinned ai18n wrapper (run from the repo root)
 set -euo pipefail
-VERSION="${AI18N_VERSION:-1.0.0}"
+VERSION="${AI18N_VERSION:-1.0.1}"
 BIN="${AI18N_BIN:-$PWD/.tools/ai18n-${VERSION}}"
 if [[ ! -x "$BIN" ]]; then
   mkdir -p "$(dirname "$BIN")"
@@ -447,7 +447,7 @@ On an uncovered CPU/OS or when policy forbids downloading binaries, compile
 from source with Go 1.27+:
 
 ```bash
-go install github.com/FachengG/ai18n/cmd/ai18n@v1.0.0
+go install github.com/FachengG/ai18n/cmd/ai18n@v1.0.1
 # or
 git clone https://github.com/FachengG/ai18n.git && cd ai18n && make build
 # or cross-compile
@@ -474,7 +474,7 @@ go test ./...
 FROM golang:1.27 AS build
 WORKDIR /src
 COPY . .
-RUN go run github.com/FachengG/ai18n/cmd/ai18n@v1.0.0 check && go build -o /out/app ./cmd/server
+RUN go run github.com/FachengG/ai18n/cmd/ai18n@v1.0.1 check && go build -o /out/app ./cmd/server
 ```
 
 If you ship the binary via `curl` in CI, pin a release tag and verify

@@ -1550,7 +1550,7 @@ stale generated file fails the build. A typical GitHub Actions step:
 ```yaml
 - name: Validate ai18n catalog
   run: |
-    curl -fsSL -o ai18n https://github.com/FachengG/ai18n/releases/download/v1.0.0/ai18n-linux-amd64
+    curl -fsSL -o ai18n https://github.com/FachengG/ai18n/releases/download/v1.0.1/ai18n-linux-amd64
     chmod +x ai18n
     ./ai18n check
 ```
@@ -1573,7 +1573,7 @@ ambient install:
 #!/usr/bin/env bash
 # scripts/ai18n.sh — pinned ai18n wrapper (run from the repo root)
 set -euo pipefail
-VERSION="${AI18N_VERSION:-1.0.0}"
+VERSION="${AI18N_VERSION:-1.0.1}"
 BIN="${AI18N_BIN:-$PWD/.tools/ai18n-${VERSION}}"
 if [[ ! -x "$BIN" ]]; then
   mkdir -p "$(dirname "$BIN")"
@@ -1613,11 +1613,11 @@ go test ./...
 FROM golang:1.27 AS build
 WORKDIR /src
 COPY . .
-RUN go run github.com/FachengG/ai18n/cmd/ai18n@v1.0.0 check && go build -o /out/app ./cmd/server
+RUN go run github.com/FachengG/ai18n/cmd/ai18n@v1.0.1 check && go build -o /out/app ./cmd/server
 ```
 
 If you ship the binary via `curl` in CI, pin a release tag (the examples pin
-`v1.0.0`) and verify `checksums.txt` when your pipeline policy requires it.
+`v1.0.1`) and verify `checksums.txt` when your pipeline policy requires it.
 The release workflow also publishes the npm package (`@good4everyone/ai18n`, which installs the `ai18n` CLI launcher plus
 JS/TS WebAssembly API); see [`npm/README.md`](npm/README.md) for its API and
 `AI18N_BINARY`/`AI18N_CACHE_DIR` options.
@@ -1721,47 +1721,9 @@ files through `ai18n set` or `ai18n import`. Use `ai18n check --json` and
 
 ## P.S. Common locale identifier codes (reference)
 
-| Formal locale example | Subtag | Code | Formal locale example | Subtag | Code |
-| --- | --- | --- | --- | --- | --- |
-| `ar-SA` | `ar` | `AR` | `bg-BG` | `bg` | `BG` |
-| `bn-BD` | `bn` | `BD` | `cs-CZ` | `cs` | `CZ` |
-| `da-DK` | `da` | `DK` | `de-DE` | `de` | `DE` |
-| `el-GR` | `el` | `GR` | `en-US` | `en` | `EN` |
-| `es-ES` | `es` | `ES` | `et-EE` | `et` | `EE` |
-| `fa-IR` | `fa` | `IR` | `fi-FI` | `fi` | `FI` |
-| `fr-FR` | `fr` | `FR` | `he-IL` | `he` | `HE` |
-| `hi-IN` | `hi` | `HI` | `hr-HR` | `hr` | `HR` |
-| `hu-HU` | `hu` | `HU` | `id-ID` | `id` | `ID` |
-| `it-IT` | `it` | `IT` | `ja-JP` | `ja` | `JP` |
-| `ko-KR` | `ko` | `KR` | `lt-LT` | `lt` | `LT` |
-| `lv-LV` | `lv` | `LV` | `ms-MY` | `ms` | `MY` |
-| `nl-NL` | `nl` | `NL` | `no-NO` | `no` | `NO` |
-| `pl-PL` | `pl` | `PL` | `pt-BR` | `pt` | `PT` |
-| `ro-RO` | `ro` | `RO` | `ru-RU` | `ru` | `RU` |
-| `sk-SK` | `sk` | `SK` | `sl-SI` | `sl` | `SI` |
-| `sr-RS` | `sr` | `RS` | `sv-SE` | `sv` | `SV` |
-| `sw-KE` | `sw` | `KE` | `ta-IN` | `ta` | `IN` |
-| `th-TH` | `th` | `TH` | `tl-PH` | `tl` | `PH` |
-| `tr-TR` | `tr` | `TR` | `uk-UA` | `uk` | `UA` |
-| `ur-PK` | `ur` | `PK` | `vi-VN` | `vi` | `VI` |
-| `zh-CN` | `zh` | `CN` |  |  |  |
-
-Those are common **formal BCP-47-style tags** (language + region) shown for
-reference so collaborators know what to type. The built-in identifier table in
-`internal/localeid` covers 88 language subtags (such as `af`→`AF`,
-`am`→`AM`, `sw`→`KE`, `wuu`→`WU`, and `yue`→`HK`); the README P.S. table
-lists the complete built-in mapping. `ai18n` itself does **not** enforce a
-closed list and does not reject arbitrary language codes: it only requires a
-BCP-47-like shape (a 2–3 letter primary language subtag followed by optional
-1–12 character alphanumeric subtags separated by `-`; `_` is not part of the
-tag syntax). You can use official `ll-CC`/`ll-Script-CC` tags or your own
-project conventions, and language-only tags such as `en`, `zh`, `ja` work
-too. The identifier `Code` column is derived only from the **language
-subtag** (built-in table in `internal/localeid/localeid.go`; override with
-`manifest.json` `locale_codes`), so variants sharing a language share a code
-(for example `zh-CN`/`zh-TW` -> `CN`, `pt-BR`/`pt-PT` -> `PT`,
-`en-US`/`en-GB` -> `EN`). Less common languages not listed above still work —
-an unlisted language subtag is uppercased as-is (for example `is-IS` -> `IS`),
-and an empty subtag falls back to `XX`. Feel free to use your own style; just
-make sure everyone working with the code understands the resulting identifier
-prefix.
+The complete built-in language-subtag reference table, formal BCP-47 locale
+examples, and `locale_codes` guidance live in
+[`docs/design.md#ps-common-locale-identifier-codes-reference`](docs/design.md#ps-common-locale-identifier-codes-reference)
+(localized in [`docs/design.zh-CN.md`](docs/design.zh-CN.md),
+[`docs/design.ja.md`](docs/design.ja.md), [`docs/design.ko.md`](docs/design.ko.md),
+and [`docs/design.es.md`](docs/design.es.md)).

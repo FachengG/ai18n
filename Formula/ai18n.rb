@@ -1,7 +1,7 @@
 class Ai18n < Formula
   desc "Human-readable, centrally managed message catalog for the AI era"
   homepage "https://github.com/FachengG/ai18n"
-  url "https://github.com/FachengG/ai18n.git", tag: "v1.0.0"
+  url "https://github.com/FachengG/ai18n.git", tag: "v1.0.1"
   license "MIT"
   head "https://github.com/FachengG/ai18n.git", branch: "main"
 

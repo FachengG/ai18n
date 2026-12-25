@@ -14,7 +14,7 @@ split is easy to follow.
 
 The three pairings cover all three frontend guides (Vue, React, Angular) and
 three backend language families (Go, Python, JavaScript/Node.js). The SQLite
-location index (`locations.sqlite`) tracks Go source references in v1.0.0, so
+location index (`locations.sqlite`) tracks Go source references in v1.0.x, so
 the Vue + Go example contains indexed rows while the Python-backend and
 Node-backend examples keep an initialized index with no rows. Framework
 adapters for Gin, Flask/FastAPI/Django, Express/Fastify/NestJS and more are

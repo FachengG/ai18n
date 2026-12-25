@@ -280,9 +280,10 @@ Generated identifiers follow the locale-aware pattern:
   `pt-BR`/`pt-PT` → `PT`, `en-US`/`en-GB` → `EN`), unless a custom
   `locale_codes` entry overrides an exact locale or subtag. Custom values must
   be 1–16 ASCII letters/digits starting with a letter and are stored/used
-  uppercase. See the P.S. table in
-  [`../README.md`](../README.md#ps-common-locale-identifier-codes-reference)
-  for the built-in reference list.
+  uppercase. See the P.S. reference section in
+  [`design.md`](design.md#ps-common-locale-identifier-codes-reference)
+  (and its localized counterparts `design.zh-CN.md`, `design.ja.md`,
+  `design.ko.md`, `design.es.md`) for the built-in reference list.
 - **Original Unicode vs romanization fallback:** all currently supported
   targets accept Unicode letters directly in identifiers, so the original
   source words are kept (for example `M_CN_美好的一天__eH3P`). The naming code
@@ -864,7 +865,7 @@ opening a PR against `Homebrew/homebrew-core` (following
 `brew create <stable-release-archive-url> --tap homebrew/core` and validated
 with `brew audit --strict --new --online`, `brew lgtm --online`, and
 `brew install --build-from-source` before submission. The in-repo tap
-formula intentionally uses the immutable `v1.0.0` Git tag; strict online
+formula intentionally uses the immutable `v1.0.1` Git tag; strict online
 audit asks for a full Git `revision` on Git URLs, while a homebrew-core
 submission would use a SHA-256-pinned release archive instead.
 

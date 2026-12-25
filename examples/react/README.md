@@ -45,7 +45,7 @@ go run ./cmd/ai18n --root examples/react add "Payment failed" \
 go run ./cmd/ai18n --root examples/react check
 ```
 
-`locations.sqlite` is the SQLite location index; because v1.0.0 populates it
+`locations.sqlite` is the SQLite location index; because v1.0.x populates it
 from Go source references and this example has a Python backend, it contains
 no rows (the file is still initialized and refreshed by `ai18n update`).
 `runtime.py` reads `backend/i18n/locales/{locale}.json`, normalizes

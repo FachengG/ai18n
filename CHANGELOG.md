@@ -5,6 +5,42 @@ All notable changes to `ai18n` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.1] - 2026-12-26
+
+### Added
+
+- **Per-channel installation documentation**: `docs/install/README.md` index
+  plus dedicated pages for [GitHub Releases](docs/install/github-releases.md),
+  [go install](docs/install/go-install.md),
+  [npm](docs/install/npm.md), [Homebrew](docs/install/homebrew.md), and
+  [source builds](docs/install/source.md).
+- **Channel READMEs**: `npm/README.md` now explains the JavaScript/TypeScript
+  npm package and its installation first (Node.js CLI launcher downloading the
+  release binary + WebAssembly API), and `Formula/README.md` documents the
+  Homebrew channel (tap, `brew trust --tap`, install, test, upgrade/uninstall).
+- **Multilingual design documentation**: `docs/design.md` plus
+  `docs/design.zh-CN.md`, `docs/design.ja.md`, `docs/design.ko.md`, and
+  `docs/design.es.md` hold the design rationale and technical details moved out
+  of the README, including the P.S. common locale identifier code reference
+  tables and `locale_codes` guidance (removed from the READMEs and TUTORIAL).
+
+### Changed
+
+- **Concise READMEs** in all five languages focus on pain points, key
+  features, installation channels, and quick start, linking technical details
+  to the design and technical docs.
+- README language switchers use plain text links with the active language in
+  bold; npm badges and links point to the published scoped package
+  `@good4everyone/ai18n`.
+- Release version bumped to `v1.0.1` for the Go module/tag, npm package, and
+  Homebrew formula.
+
+### Fixed
+
+- README npm badge and link now point to the published scoped package
+  `@good4everyone/ai18n` (the unscoped `ai18n` URL is not published), while
+  the installed command remains `ai18n`.
+
 ## [1.0.0] - 2026-12-26
 
 First public release: `ai18n` — i18n for the AI era, **Centralized ·
