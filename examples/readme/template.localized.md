@@ -20,13 +20,13 @@
 
 `ai18n` {{readme.intro}}
 
-## {{term.pain_points}}
+## {{term.why_ai18n}}
 
-- **{{readme.pain_scattered_title}}** {{readme.pain_scattered_body}}
-- **{{readme.pain_fixed_title}}** {{readme.pain_fixed_body}}
-- **{{readme.pain_ai_title}}** {{readme.pain_ai_body}}
-- **{{readme.pain_opaque_title}}** {{readme.pain_opaque_body}}
-- **{{readme.pain_gate_title}}** {{readme.pain_gate_body}}
+- **{{readme.why_scattered_title}}** {{readme.why_scattered_body}}
+- **{{readme.why_fixed_title}}** {{readme.why_fixed_body}}
+- **{{readme.why_ai_title}}** {{readme.why_ai_body}}
+- **{{readme.why_opaque_title}}** {{readme.why_opaque_body}}
+- **{{readme.why_gate_title}}** {{readme.why_gate_body}}
 
 ## {{term.key_features}}
 

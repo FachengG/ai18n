@@ -20,7 +20,7 @@
 
 `ai18n` は、ユーザー向けのあらゆるメッセージとエラー文字列を 1 つの監査可能なカタログに集約し、翻訳・コード・検証と結び付けます。言語に中立で、init 時に任意のプライマリロケールを選べば、そのほかのロケールもすべて同じように扱います。
 
-## 課題
+## なぜ ai18n なのか？
 
 - **散らばったコピーは監査できない。** Go ハンドラー、React/Vue/Angular コンポーネント、スクリプトにハードコードされた文字列は普通のコードに見え、レビューをすり抜けます。
 - **片方を直して別を忘れる。** 1 か所を直しても重複や別言語の翻訳を忘れ、ユーザーに古い文や矛盾した文が表示されます。
@@ -83,9 +83,9 @@ ain export translations.csv   # 任意：テーブル往復
 
 メンテナーは異なるアーキテクチャで ai18n を使い続け、実際の検証結果に合わせてこの表を更新します。
 
-スタックを試しましたか？AI エージェントに構造化された統合レポート（アーキテクチャ、規模、コマンド、結果、ギャップ、機密を除いた成果物）を作成させ、 [Integration report issue](https://github.com/FachengG/ai18n/issues/new?template=integration-report.md).
+スタックを試しましたか？AI エージェントに構造化された統合レポート（アーキテクチャ、規模、コマンド、結果、ギャップ、機密を除いた成果物）を作成させ、 [統合レポートを送信](https://github.com/FachengG/ai18n/issues/new?template=integration-report.md).
 
-専有の文面、顧客データ、秘密情報は含めないでください。再現が確認できたスタックだけを検証済み列に追加します。参照: [issue テンプレート](../../.github/ISSUE_TEMPLATE/integration-report.md) と [`docs/frameworks.md`](../frameworks.md).
+専有の文面、顧客データ、秘密情報は含めないでください。再現が確認できたスタックだけを検証済み列に追加します。参照: [課題テンプレート](../../.github/ISSUE_TEMPLATE/integration-report.md) と [`docs/frameworks.md`](../frameworks.md).
 
 ## ドキュメント
 

@@ -65,7 +65,7 @@ code fences, links, or inline backticks. The catalog has two namespaces:
 
 - `namespace: readme` — 93 text strings including the language-switcher labels: headings, paragraphs, list-item
   titles/bodies, table cells, link labels, code-comment text, and similar
-  phrases (for example `readme.tagline`, `readme.pain_scattered_title`,
+  phrases (for example `readme.tagline`, `readme.why_scattered_title`,
   `readme.install_releases_body`, `readme.cmd_update`).
 - `namespace: glossary` — 17 reusable terminology entries, e.g.:
 

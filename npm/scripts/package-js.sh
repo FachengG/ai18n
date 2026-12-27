@@ -10,11 +10,19 @@ if [ ! -f npm/wasm/ai18n.wasm ] || [ ! -f npm/wasm/wasm_exec.js ]; then
   echo "package-js: npm/wasm artifacts missing; run 'make wasm' first" >&2
   exit 1
 fi
+if [ ! -s npm/README.md ]; then
+  echo "package-js: npm/README.md is missing or empty" >&2
+  exit 1
+fi
 STAGE="dist/npm/package"
 rm -rf "$STAGE"
 rm -f dist/npm/*.tgz
 mkdir -p "$STAGE/wasm" "$STAGE/bin"
 cp npm/index.mjs npm/index.d.ts npm/README.md "$STAGE/"
+cmp -s npm/README.md "$STAGE/README.md" || {
+  echo "package-js: staged README.md does not match npm/README.md" >&2
+  exit 1
+}
 cp npm/bin/ain.cjs "$STAGE/bin/ain.cjs"
 cp npm/wasm/ai18n.wasm npm/wasm/wasm_exec.js "$STAGE/wasm/"
 VERSION="$VERSION" node -e '
@@ -28,4 +36,15 @@ if command -v npm >/dev/null 2>&1; then
 else
   (cd dist/npm && tar -czf "ai18n-${VERSION}.tgz" package)
 fi
-echo "==> npm package: $(ls dist/npm/*.tgz)"
+tarball="$(ls dist/npm/*.tgz | head -n 1)"
+if command -v tar >/dev/null 2>&1; then
+  listing="$(mktemp "${TMPDIR:-/tmp}/ain-npm-tarball.XXXXXX")"
+  tar -tzf "$tarball" >"$listing"
+  if ! grep -qx 'package/README.md' "$listing"; then
+    rm -f "$listing"
+    echo "package-js: npm tarball is missing package/README.md" >&2
+    exit 1
+  fi
+  rm -f "$listing"
+fi
+echo "==> npm package: $tarball"

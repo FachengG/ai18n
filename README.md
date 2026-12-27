@@ -20,7 +20,7 @@
 
 `ai18n` keeps every user-facing message and error string in one auditable catalog linked to translations, code, and validation. It is language-neutral: choose any primary locale at init and treat every other locale equally.
 
-## Pain points
+## Why ai18n?
 
 - **Scattered copy nobody can audit.** Hardcoded strings in Go handlers, React/Vue/Angular components, and scripts look like ordinary code and slip through review.
 - **Fixed here, forgot there.** Update one place, miss a duplicate or another locale, and users see stale or contradictory text.

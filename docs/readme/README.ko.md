@@ -20,7 +20,7 @@
 
 `ai18n` 은 모든 사용자 대상 메시지와 오류 문자열을 하나의 감사 가능한 카탈로그로 모으고 번역, 코드, 검증과 연결합니다. 언어 중립적이어서 init 시 어떤 기본 locale이든 선택할 수 있고 나머지 locale도 모두 동등하게 다룹니다.
 
-## 문제점
+## 왜 ai18n을 선택할까요?
 
 - **흩어진 문구는 감사할 수 없습니다.** Go 핸들러, React/Vue/Angular 컴포넌트, 스크립트에 하드코딩된 문자열은 평범한 코드처럼 보여 리뷰를 통과합니다.
 - **한곳을 고치고 다른 곳을 잊습니다.** 한 곳만 고치고 중복이나 다른 언어를 놓치면 사용자는 오래되거나 모순된 문구를 보게 됩니다.
@@ -83,9 +83,9 @@ ain export translations.csv   # 선택: 테이블 왕복
 
 유지관리자는 다양한 아키텍처에서 ai18n을 사용하며 실제 검증 결과에 따라 이 표를 갱신합니다.
 
-스택을 테스트하셨나요? AI 에이전트에게 구조화된 통합 보고서(아키텍처, 규모, 명령, 결과, 격차, 민감 정보를 제거한 산출물)를 작성하게 한 뒤 [Integration report issue](https://github.com/FachengG/ai18n/issues/new?template=integration-report.md).
+스택을 테스트하셨나요? AI 에이전트에게 구조화된 통합 보고서(아키텍처, 규모, 명령, 결과, 격차, 민감 정보를 제거한 산출물)를 작성하게 한 뒤 [통합 보고서 제출](https://github.com/FachengG/ai18n/issues/new?template=integration-report.md).
 
-독점 문구, 고객 데이터, 비밀 정보는 포함하지 마세요. 결과가 재현된 스택만 검증됨 열에 추가합니다. 참고: [issue 템플릿](../../.github/ISSUE_TEMPLATE/integration-report.md) 및 [`docs/frameworks.md`](../frameworks.md).
+독점 문구, 고객 데이터, 비밀 정보는 포함하지 마세요. 결과가 재현된 스택만 검증됨 열에 추가합니다. 참고: [이슈 템플릿](../../.github/ISSUE_TEMPLATE/integration-report.md) 및 [`docs/frameworks.md`](../frameworks.md).
 
 ## 문서
 

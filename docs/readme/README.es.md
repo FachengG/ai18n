@@ -20,7 +20,7 @@
 
 `ai18n` reúne cada mensaje visible y cada cadena de error en un catálogo auditable, relacionado con traducciones, código y validación. Es neutral en idioma: elige cualquier locale primario en init y trata todos los demás por igual.
 
-## Puntos de dolor
+## ¿Por qué elegir ai18n?
 
 - **Texto disperso que nadie puede auditar.** Las cadenas incluidas en handlers Go, componentes React/Vue/Angular y scripts parecen código normal y escapan de la revisión.
 - **Se arregla un lugar y se olvida otro.** Actualizas un sitio, olvidas un duplicado u otro idioma y los usuarios ven texto obsoleto o contradictorio.
@@ -83,9 +83,9 @@ Solo marcamos una pila como validada en un proyecto real después de ejecutar ai
 
 El mantenedor usa ai18n en distintas arquitecturas y amplía esta tabla a medida que se prueban proyectos reales.
 
-¿Probaste una pila? Pide a tu agente de IA un informe de integración estructurado (arquitectura, escala, comandos, resultados, brechas y artefactos sin datos sensibles) y abre un [Integration report issue](https://github.com/FachengG/ai18n/issues/new?template=integration-report.md).
+¿Probaste una pila? Pide a tu agente de IA un informe de integración estructurado (arquitectura, escala, comandos, resultados, brechas y artefactos sin datos sensibles) y abre un [Informe de integración](https://github.com/FachengG/ai18n/issues/new?template=integration-report.md).
 
-No incluyas textos propietarios, datos de clientes ni secretos; una pila se añade a la columna de validación solo tras reproducir los hallazgos. Consulta la [plantilla de issue](../../.github/ISSUE_TEMPLATE/integration-report.md) y [`docs/frameworks.md`](../frameworks.md).
+No incluyas textos propietarios, datos de clientes ni secretos; una pila se añade a la columna de validación solo tras reproducir los hallazgos. Consulta la [plantilla de informe](../../.github/ISSUE_TEMPLATE/integration-report.md) y [`docs/frameworks.md`](../frameworks.md).
 
 ## Documentación
 

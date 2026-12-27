@@ -16,15 +16,15 @@
   <a href="../../LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-yellow.svg"></a>
 </p>
 
-> **为人工审查而设计（Human-reviewable by design）。** AI 负责生成。人类负责审查。ai18n 让一切保持连接。
+> **为人工审查而设计。** AI 负责生成。人类负责审查。ai18n 让一切保持连接。
 
 `ai18n` 把每条面向用户的消息和错误字符串集中到一份可审计的目录，并与译文、代码和校验关联。它语言中立：初始化时选择任意主 locale，所有其他 locale 平等对待。
 
-## 痛点
+## 为什么选择 ai18n？
 
-- **散落各处的文案无从审计。** 硬编码在 Go handler、React/Vue/Angular 组件和脚本里的字符串看起来像普通代码，轻松逃过审查。
+- **散落各处的文案无从审计。** 硬编码在 Go 请求处理器、React/Vue/Angular 组件和脚本里的字符串看起来像普通代码，轻松逃过审查。
 - **这里修了，那里忘了。** 改了一处，漏了重复文案或另一种语言，用户看到过期甚至互相矛盾的说明。
-- **AI 局部修改会带来合规问题和真实损失。** agent 只更新英文，其他语言还保留旧文案甚至错误指令——损失落在程序员头上，而不是 AI。
+- **AI 局部修改会带来合规问题和真实损失。** 智能体 只更新英文，其他语言还保留旧文案甚至错误指令——损失落在程序员头上，而不是 AI。
 - **不透明的 key 没法审。** error.msg.42 对审查者毫无意义。
 - **没有门禁，漂移就会上线。** 缺 tag、占位符对不上、生成文件过期，直到生产环境才被发现。
 
@@ -35,7 +35,7 @@
 - **可验证** — ain check 失败即拦截；ain scan 找出剩余硬编码文案。
 - **面向人工审查** — 原文、译文、生成接口与调用行在同一处可见。
 - **语言平等** — 支持任意 BCP-47 locale，无默认目标语言；可读的 Unicode/拼音标识符，可用 locale_codes 覆盖。
-- **13 个代码生成目标** — Go、Python、JS/TS、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin；另有 CSV/TSV 表格和 agent 模板。
+- **13 个代码生成目标** — Go、Python、JS/TS、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin；另有 CSV/TSV 表格和 智能体模板。
 - **适配真实工作流** — YAML/JSON 配置、增量 SQLite 位置索引、可移植元数据轮询 watch、类 gitignore 忽略规则、单体静态 CLI。
 
 设计与技术细节见 [`docs/design.md`](../design.md) ([English](../design.md) · [简体中文](../design.zh-CN.md) · [日本語](../design.ja.md) · [한국어](../design.ko.md) · [Español](../design.es.md)) · [`docs/technical.md`](../technical.md)。
@@ -83,9 +83,9 @@ ain export translations.csv   # 可选：表格往返
 
 维护者在不同架构中持续使用 ai18n，并随真实项目的验证结果扩充此表。
 
-测试了某种技术栈？可以让你的 AI agent 按结构整理一份集成报告（架构、规模、命令、结果、缺口、脱敏后的产物），然后提交 [Integration report issue](https://github.com/FachengG/ai18n/issues/new?template=integration-report.md).
+测试了某种技术栈？可以让你的 AI 智能体按结构整理一份集成报告（架构、规模、命令、结果、缺口、脱敏后的产物），然后提交 [集成报告](https://github.com/FachengG/ai18n/issues/new?template=integration-report.md).
 
-请勿包含专有文案、客户数据或密钥；只有在复现结果后，该架构才会被加入“实际项目验证”列。参见 [issue 模板](../../.github/ISSUE_TEMPLATE/integration-report.md) 和 [`docs/frameworks.md`](../frameworks.md).
+请勿包含专有文案、客户数据或密钥；只有在复现结果后，该架构才会被加入“实际项目验证”列。参见 [问题模板](../../.github/ISSUE_TEMPLATE/integration-report.md) 和 [`docs/frameworks.md`](../frameworks.md).
 
 ## 文档
 

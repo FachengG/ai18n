@@ -5,6 +5,14 @@ All notable changes to `ai18n` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.3] - 2026-12-27
+
+### Changed
+
+- **Language polish:** refined README and documentation wording across all
+  five languages, verified npm package README inclusion, and regenerated the
+  tracked README example outputs. No CLI or catalog semantics changed.
+
 ## [1.0.2] - 2026-12-27
 
 ### Added
@@ -141,7 +149,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **Concise READMEs** in all five languages focus on pain points, key
+- **Concise READMEs** in all five languages focus on motivation, key
   features, installation channels, and quick start, linking technical details
   to the design and technical docs.
 - README language switchers use plain text links with the active language in

@@ -128,18 +128,18 @@
   es-ES:
     "determinista"
 
-# ai18n key="term.pain_points" namespace="glossary" scope="shared" description="README terminology: pain points"
+# ai18n key="term.why_ai18n" namespace="glossary" scope="shared" description="README terminology: why ai18n"
 "3ehj":
   en-US:
-    "Pain points"
+    "Why ai18n?"
   zh-CN:
-    "痛点"
+    "为什么选择 ai18n？"
   ja-JP:
-    "課題"
+    "なぜ ai18n なのか？"
   ko-KR:
-    "문제점"
+    "왜 ai18n을 선택할까요?"
   es-ES:
-    "Puntos de dolor"
+    "¿Por qué elegir ai18n?"
 
 # ai18n key="term.key_features" namespace="glossary" scope="shared" description="README terminology: key features"
 "r5H4":
@@ -237,7 +237,7 @@
   en-US:
     "Human-reviewable by design."
   zh-CN:
-    "为人工审查而设计（Human-reviewable by design）。"
+    "为人工审查而设计。"
   ja-JP:
     "設計からして人間がレビューできる。"
   ko-KR:
@@ -271,7 +271,7 @@
   es-ES:
     "reúne cada mensaje visible y cada cadena de error en un {{term.catalog}} auditable, relacionado con traducciones, código y {{term.validation}}. Es neutral en idioma: elige cualquier locale primario en init y trata todos los demás por igual."
 
-# ai18n key="readme.pain_scattered_title" namespace="readme" scope="shared" description="README template phrase: readme.pain_scattered_title"
+# ai18n key="readme.why_scattered_title" namespace="readme" scope="shared" description="README template phrase: readme.why_scattered_title"
 "PFh4":
   en-US:
     "Scattered copy nobody can audit."
@@ -284,12 +284,12 @@
   es-ES:
     "Texto disperso que nadie puede auditar."
 
-# ai18n key="readme.pain_scattered_body" namespace="readme" scope="shared" description="README template phrase: readme.pain_scattered_body"
+# ai18n key="readme.why_scattered_body" namespace="readme" scope="shared" description="README template phrase: readme.why_scattered_body"
 "PeeP":
   en-US:
     "Hardcoded strings in Go handlers, React/Vue/Angular components, and scripts look like ordinary code and slip through review."
   zh-CN:
-    "硬编码在 Go handler、React/Vue/Angular 组件和脚本里的字符串看起来像普通代码，轻松逃过审查。"
+    "硬编码在 Go 请求处理器、React/Vue/Angular 组件和脚本里的字符串看起来像普通代码，轻松逃过审查。"
   ja-JP:
     "Go ハンドラー、React/Vue/Angular コンポーネント、スクリプトにハードコードされた文字列は普通のコードに見え、レビューをすり抜けます。"
   ko-KR:
@@ -297,7 +297,7 @@
   es-ES:
     "Las cadenas incluidas en handlers Go, componentes React/Vue/Angular y scripts parecen código normal y escapan de la revisión."
 
-# ai18n key="readme.pain_fixed_title" namespace="readme" scope="shared" description="README template phrase: readme.pain_fixed_title"
+# ai18n key="readme.why_fixed_title" namespace="readme" scope="shared" description="README template phrase: readme.why_fixed_title"
 "fH7P":
   en-US:
     "Fixed here, forgot there."
@@ -310,7 +310,7 @@
   es-ES:
     "Se arregla un lugar y se olvida otro."
 
-# ai18n key="readme.pain_fixed_body" namespace="readme" scope="shared" description="README template phrase: readme.pain_fixed_body"
+# ai18n key="readme.why_fixed_body" namespace="readme" scope="shared" description="README template phrase: readme.why_fixed_body"
 "j74j":
   en-US:
     "Update one place, miss a duplicate or another locale, and users see stale or contradictory text."
@@ -323,7 +323,7 @@
   es-ES:
     "Actualizas un sitio, olvidas un duplicado u otro idioma y los usuarios ven texto obsoleto o contradictorio."
 
-# ai18n key="readme.pain_ai_title" namespace="readme" scope="shared" description="README template phrase: readme.pain_ai_title"
+# ai18n key="readme.why_ai_title" namespace="readme" scope="shared" description="README template phrase: readme.why_ai_title"
 "eFFj":
   en-US:
     "Partial AI edits cause compliance problems and real losses."
@@ -336,12 +336,12 @@
   es-ES:
     "Las ediciones parciales de IA causan problemas de cumplimiento y pérdidas reales."
 
-# ai18n key="readme.pain_ai_body" namespace="readme" scope="shared" description="README template phrase: readme.pain_ai_body"
+# ai18n key="readme.why_ai_body" namespace="readme" scope="shared" description="README template phrase: readme.why_ai_body"
 "Dej4":
   en-US:
     "An agent updates only English while other locales keep old or wrong instructions — the damage lands on programmers, not the AI."
   zh-CN:
-    "agent 只更新英文，其他语言还保留旧文案甚至错误指令——损失落在程序员头上，而不是 AI。"
+    "智能体 只更新英文，其他语言还保留旧文案甚至错误指令——损失落在程序员头上，而不是 AI。"
   ja-JP:
     "エージェントが英語だけを更新し、他の言語に古い説明や誤った指示が残る——損害は AI ではなくプログラマーに降りかかります。"
   ko-KR:
@@ -349,7 +349,7 @@
   es-ES:
     "Un agente actualiza solo el inglés mientras otros idiomas conservan instrucciones viejas o erróneas: el daño recae en los programadores, no en la IA."
 
-# ai18n key="readme.pain_opaque_title" namespace="readme" scope="shared" description="README template phrase: readme.pain_opaque_title"
+# ai18n key="readme.why_opaque_title" namespace="readme" scope="shared" description="README template phrase: readme.why_opaque_title"
 "y5TP":
   en-US:
     "Opaque keys are unreviewable."
@@ -362,7 +362,7 @@
   es-ES:
     "Las claves opacas no se pueden revisar."
 
-# ai18n key="readme.pain_opaque_body" namespace="readme" scope="shared" description="README template phrase: readme.pain_opaque_body"
+# ai18n key="readme.why_opaque_body" namespace="readme" scope="shared" description="README template phrase: readme.why_opaque_body"
 "hyRP":
   en-US:
     "error.msg.42 tells a reviewer nothing."
@@ -375,7 +375,7 @@
   es-ES:
     "error.msg.42 no le dice nada a quien revisa."
 
-# ai18n key="readme.pain_gate_title" namespace="readme" scope="shared" description="README template phrase: readme.pain_gate_title"
+# ai18n key="readme.why_gate_title" namespace="readme" scope="shared" description="README template phrase: readme.why_gate_title"
 "jjnj":
   en-US:
     "Without a gate, drift ships."
@@ -388,7 +388,7 @@
   es-ES:
     "Sin una barrera, la deriva llega a producción."
 
-# ai18n key="readme.pain_gate_body" namespace="readme" scope="shared" description="README template phrase: readme.pain_gate_body"
+# ai18n key="readme.why_gate_body" namespace="readme" scope="shared" description="README template phrase: readme.why_gate_body"
 "Heaj":
   en-US:
     "Missing tags, broken {{term.placeholder}}s, and stale generated files are discovered in production."
@@ -549,7 +549,7 @@
   en-US:
     "Go, Python, JS/TS, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin; plus CSV/TSV tables and agent templates."
   zh-CN:
-    "Go、Python、JS/TS、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin；另有 CSV/TSV 表格和 agent 模板。"
+    "Go、Python、JS/TS、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin；另有 CSV/TSV 表格和 智能体模板。"
   ja-JP:
     "Go、Python、JS/TS、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin。CSV/TSV テーブルとエージェントテンプレートも。"
   ko-KR:
@@ -1069,7 +1069,7 @@
   en-US:
     "Tested a stack? Ask your AI agent for a structured integration report (architecture, scale, commands, results, gaps, redacted artifacts) and open an"
   zh-CN:
-    "测试了某种技术栈？可以让你的 AI agent 按结构整理一份集成报告（架构、规模、命令、结果、缺口、脱敏后的产物），然后提交"
+    "测试了某种技术栈？可以让你的 AI 智能体按结构整理一份集成报告（架构、规模、命令、结果、缺口、脱敏后的产物），然后提交"
   ja-JP:
     "スタックを試しましたか？AI エージェントに構造化された統合レポート（アーキテクチャ、規模、コマンド、結果、ギャップ、機密を除いた成果物）を作成させ、"
   ko-KR:
@@ -1082,13 +1082,13 @@
   en-US:
     "Integration report issue"
   zh-CN:
-    "Integration report issue"
+    "集成报告"
   ja-JP:
-    "Integration report issue"
+    "統合レポートを送信"
   ko-KR:
-    "Integration report issue"
+    "통합 보고서 제출"
   es-ES:
-    "Integration report issue"
+    "Informe de integración"
 
 # ai18n key="readme.stacks_warning" namespace="readme" scope="shared" description="README template phrase: readme.stacks_warning"
 "J7Rj":
@@ -1108,13 +1108,13 @@
   en-US:
     "issue template"
   zh-CN:
-    "issue 模板"
+    "问题模板"
   ja-JP:
-    "issue テンプレート"
+    "課題テンプレート"
   ko-KR:
-    "issue 템플릿"
+    "이슈 템플릿"
   es-ES:
-    "plantilla de issue"
+    "plantilla de informe"
 
 # ai18n key="readme.and" namespace="readme" scope="shared" description="README template phrase: readme.and"
 "4eH4":

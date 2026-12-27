@@ -97,9 +97,9 @@
     },
     {
       "tag": "3ehj",
-      "source": "Pain points",
-      "key": "term.pain_points",
-      "description": "README terminology: pain points",
+      "source": "Why ai18n?",
+      "key": "term.why_ai18n",
+      "description": "README terminology: why ai18n",
       "namespace": "glossary",
       "scope": "shared",
       "locations": []
@@ -197,8 +197,8 @@
     {
       "tag": "PFh4",
       "source": "Scattered copy nobody can audit.",
-      "key": "readme.pain_scattered_title",
-      "description": "README template phrase: readme.pain_scattered_title",
+      "key": "readme.why_scattered_title",
+      "description": "README template phrase: readme.why_scattered_title",
       "namespace": "readme",
       "scope": "shared",
       "locations": []
@@ -206,8 +206,8 @@
     {
       "tag": "PeeP",
       "source": "Hardcoded strings in Go handlers, React/Vue/Angular components, and scripts look like ordinary code and slip through review.",
-      "key": "readme.pain_scattered_body",
-      "description": "README template phrase: readme.pain_scattered_body",
+      "key": "readme.why_scattered_body",
+      "description": "README template phrase: readme.why_scattered_body",
       "namespace": "readme",
       "scope": "shared",
       "locations": []
@@ -215,8 +215,8 @@
     {
       "tag": "fH7P",
       "source": "Fixed here, forgot there.",
-      "key": "readme.pain_fixed_title",
-      "description": "README template phrase: readme.pain_fixed_title",
+      "key": "readme.why_fixed_title",
+      "description": "README template phrase: readme.why_fixed_title",
       "namespace": "readme",
       "scope": "shared",
       "locations": []
@@ -224,8 +224,8 @@
     {
       "tag": "j74j",
       "source": "Update one place, miss a duplicate or another locale, and users see stale or contradictory text.",
-      "key": "readme.pain_fixed_body",
-      "description": "README template phrase: readme.pain_fixed_body",
+      "key": "readme.why_fixed_body",
+      "description": "README template phrase: readme.why_fixed_body",
       "namespace": "readme",
       "scope": "shared",
       "locations": []
@@ -233,8 +233,8 @@
     {
       "tag": "eFFj",
       "source": "Partial AI edits cause compliance problems and real losses.",
-      "key": "readme.pain_ai_title",
-      "description": "README template phrase: readme.pain_ai_title",
+      "key": "readme.why_ai_title",
+      "description": "README template phrase: readme.why_ai_title",
       "namespace": "readme",
       "scope": "shared",
       "locations": []
@@ -242,8 +242,8 @@
     {
       "tag": "Dej4",
       "source": "An agent updates only English while other locales keep old or wrong instructions — the damage lands on programmers, not the AI.",
-      "key": "readme.pain_ai_body",
-      "description": "README template phrase: readme.pain_ai_body",
+      "key": "readme.why_ai_body",
+      "description": "README template phrase: readme.why_ai_body",
       "namespace": "readme",
       "scope": "shared",
       "locations": []
@@ -251,8 +251,8 @@
     {
       "tag": "y5TP",
       "source": "Opaque keys are unreviewable.",
-      "key": "readme.pain_opaque_title",
-      "description": "README template phrase: readme.pain_opaque_title",
+      "key": "readme.why_opaque_title",
+      "description": "README template phrase: readme.why_opaque_title",
       "namespace": "readme",
       "scope": "shared",
       "locations": []
@@ -260,8 +260,8 @@
     {
       "tag": "hyRP",
       "source": "error.msg.42 tells a reviewer nothing.",
-      "key": "readme.pain_opaque_body",
-      "description": "README template phrase: readme.pain_opaque_body",
+      "key": "readme.why_opaque_body",
+      "description": "README template phrase: readme.why_opaque_body",
       "namespace": "readme",
       "scope": "shared",
       "locations": []
@@ -269,8 +269,8 @@
     {
       "tag": "jjnj",
       "source": "Without a gate, drift ships.",
-      "key": "readme.pain_gate_title",
-      "description": "README template phrase: readme.pain_gate_title",
+      "key": "readme.why_gate_title",
+      "description": "README template phrase: readme.why_gate_title",
       "namespace": "readme",
       "scope": "shared",
       "locations": []
@@ -278,8 +278,8 @@
     {
       "tag": "Heaj",
       "source": "Missing tags, broken {{term.placeholder}}s, and stale generated files are discovered in production.",
-      "key": "readme.pain_gate_body",
-      "description": "README template phrase: readme.pain_gate_body",
+      "key": "readme.why_gate_body",
+      "description": "README template phrase: readme.why_gate_body",
       "namespace": "readme",
       "scope": "shared",
       "locations": []
