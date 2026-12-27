@@ -1,8 +1,12 @@
-# @good4everyone/ai18n (npm — JavaScript/TypeScript channel)
+# @good4everyone/ai18n — npm (JavaScript/TypeScript channel)
 
 **ai18n — i18n for the AI era.** This is the **npm (JavaScript/TypeScript)
 channel** of ai18n. It is different from the Go/GitHub Releases channels: npm installs
 a Node.js package, not the Go module itself.
+
+This README.md ships inside the published npm tarball and documents npm
+installation, the Node.js CLI launcher, and the JavaScript/TypeScript
+WebAssembly API; the other installation channels are only linked at the bottom.
 
 - **CLI launcher** (`bin/ain.cjs`): `npm install -g @good4everyone/ai18n@latest`
   installs the `ain` command. On first run the launcher resolves the

@@ -5,6 +5,14 @@ All notable changes to `ai18n` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.5] - 2026-12-27
+
+### Changed
+
+- **npm package README refresh:** updated the npm channel README content and
+  ensured the published tarball/registry metadata carry the package README
+  (with explicit packaging checks). No CLI or catalog semantics changed.
+
 ## [1.0.4] - 2026-12-27
 
 ### Changed
