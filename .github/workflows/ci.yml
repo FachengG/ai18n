@@ -15,6 +15,9 @@ jobs:
         with:
           go-version: stable
           cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
       - name: Check gofmt
         run: |
           unformatted="$(gofmt -l .)"
@@ -23,37 +26,29 @@ jobs:
             echo "$unformatted"
             exit 1
           fi
-      - name: Vet
-        run: go vet ./...
-      - name: Test with race detector and coverage
-        run: go test -race -cover ./...
-      - name: Build
-        run: go build ./cmd/ain
-      - uses: actions/setup-node@v4
+      - name: Run golangci-lint
+        uses: golangci/golangci-lint-action@v10.0.0
         with:
-          node-version: "22"
+          version: v2.16.0
+          args: --config=.github/golangci.yml
+      - name: Go vet, race tests, and build
+        run: |
+          go vet ./...
+          go test -race -cover ./...
+          go build ./cmd/ain
       - name: Release matrix consistency
         run: make release-matrix-check
       - name: Example catalogs and tests
         run: make example-check
       - name: Example combination matrix (fast)
         run: make example-matrix
-      - name: Example combination matrix (dependency builds + self-upgrade)
+      - name: Example combination matrix (deps + self-upgrade)
         run: make example-matrix-upgrade
-      - name: Build WASM and test npm package
+      - name: Build WASM and test/pack npm package
         run: |
           make npm-test
           make npm-pack VERSION=0.0.0-ci
-
-  platforms:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: stable
-          cache: false
-      - name: Cross-build every release platform/CPU target
+      - name: Cross-build all release targets
         run: make dist
       - name: Verify dist artifacts and checksums
         run: |
@@ -63,17 +58,4 @@ jobs:
           for name in ain-linux-amd64 ain-linux-armv7 ain-darwin-arm64 ain-windows-amd64.exe ain-windows-amd64.zip ain-freebsd-arm.tar.gz ain-illumos-amd64; do
             test -s "dist/$name"
           done
-
-  lint:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: stable
-          cache: false
-      - name: Run golangci-lint
-        uses: golangci/golangci-lint-action@v10.0.0
-        with:
-          version: v2.16.0
-          args: --config=.github/golangci.yml
+          (cd dist && sha256sum -c checksums.txt >/dev/null)

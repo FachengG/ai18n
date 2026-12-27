@@ -3,6 +3,7 @@ BINARY ?= ain
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 BUILD_LDFLAGS ?= -s -w -X main.Version=$(VERSION)
 DIST_DIR ?= dist
+DIST_JOBS ?= 4
 
 # Cross-compilation targets for standalone release binaries. These are all
 # targets for which cmd/ain compiles with CGO_ENABLED=0; platforms rejected by
@@ -15,7 +16,7 @@ DIST_DIR ?= dist
 # ain-freebsd-arm (no -armv7 suffix). Adjust npm/bin/ain.cjs when changing this.
 PLATFORMS ?= darwin/amd64 darwin/arm64 freebsd/386 freebsd/amd64 freebsd/arm freebsd/arm64 illumos/amd64 linux/386 linux/amd64 linux/arm linux/arm64 linux/loong64 linux/ppc64le linux/riscv64 linux/s390x netbsd/amd64 openbsd/amd64 openbsd/arm64 windows/386 windows/amd64 windows/arm64
 
-.PHONY: build install install-legacy test race vet fmt fmt-check lint release-matrix-check example-check example-matrix example-matrix-full example-matrix-upgrade example-backend-test wasm npm-test npm-pack dist clean help
+.PHONY: build install install-legacy test race vet fmt fmt-check lint release-matrix-check example-check example-matrix example-matrix-full example-matrix-upgrade example-backend-test wasm npm-test npm-pack dist dist-one clean help
 
 help:
 	@echo "ai18n targets (CLI binary: ain):"
@@ -120,8 +121,18 @@ npm-pack: wasm
 # Every ain-* artifact is hashed into dist/checksums.txt.
 dist:
 	@rm -rf "$(DIST_DIR)" && mkdir -p "$(DIST_DIR)"
-	@set -eu; \
-	for platform in $(PLATFORMS); do \
+	@set -eu; printf '%s\n' $(PLATFORMS) | xargs -P $(DIST_JOBS) -I{} $(MAKE) --no-print-directory dist-one PLATFORM={}
+	@set -eu; cd "$(DIST_DIR)"; \
+	if command -v sha256sum >/dev/null 2>&1; then \
+		sha256sum $(BINARY)-* > checksums.txt; \
+	else \
+		shasum -a 256 $(BINARY)-* > checksums.txt; \
+	fi
+	@echo "Built distributions for $(VERSION) in $(DIST_DIR)/"
+
+dist-one:
+	@set -eu; test -n "$(PLATFORM)"; \
+	platform="$(PLATFORM)"; \
 		os="$${platform%/*}"; \
 		arch="$${platform#*/}"; \
 		base="$(BINARY)-$${os}-$${arch}"; \
@@ -151,15 +162,7 @@ dist:
 			echo "  $${base}.tar.gz"; \
 		fi; \
 		rm -rf "$$pkg"; \
-		echo "  $$out"; \
-	done; \
-	cd "$(DIST_DIR)"; \
-	if command -v sha256sum >/dev/null 2>&1; then \
-		sha256sum $(BINARY)-* > checksums.txt; \
-	else \
-		shasum -a 256 $(BINARY)-* > checksums.txt; \
-	fi
-	@echo "Built distributions for $(VERSION) in $(DIST_DIR)/"
+		echo "  $$out"
 
 clean:
 	rm -rf bin "$(DIST_DIR)" npm/wasm/ai18n.wasm npm/wasm/wasm_exec.js npm/*.tgz

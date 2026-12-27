@@ -2,12 +2,14 @@
 """Verify release matrix consistency across Makefile, workflow and npm launcher.
 
 Checks:
-- Makefile PLATFORMS == release.yml build matrix include entries.
+- Makefile PLATFORMS == release.yml build matrix include entries when a matrix
+  is used, or release.yml delegates the build to `make dist`.
 - npm/bin/ain.cjs SUPPORTED map == PLATFORMS.
 - Every target maps to the expected release asset name via the npm launcher:
   ain-<goos>-<goarch>[.exe], except linux/arm -> ain-linux-armv7 (GOARM=7).
-- Both Makefile and workflow build arm targets with GOARM=7, add `.exe` for
-  windows, and include raw binaries plus archives in checksums.
+- Packaging uses GOARM=7 for arm targets, `.exe`/`.zip` for Windows, and
+  covers raw binaries plus archives in checksums; archives bundle the GitHub
+  Releases channel README and npm bundles npm/README.md.
 """
 from __future__ import annotations
 
@@ -48,9 +50,13 @@ def parse_makefile_platforms() -> set[str]:
     return set(platforms)
 
 
-def parse_workflow_platforms() -> set[str]:
+def parse_workflow_platforms() -> tuple[set[str], bool]:
     text = (ROOT / ".github/workflows/release.yml").read_text()
     entries = re.findall(r'- goos: ([a-z0-9]+)\n\s+goarch: "?([a-z0-9]+)"?', text)
+    if not entries:
+        if "run: make dist" not in text:
+            fail("release.yml: must either include a build matrix or delegate to `make dist`")
+        return set(), True
     platforms = [f"{goos}/{goarch}" for goos, goarch in entries]
     if len(platforms) != len(set(platforms)):
         fail("release.yml: duplicate matrix entries")
@@ -69,7 +75,7 @@ def parse_workflow_platforms() -> set[str]:
         fail("release.yml: arm builds must default GOARM=7")
     if "sha256sum ain-* > checksums.txt" not in text:
         fail("release.yml: checksums must cover released ain-* artifacts")
-    return set(platforms)
+    return set(platforms), False
 
 
 def parse_npm_supported() -> tuple[set[str], dict[str, str], dict[str, str]]:
@@ -144,8 +150,11 @@ def check_channel_readmes() -> None:
     npm_script = (ROOT / "npm/scripts/package-js.sh").read_text()
     if 'cp docs/install/github-releases.md "$$pkg/README.md"' not in makefile:
         fail("Makefile: GitHub Releases archives must bundle the GitHub Releases channel README")
-    if 'cp docs/install/github-releases.md "$pkg/README.md"' not in workflow:
+    workflow_has_matrix = '- goos: ' in workflow
+    if workflow_has_matrix and 'cp docs/install/github-releases.md "$pkg/README.md"' not in workflow:
         fail("release.yml: GitHub Releases archives must bundle the GitHub Releases channel README")
+    if not workflow_has_matrix and "run: make dist" not in workflow:
+        fail("release.yml: single-job release workflow must use `make dist` for channel README packaging")
     if 'cp LICENSE README.md "$pkg/"' in makefile or 'cp LICENSE README.md "$pkg/"' in workflow:
         fail("release packaging still copies the root README into release archives")
     if 'cp npm/index.mjs npm/index.d.ts npm/README.md "$STAGE/"' not in npm_script:
@@ -163,9 +172,9 @@ def check_channel_readmes() -> None:
 def main() -> int:
     check_channel_readmes()
     make_targets = parse_makefile_platforms()
-    workflow_targets = parse_workflow_platforms()
+    workflow_targets, uses_make_dist = parse_workflow_platforms()
     npm_targets, platform_map, arch_map = parse_npm_supported()
-    if make_targets != workflow_targets:
+    if workflow_targets and make_targets != workflow_targets:
         fail(f"release.yml matrix differs from Makefile PLATFORMS: only-make={sorted(make_targets - workflow_targets)} only-workflow={sorted(workflow_targets - make_targets)}")
     if make_targets != npm_targets:
         fail(f"npm SUPPORTED differs from Makefile PLATFORMS: only-make={sorted(make_targets - npm_targets)} only-npm={sorted(npm_targets - make_targets)}")

@@ -5,6 +5,15 @@ All notable changes to `ai18n` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.0.4] - 2026-12-27
+
+### Changed
+
+- **Consolidated CI/release workflows:** merged the short CI and release jobs
+  into single jobs that run lint/race tests/examples, cross-build all 21
+  targets, verify checksums, publish the GitHub Release, and publish npm in one
+  pipeline; extended release-matrix checks for the single-job packaging flow.
+
 ## [1.0.3] - 2026-12-27
 
 ### Changed

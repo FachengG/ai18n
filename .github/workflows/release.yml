@@ -18,7 +18,7 @@ env:
   VERSION: ${{ inputs.version || github.ref_name }}
 
 jobs:
-  test:
+  release:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -26,6 +26,10 @@ jobs:
         with:
           go-version: stable
           cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          registry-url: "https://registry.npmjs.org"
       - name: Validate release version
         run: |
           case "$VERSION" in
@@ -40,140 +44,32 @@ jobs:
         with:
           version: v2.16.0
           args: --config=.github/golangci.yml
-      - name: Go vet and race tests
+      - name: Go vet, race tests, and build
         run: |
           go vet ./...
           go test -race -cover ./...
-      - name: Build
-        run: go build ./cmd/ain
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
+          go build ./cmd/ain
       - name: Release matrix consistency
         run: make release-matrix-check
       - name: Example catalogs and tests
         run: make example-check
       - name: Example combination matrix (fast)
         run: make example-matrix
-      - name: Example combination matrix (dependency builds + self-upgrade)
+      - name: Example combination matrix (deps + self-upgrade)
         run: make example-matrix-upgrade
       - name: Build WASM and test npm package
         run: make npm-test
-
-  build:
-    needs: test
-    runs-on: ubuntu-24.04
-    strategy:
-      fail-fast: false
-      matrix:
-        # All targets that build cmd/ain with CGO_ENABLED=0; see PLATFORMS in
-        # the Makefile. Asset naming matches npm/bin/ain.cjs: ain-<goos>-<goarch>
-        # (raw windows binary + .exe), except linux/arm -> ain-linux-armv7.
-        # Both arm targets are built with GOARM=7; freebsd/arm keeps -arm.
-        include:
-          - goos: darwin
-            goarch: amd64
-          - goos: darwin
-            goarch: arm64
-          - goos: freebsd
-            goarch: "386"
-          - goos: freebsd
-            goarch: amd64
-          - goos: freebsd
-            goarch: arm
-            goarm: "7"
-          - goos: freebsd
-            goarch: arm64
-          - goos: illumos
-            goarch: amd64
-          - goos: linux
-            goarch: "386"
-          - goos: linux
-            goarch: amd64
-          - goos: linux
-            goarch: arm
-            goarm: "7"
-          - goos: linux
-            goarch: arm64
-          - goos: linux
-            goarch: loong64
-          - goos: linux
-            goarch: ppc64le
-          - goos: linux
-            goarch: riscv64
-          - goos: linux
-            goarch: s390x
-          - goos: netbsd
-            goarch: amd64
-          - goos: openbsd
-            goarch: amd64
-          - goos: openbsd
-            goarch: arm64
-          - goos: windows
-            goarch: "386"
-          - goos: windows
-            goarch: amd64
-          - goos: windows
-            goarch: arm64
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: stable
-          cache: false
-      - name: Build standalone binary
-        shell: bash
-        env:
-          GOOS: ${{ matrix.goos }}
-          GOARCH: ${{ matrix.goarch }}
-          GOARM: ${{ matrix.goarm }}
+      - name: Cross-build all release targets
+        run: make dist
+      - name: Verify dist artifacts and checksums
         run: |
-          set -euo pipefail
-          mkdir -p dist
-          out="ain-${GOOS}-${GOARCH}"
-          if [ "${GOOS}/${GOARCH}" = "linux/arm" ]; then out="ain-linux-armv7"; fi
-          if [ "$GOOS" = "windows" ]; then out="${out}.exe"; fi
-          if [ "$GOARCH" = "arm" ]; then export GOARM="${GOARM:-7}"; fi
-          CGO_ENABLED=0 go build -trimpath \
-            -ldflags "-s -w -X main.Version=${VERSION}" \
-            -o "dist/${out}" ./cmd/ain
-          bin="ain"
-          if [ "$GOOS" = "windows" ]; then bin="ain.exe"; fi
-          pkg="dist/.pkg-${out%.exe}"
-          rm -rf "$pkg" && mkdir -p "$pkg"
-          cp "dist/${out}" "$pkg/${bin}"
-          cp LICENSE "$pkg/"
-          cp docs/install/github-releases.md "$pkg/README.md"
-          if [ "$GOOS" = "windows" ]; then
-            base="${out%.exe}"
-            python3 -c 'import shutil,sys; shutil.make_archive(sys.argv[1], "zip", sys.argv[2])' "dist/${base}" "$pkg"
-            ls -l "dist/${out}" "dist/${base}.zip"
-          else
-            base="${out}"
-            tar -czf "dist/${base}.tar.gz" -C "$pkg" .
-            ls -l "dist/${out}" "dist/${base}.tar.gz"
-          fi
-          rm -rf "$pkg"
-      - uses: actions/upload-artifact@v4
-        with:
-          name: binary-${{ matrix.goos }}-${{ matrix.goarch }}
-          path: dist/ain-*
-          if-no-files-found: error
-
-  release:
-    needs: build
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          path: dist
-          merge-multiple: true
-      - name: Generate checksums
-        run: |
-          cd dist
-          sha256sum ain-* > checksums.txt
-          cat checksums.txt
+          test -s dist/checksums.txt
+          count="$(wc -l < dist/checksums.txt | tr -d ' ')"
+          test "$count" -eq 42
+          for name in ain-linux-amd64 ain-linux-armv7 ain-darwin-arm64 ain-windows-amd64.exe ain-windows-amd64.zip ain-freebsd-arm.tar.gz ain-illumos-amd64; do
+            test -s "dist/$name"
+          done
+          (cd dist && sha256sum -c checksums.txt >/dev/null)
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
@@ -183,24 +79,8 @@ jobs:
           files: |
             dist/ain-*
             dist/checksums.txt
-
-  npm:
-    needs: release
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version: stable
-          cache: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "22"
-          registry-url: "https://registry.npmjs.org"
-      - name: Build WASM and stage npm package
-        run: |
-          make wasm
-          VERSION="${VERSION}" ./npm/scripts/package-js.sh
+      - name: Stage npm package
+        run: VERSION="${VERSION}" ./npm/scripts/package-js.sh
       - name: Publish to npm
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

@@ -1073,7 +1073,7 @@ as too similar to the existing `a-i18n` package; the installed command is
   `wasmExecURL`). `make npm-test` runs the Node test suite (`node --test
   npm/test/*.test.mjs`, including the launcher test via `AI18N_BINARY`);
   `make npm-pack` (or `npm/scripts/package-js.sh`) stages and packs the package
-  into `dist/npm/`. The release workflow's `npm` job publishes the staged
+  into `dist/npm/`. The single-job release workflow publishes the staged
   package when `NPM_TOKEN` is configured (the launcher downloads assets from
   the same tagged GitHub release).
 
@@ -1115,16 +1115,14 @@ compile with `CGO_ENABLED=0`; `modernc.org/sqlite` (pure-Go SQLite, no CGO)
 excludes platforms it rejects, including `aix`, `dragonfly`, `mips*`,
 `ppc64`, `plan9`, `solaris`, `netbsd/386`, `netbsd/arm`, `netbsd/arm64`,
 `openbsd/386`, `openbsd/arm`, `openbsd/ppc64`, and `openbsd/riscv64`.
-CI (`.github/workflows/ci.yml`) runs gofmt, `go vet`, `go test -race -cover`,
-a build, `make release-matrix-check`, `make example-check`,
-`make example-matrix`, `make example-matrix-upgrade`, `make npm-test`,
-`make npm-pack`, golangci-lint, and a `platforms` job that runs `make dist`
-and verifies all 42 artifacts/checksum lines; the release workflow
-(`.github/workflows/release.yml`) validates the version, runs
-golangci-lint, `go vet`, `go test -race -cover`, a build,
+Both workflows use consolidated single jobs: `.github/workflows/ci.yml` runs
+gofmt, golangci-lint, `go vet`, `go test -race -cover`, a build,
 `make release-matrix-check`, `make example-check`, `make example-matrix`,
-`make example-matrix-upgrade`, and `make npm-test`, builds the 21-target
-matrix, publishes the GitHub Release, and then publishes npm.
+`make example-matrix-upgrade`, `make npm-test`, `make npm-pack`,
+`make dist`, and checksum/artifact verification; `.github/workflows/release.yml`
+validates the version, runs the same lint/test/example/npm checks,
+cross-builds all 21 targets into `dist/`, verifies the 42 artifact checksums,
+publishes the GitHub Release, and publishes the staged npm package.
 
 Dependencies are `github.com/FachengG/handyid v1.0.8`,
 `github.com/mozillazg/go-unidecode v0.2.0`, `gopkg.in/yaml.v3 v3.0.1`, and
