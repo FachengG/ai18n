@@ -5,9 +5,9 @@
 // Usage (Node.js):
 //   import { loadAi18n, Ai18nError } from "@good4everyone/ai18n";
 //   const ai18n = await loadAi18n();
-//   ai18n.tagForSlot("ai18n", 1);                    // "m_DrFj"
-//   ai18n.slotForTag("ai18n", "m_DrFj");             // 1n
-//   ai18n.messageVarName("en-US", "A good day", "m_eH3P"); // "M_EN_a_good_day__eH3P"
+//   ai18n.tagForSlot("ai18n", 1);                    // "DrFj"
+//   ai18n.slotForTag("ai18n", "DrFj");             // 1n
+//   ai18n.messageVarName("en-US", "A good day", "eH3P"); // "EN_eH3P_a_good_day"
 //   ai18n.localeCode("zh-CN");                       // "CN"
 
 const DEFAULT_WASM_URL = new URL("./wasm/ai18n.wasm", import.meta.url);
@@ -177,7 +177,7 @@ export async function loadAi18n(options = {}) {
         return BigInt(unwrap(funcs.slotForTag(seed, tag)));
       },
 
-      /** Readable variable name, e.g. M_EN_a_good_day__eH3P or M_CN_美好的一天__eH3P. */
+      /** Readable variable name, e.g. EN_eH3P_a_good_day or CN_eH3P_美好的一天. */
       messageVarName(locale, source, tag) {
         assertString(locale, "locale");
         assertString(source, "source");
@@ -191,8 +191,13 @@ export async function loadAi18n(options = {}) {
         return unwrap(funcs.localeCode(locale));
       },
 
-      /** Cryptographically random custom seed ai18n-<16 hex chars>. */
-      randomSeed() {
+      /** High-entropy handyid Structured Seed (128-bit Master Seed + HKDF + integrity hash).
+       * Optional profile: "basic"/"custom" (default) or opt-in "enhanced". */
+      randomSeed(profile) {
+        if (profile !== undefined) {
+          assertString(profile, "profile");
+          return unwrap(funcs.randomSeed(profile));
+        }
         return unwrap(funcs.randomSeed());
       },
     });

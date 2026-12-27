@@ -10,7 +10,7 @@
 
 - **集中管理：** ユーザー向けメッセージとエラー文字列を 1 つの manifest に集約し、正典となるプライマリ言語原文とロケール別 JSON ファイルを保持します。
 - **追跡可能：** 各メッセージに安定したタグ、可読な生成変数名、フロントエンド／バックエンド向けの生成インターフェース、正確なソース参照（`file:line` とバイトオフセット）を持たせます。
-- **検証可能：** `ai18n check` はフェイルクローズドで、翻訳欠落、古い生成物、プレースホルダー／書式動詞の不一致、seed／タグのずれ、生の `i18n.M("literal")` 呼び出しを拒否します。`ai18n scan` はカタログを迂回するハードコード文言を検出します。
+- **検証可能：** `ain check` はフェイルクローズドで、翻訳欠落、古い生成物、プレースホルダー／書式動詞の不一致、seed／タグのずれ、生の `i18n.M("literal")` 呼び出しを拒否します。`ain scan` はカタログを迂回するハードコード文言を検出します。
 - **人間がレビューできる設計：** レビュアーは 1 つのリポジトリを開くだけで、正典原文、翻訳、生成インターフェース、すべての使用行を確認できます。「AI が生成し、人間がレビューする。ai18n がすべてをつなぐ。」
 
 **非目標：** `ai18n` はランタイム翻訳サービス、複数形／日付フォーマットエンジン、シークレットストアではありません。タグと seed は決定的な識別子であり、認証トークンではありません。ランタイムの i18n 挙動（言語切替、複数形、日付／数値フォーマット、SSR／ハイドレーション、フォールバック）は [`faq.md`](faq.md) を参照してください。
@@ -20,58 +20,68 @@
 - **散らばった文言は監査できない。** Go ハンドラー、React/Vue/Angular コンポーネント、スクリプトにハードコードされた文字列は普通のコードに見え、レビューをすり抜けます。
 - **片方直して別の場所を忘れる。** 英語原文だけを更新して他言語の翻訳を更新しないと、ロケール間のずれが静かに広がります。
 - **AI による部分的な編集はコンプライアンスと実害のリスクになる。** エージェントが英語だけを更新すると、顧客には他言語で古い説明や矛盾した説明が表示されます。損失は AI ではなくプログラマーに降りかかります。集中管理とフェイルクローズド検証により、そうした穴をリリース前に可視化します。
-- **不明瞭なキーはレビューできない。** `error.msg.42` はレビュアーに何も伝えませんが、`M_EN_repay_shareholder_loan__DrFj` はコードや diff の中で自己説明的です。
+- **不明瞭なキーはレビューできない。** `error.msg.42` はレビュアーに何も伝えませんが、`EN_DrFj_repay_shareholder_loan` はコードや diff の中で自己説明的です。
 
 ## アーキテクチャ
 
 ```text
-config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/*.json
+config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/all.i18n (JSON generated)
                                    │
         ┌──────────────────────────┼───────────────────────────┐
         ▼                          ▼                           ▼
  generated interfaces      SQLite location index        validation & scan
- (Go/Python/JS/TS/React/   (line + start_byte/end_byte)  (ai18n check / scan)
+ (Go/Python/JS/TS/React/   (line + start_byte/end_byte)  (ain check / scan)
   Vue/Angular/Rust/PHP/
   Java/C#/Ruby/Kotlin)
 ```
 
-- **`catalog.go`**：manifest／ロケール管理、決定的タグコーデック、変数命名、検証、Go AST 使用箇所スキャン。
-- **`tools.go`**：厳格な JSON/YAML 設定（既定レイアウトは `backend/i18n`）、CSV/TSV テーブル往復、13 ターゲットのコード生成。
-- **`scan.go`**：ハードコード文言スキャナー（エラー／警告の階層化）。
-- **`ignore.go`**：gitignore 風の共有無視マッチャー。
-- **`locations.go` / `locations_db.go`**：増分 SQLite 位置インデックス。
-- **`watch.go`**：メタデータポーリング watcher。
-- **`cmd/ai18n`**：CLI；**`wasm/` + `npm/`**：WebAssembly ブリッジと npm チャネル；**`Formula/`**：Homebrew チャネル。
+- **`internal/core/catalog.go`**：manifest／ロケール管理、決定的タグコーデック、変数命名、検証、Go AST 使用箇所スキャン。
+- **`internal/core/tools.go`**：厳格な JSON/YAML 設定（既定レイアウトは `backend/i18n`）、CSV/TSV テーブル往復、13 ターゲットのコード生成。
+- **`internal/core/scan.go`**：ハードコード文言スキャナー（エラー／警告の階層化）。
+- **`internal/core/ignore.go`**：gitignore 風の共有無視マッチャー。
+- **`internal/core/locations.go` / `internal/core/locations_db.go`**：増分 SQLite 位置インデックス。
+- **`internal/core/watch.go`**：メタデータポーリング watcher。
+- **`cmd/ain`**：CLI；**`cmd/ai18n-wasm/` + `npm/`**：WebAssembly ブリッジと npm チャネル.
 - **`internal/localeid`**：言語サブタグ → 識別子コードの内蔵テーブル。
 
 ## カタログと識別子
 
-- **設定優先：** `ai18n init --source-locale <locale>` が設定、`manifest.json`、プライマリロケールファイルを作成します。設定は厳格な JSON/YAML（未知フィールドは拒否）です。任意の BCP-47 風ロケールが使え、既定のターゲット言語はありません。既定レイアウトは `backend/i18n/`、`go_source_dirs` の既定は `backend` と `cmd` で、すべて設定可能です。
-- **安定したタグ：** `m_` + 4〜12 文字。`github.com/FachengG/handyid v1.0.3` が生成する手書き向け 20 文字アルファベット（シャッフル済みアルファベット＋4 ラウンド Feistel 置換、約 4.3×10¹⁵ スロット）を使用します。seed は `manifest.json` に保存されます。組み込みの既定 seed は `ai18n` で、カスタム seed（`--seed` または `--random-seed` → `ai18n-<16 hex>`）は init 時にのみ選択し、すべてのタグの名前空間を分けます。seed を変更・紛失すると全タグがリセットされます。CLI は警告し、`check` はずれを検出して失敗します。
-- **可読な変数名：** `<M|m>_<PRIMARY>_<meaningful_words>__<tag suffix>`（例：`M_EN_repay_shareholder_loan__DrFj`、`m_EN_repay_shareholder_loan__DrFj`、`M_CN_美好的一天__eH3P`）。ターゲットコンパイラが受け付ける場合は元の Unicode を保持し、そうでなければ Unidecode によるローマ字化／拼音にフォールバックします。内蔵 `localeid` テーブルは 88 言語のサブタグをカバーし（後述の P.S. 参考表は世界の主要言語 20 以上を掲載）、未知のサブタグはそのまま大文字化、manifest の `locale_codes` で上書き／追加できます。
-- **検証：** `ai18n check` は manifest／seed／タグの整合性、ロケールの完全性、英語ロケールの CJK ルール、Go の `%` 書式動詞、`{name}` プレースホルダーの数と順序、参照位置、生成ファイルの鮮度、Go の `i18n.M_*` 使用（生の `i18n.M("literal")` は失敗）を検証します。
+- **設定優先：** `ain init --source-locale <locale>` が設定、`manifest.json`、プライマリロケールファイルを作成します。設定は厳格な JSON/YAML（未知フィールドは拒否）です。任意の BCP-47 風ロケールが使え、既定のターゲット言語はありません。既定レイアウトは `backend/i18n/`、`go_source_dirs` の既定は `backend` と `cmd` で、すべて設定可能です。
+- **安定したタグ：** 既定 4〜12 文字（任意の Enhanced は 4〜16 文字、プレフィックスなし）。`github.com/FachengG/handyid v1.0.8` が生成する手書き向け 20 文字アルファベット（シャッフル済みアルファベット＋4 ラウンド Feistel 置換、約 4.3×10¹⁵ スロット）を使用します。seed は `manifest.json` に保存されます。組み込みの既定 seed は `ai18n` で、カスタム seed（`--seed` または `--random-seed` → 高エントロピー handyid Structured Seed）は init 時にのみ選択し、すべてのタグの名前空間を分けます。任意で `--random-seed --seed-profile enhanced` を指定すると Enhanced プロファイルの seed（チェックサム + 可読性、4〜16 文字）を生成できます（既定は Basic + 可読性、4〜12 文字）。seed を変更・紛失すると全タグがリセットされます。CLI は警告し、`check` はずれを検出して失敗します。
+- **可読な変数名：** `<PRIMARY>_<UNID>_<slug>`（例：`EN_DrFj_repay_shareholder_loan`、`EN_DrFj_repay_shareholder_loan`、`CN_eH3P_美好的一天`）。ターゲットコンパイラが受け付ける場合は元の Unicode を保持し、そうでなければ Unidecode によるローマ字化／拼音にフォールバックします。内蔵 `localeid` テーブルは 88 言語のサブタグをカバーし（後述の P.S. 参考表は世界の主要言語 20 以上を掲載）、未知のサブタグはそのまま大文字化、manifest の `locale_codes` で上書き／追加できます。
+- **検証：** `ain check` は manifest／seed／タグの整合性、ロケールの完全性、英語ロケールの CJK ルール、Go の `%` 書式動詞、`{name}` プレースホルダーの数と順序、参照位置、生成ファイルの鮮度、Go の `i18n.EN_*` 使用（生の `i18n.M("literal")` は失敗）を検証します。
 
 ## 増分位置インデックスと watch
 
-- **SQLite インデックス：** `backend/i18n/locations.sqlite` に `indexed_files(file, sha256, size, mtime_ns, scanned_at)` と `message_locations(tag, variable, source, file, line, start_byte, end_byte)` を保存します。`line` は人間向けの 1 始まり、`start_byte..end_byte` は `i18n.VarName` セレクタを正確に表す 0 始まりのオフセットで、AI やエディタからの直接編集に使えます。
-- **増分更新：** `ai18n update` はまず `size` と `mtime_ns` を比較し、不変ならファイルを読まずに保存行を再利用します。メタデータ変化時は SHA-256 でメタデータのみの変更（行を保持）と内容変更／新規ファイル（再解析）を区別し、削除ファイルの行を削除します。`ai18n check` は常に完全な独立スキャンです。v1.0.x では Go ソース参照のみをインデックスします。
+- **SQLite インデックス：** `backend/i18n/locations.sqlite` に `indexed_files(file, sha256, size, mtime_ns, scanned_at)` と `message_locations(tag, variable, source, file, line, start_byte, end_byte)` を保存します。`line` は人間向けの 1 始まり、`start_byte..end_byte` は `i18n.VarName` セレクタまたは意味キーの文字列リテラルを正確に表す 0 始まりのオフセットで、AI やエディタからの直接編集に使えます。
+- **増分更新：** `ain update` はまず `size` と `mtime_ns` を比較し、不変ならファイルを読まずに保存行を再利用します。メタデータ変化時は SHA-256 でメタデータのみの変更（行を保持）と内容変更／新規ファイル（再解析）を区別し、削除ファイルの行を削除します。`ain check` は常に完全な独立スキャンです。v1.0.x では Go ソース参照のみをインデックスします。
 - **無視ルール：** 設定 `ignore` とディレクトリごとの `.ai18nignore`／`ai18nIgnore` が gitignore 風パターン（`*`、`**`、`?`、`[...]`、先頭 `/`、末尾 `/`、末尾 `/**`、`!` による再包含）をサポートし、Go スキャン、位置インデックス、`watch`、`scan` に適用されます。`scan_ignore` はスキャナ専用です。
-- **Watch（air 風ポーリング）：** `ai18n watch` は常に可搬なメタデータポーリング（パス、サイズ、ナノ秒 mtime）を使い、fsnotify/inotify の OS イベントに依存しません。air の `poll = true`／`poll_interval` と同じトレードオフです。Docker Desktop、WSL2、`/mnt/c`（9P）境界ではネイティブイベントが信頼できないためです。間隔は既定 30s、100ms〜24h で設定可能（`watch_interval`、`--interval`）。サイズとナノ秒 mtime の両方が変わらない編集はメタデータが変わるまで検出できません。macOS と Linux は検証済み、Windows バイナリはビルド・公開されますが Windows での watch は**未テスト**です（[`configuration.md#watch-platform-behavior`](configuration.md#watch-platform-behavior)）。
+- **Watch（air 風ポーリング）：** `ain watch` は常に可搬なメタデータポーリング（パス、サイズ、ナノ秒 mtime）を使い、fsnotify/inotify の OS イベントに依存しません。air の `poll = true`／`poll_interval` と同じトレードオフです。Docker Desktop、WSL2、`/mnt/c`（9P）境界ではネイティブイベントが信頼できないためです。間隔は既定 30s、100ms〜24h で設定可能（`watch_interval`、`--interval`）。サイズとナノ秒 mtime の両方が変わらない編集はメタデータが変わるまで検出できません。macOS と Linux は検証済み、Windows バイナリはビルド・公開されますが Windows での watch は**未テスト**です（[`configuration.md#watch-platform-behavior`](configuration.md#watch-platform-behavior)）。
 
 ## スキャナとコード生成
 
-- **スキャナ：** `ai18n scan` は生の `i18n.M("literal")` をエラー、ヒューリスティックに検出したハードコード UI／エラー文言を警告として報告します。`ai18n-ignore`／`ai18n-ignore-file`、共有無視ルール、`--strict` に対応します。
-- **コード生成：** 13 ターゲット（`go`、`python`、`javascript`/`js`、`typescript`/`ts`、`react`、`vue`、`angular`、`rust`、`php`、`java`、`csharp`、`ruby`、`kotlin`）がネイティブ定数とランタイムヘルパー（Go の `MessageKey`、React の `I18nProvider`/`useI18n`、Vue の `createI18n`/`provideI18n`/`useI18n`、Angular の `@Injectable` `I18nService` など）を生成します。設定済みターゲットは `add`/`update`/`generate` で更新され、check で鮮度を検証します。
+- **スキャナ：** `ain scan` は生の `i18n.M("literal")` をエラー、ヒューリスティックに検出したハードコード UI／エラー文言を警告として報告します。`ai18n-ignore`／`ai18n-ignore-file`、共有無視ルール、`--strict` に対応します。
+- **コード生成：** 13 の言語ターゲット（`go`、`python`、`javascript`/`js`、`typescript`/`ts`、`react`、`vue`、`angular`、`rust`、`php`、`java`、`csharp`、`ruby`、`kotlin`）とランタイム/テンプレート対象（`go_runtime`、`namespace_manifest`、`key_map`、`locale_json`、`locale_json_keyed`、`vue_runtime`、`markdown`/`template`）がネイティブ定数とランタイムヘルパー（Go の `MessageKey`、React の `I18nProvider`/`useI18n`、Vue の `createI18n`/`provideI18n`/`useI18n`、Angular の `@Injectable` `I18nService` など）を生成します。設定済みターゲットは `add`/`set`/`update`/`generate` で更新され、check で鮮度を検証します。
 - **翻訳テーブル：** `export`/`import` による CSV/TSV の往復、原子的検証、タグとプレースホルダーの保持。表計算ソフトや AI エージェントのワークフローに利用できます。
+
+## 意味論的メタデータ、一括移行、診断
+
+- **任意メタデータ：** メッセージは `key`（一意な意味識別子）、`context`（同一原文の区別）、`description`、`namespace`、`scope`（`frontend`/`backend`/`shared`）を持てます。メタデータなしの場合、manifest と生成物はバイト単位で従来と同一です。gettext の `msgctxt` や Fluent の ID と同様、原文を変えずに同一英文へ文脈別の翻訳を割り当てられます。
+- **識別子とキーマップ：** key 付きメッセージは key から変数名を作ります（`sync.readiness.title` → `EN_DrFj_sync_readiness_title`）。key 付きカタログは意味キーマップ（Go `MessageKeys`、JS/TS/React/Vue/Angular `messageKeys`、Python `MESSAGE_KEYS`）を出力し、生成フロントエンドの `t()` は tag と意味キーの両方を受け付けます。
+- **空白の完全保持：** `Add` / `AddMessage` / `SetTranslation` は原文・翻訳の空白を保持します。CLI のファイル/stdin 入力は `--exact` 指定時を除き末尾の改行を 1 つだけ除きます。
+- **一括追加と移行：** `ain add --batch-file`（JSON 配列/NDJSON）と `ain migrate`（ネストしたレガシー JSON）は全項目を原子的に検証し、manifest/locale/生成物を 1 回だけ書き込みます（線形）。`--dry-run`、`--no-generate`、`--json` に対応し、同一 key+source は再利用され再実行は冪等です。
+- **診断：** `ain doctor [--json]` は読み取り専用のヘルスチェックと実用的なヒントを提供します。`locations_db: none` で任意の SQLite インデックスを無効化しても、Go ソース走査による manifest 位置更新は継続します。
+- **調査元：** gettext（`msgctxt`/`msgmerge`）、Fluent（ID と値の分離）、vue-i18n/i18next（キー・名前空間・ランタイム）、Lingui（明示 ID とカタログ）、goi18n（マージ）、フロントエンド抽出ツールを参考にしました。残項目（Go runtime 生成、リアクティブ Vue runtime、namespace 遅延チャンク、フロントエンド使用スキャン、生成器バージョンヘッダ、プレースホルダー順序/ICU 方針）はローカル計画で追跡します。
+
+- **ランタイムとワークフローの拡張：** 生成される `go_runtime` は manifest/locales を埋め込み、scope 絞り込みカタログと翻訳ヘルパーを提供します。`namespace_manifest` はサーバー可読な namespace/key/tag/scope メタデータを出力します。Vue runtime はリアクティブ locale、Intl フォーマット、`te`、`I18nT` スロット補間を追加します。`frontend_source_dirs` はフロントエンドの使用箇所・未知参照チェックを追加し、`placeholder_order: any` は名前付きプレースホルダーの自然な語順変更を許可しつつ個数検証を維持します。生成ヘッダには schema/seed/version の来歴を記載します。
 
 ## 配布設計
 
 各チャネルには [`install/`](install/README.md) に専用ページがあり、リポジトリ内の該当場所にチャネル README があります。
 
-- **GitHub Releases**（[ガイド](install/github-releases.md)）：9 プラットフォーム向けの静的 `CGO_ENABLED=0` バイナリ、`.tar.gz`/`.zip` アーカイブ、`checksums.txt`。Windows 資産は公開されますが実行時テストは未実施です。
+- **GitHub Releases**（[ガイド](install/github-releases.md)）：21 プラットフォーム（純 Go SQLite が対応する全 `GOOS`/`GOARCH` ターゲット）向けの静的 `CGO_ENABLED=0` バイナリ、`.tar.gz`/`.zip` アーカイブ、`checksums.txt`。Windows 資産は公開されますが実行時テストは未実施です。
 - **go install**（[ガイド](install/go-install.md)）：Go 1.27+ の Go module proxy 経由。ldflags なしでも Go build info からバージョンを読み取ります。
-- **npm**（[ガイド](install/npm.md)、[`npm/README.md`](../npm/README.md)）：JavaScript/TypeScript パッケージ。パッケージ名は `@good4everyone/ai18n`（npm が bare `ai18n` を既存の `a-i18n` に類似しすぎると拒否するため。インストールされるコマンドは `ai18n` のまま）。Node.js CLI ランチャーが対応するリリースバイナリをダウンロードして SHA-256 検証し、同じパッケージが WebAssembly JS/TS API も公開します。
-- **Homebrew**（[ガイド](install/homebrew.md)、[`Formula/README.md`](../Formula/README.md)）：タグ付きソースから Go 1.27+ でビルドするセルフホスト tap 数式。Homebrew 7+ では tap 後に `brew trust --tap FachengG/ai18n` が必要です。公式 Homebrew Core は SHA-256 固定の安定アーカイブを使って `Homebrew/homebrew-core` に別途 PR を出すもので、今回のリリースには含まれません。
+- **npm**（[ガイド](install/npm.md)、[`npm/README.md`](../npm/README.md)）：JavaScript/TypeScript パッケージ。パッケージ名は `@good4everyone/ai18n`（npm が bare `ai18n` を既存の `a-i18n` に類似しすぎると拒否するため。インストールされるコマンドは `ain`）。Node.js CLI ランチャーが対応するリリースバイナリをダウンロードして SHA-256 検証し、同じパッケージが WebAssembly JS/TS API も公開します。
 - **ソースビルド**（[ガイド](install/source.md)）：`make build`、クロスコンパイルフラグ、ローカルの `make dist`/`make wasm`/`make npm-pack`。
 
 ## レビュー可能性と不変条件
@@ -170,4 +180,14 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/*.json
 { "locale_codes": { "tlh": "KLI", "sr": "SRB" } }
 ```
 
-`ai18n check` はこれらのエントリを検証し、変数名とコード生成はカスタムトークンを一貫して使用します。
+`ain check` はこれらのエントリを検証し、変数名とコード生成はカスタムトークンを一貫して使用します。
+
+## 検証済みサンプル技術スタック（最新安定版）
+
+3 つのアプリ例は 4 言語（`en-US`、`zh-CN`、`es-ES`、`ja-JP`）、README 例は 5 言語（`en-US`、`zh-CN`、`ja-JP`、`ko-KR`、`es-ES`）を検証しました。依存関係はテスト時のみインストールして削除し、ソースのみを追跡します（ロックファイル/生成物は無視。ただし `examples/readme` の生成 README は追跡対象）。
+
+| Example | Runtime / libraries actually tested | Language / version tested |
+| --- | --- | --- |
+| Vue 3 + Go | Vue 3.5.48, Vite 8.4.6, @vitejs/plugin-vue 6.1.2, TypeScript 6.0.3, vue-tsc 3.4.5; Go 1.27.5, Gin 1.13.0; Node.js 26.15.1 / npm 11.21.3 | Go, Python-independent JS/TS toolchain; `en-US`, `zh-CN`, `es-ES`, `ja-JP`; `npm run build` + Go tests/API tests |
+| React + Python | React 19.3.1, React DOM 19.3.1, Vite 8.4.6, @vitejs/plugin-react 6.4.0, TypeScript 7.1.2; Python 3.14.3, Flask 3.1.3 (Werkzeug 3.1.9, Jinja2 3.1.6) | Python 3.14, JS/TS; `en-US`, `zh-CN`, `es-ES`, `ja-JP`; `npm run build` + Flask HTTP tests |
+| Angular + Node.js | Angular 22.3.4 (core/common/compiler/platform-browser/forms), @angular/build 22.3.2, @angular/cli 22.3.2, @angular/compiler-cli 22.3.4, TypeScript 6.0.3, RxJS 7.8.2, tslib 2.9.1, Express 5.3.0 | TypeScript/JavaScript, Node.js 26.15.1 / npm 11.21.3; `en-US`, `zh-CN`, `es-ES`, `ja-JP`; `ng build` + Express HTTP tests |

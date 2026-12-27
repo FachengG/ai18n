@@ -1,0 +1,999 @@
+{
+  "schema_version": 1,
+  "seed": "ai18n",
+  "source_locale": "en-US",
+  "tag_prefix": "",
+  "tag_length": 4,
+  "messages": [
+    {
+      "tag": "DrFj",
+      "source": "Centralized",
+      "key": "term.centralized",
+      "description": "README terminology: centralized",
+      "namespace": "glossary",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "JF34",
+      "source": "Traceable",
+      "key": "term.traceable",
+      "description": "README terminology: traceable",
+      "namespace": "glossary",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "JehP",
+      "source": "Verifiable",
+      "key": "term.verifiable",
+      "description": "README terminology: verifiable",
+      "namespace": "glossary",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "eH3P",
+      "source": "catalog",
+      "key": "term.catalog",
+      "description": "README terminology: catalog",
+      "namespace": "glossary",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "r7nj",
+      "source": "placeholder",
+      "key": "term.placeholder",
+      "description": "README terminology: placeholder",
+      "namespace": "glossary",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "PFnj",
+      "source": "frontend",
+      "key": "term.frontend",
+      "description": "README terminology: frontend",
+      "namespace": "glossary",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "4en4",
+      "source": "backend",
+      "key": "term.backend",
+      "description": "README terminology: backend",
+      "namespace": "glossary",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "H57P",
+      "source": "translation",
+      "key": "term.translation",
+      "description": "README terminology: translation",
+      "namespace": "glossary",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "5yjP",
+      "source": "validation",
+      "key": "term.validation",
+      "description": "README terminology: validation",
+      "namespace": "glossary",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "rjjj",
+      "source": "deterministic",
+      "key": "term.deterministic",
+      "description": "README terminology: deterministic",
+      "namespace": "glossary",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "3ehj",
+      "source": "Pain points",
+      "key": "term.pain_points",
+      "description": "README terminology: pain points",
+      "namespace": "glossary",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "r5H4",
+      "source": "Key features",
+      "key": "term.key_features",
+      "description": "README terminology: key features",
+      "namespace": "glossary",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "trnP",
+      "source": "Quick start",
+      "key": "term.quick_start",
+      "description": "README terminology: quick start",
+      "namespace": "glossary",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "e4RP",
+      "source": "Documentation",
+      "key": "term.documentation",
+      "description": "README terminology: documentation",
+      "namespace": "glossary",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "43Tj",
+      "source": "Development",
+      "key": "term.development",
+      "description": "README terminology: development",
+      "namespace": "glossary",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "t5yj",
+      "source": "Installation",
+      "key": "term.installation",
+      "description": "README terminology: installation",
+      "namespace": "glossary",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "3re4",
+      "source": "Contact",
+      "key": "term.contact",
+      "description": "README terminology: contact",
+      "namespace": "glossary",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "7F4P",
+      "source": "i18n for the AI era — {{term.centralized}} · {{term.traceable}} · {{term.verifiable}}",
+      "key": "readme.tagline",
+      "description": "README template phrase: readme.tagline",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "5D7P",
+      "source": "Human-reviewable by design.",
+      "key": "readme.reviewable_title",
+      "description": "README template phrase: readme.reviewable_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "JRej",
+      "source": "AI generates. Humans review. ai18n keeps everything connected.",
+      "key": "readme.reviewable_body",
+      "description": "README template phrase: readme.reviewable_body",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "frRj",
+      "source": "keeps every user-facing message and error string in one auditable {{term.catalog}} linked to {{term.translation}}s, code, and {{term.validation}}. It is language-neutral: choose any primary locale at init and treat every other locale equally.",
+      "key": "readme.intro",
+      "description": "README template phrase: readme.intro",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "PFh4",
+      "source": "Scattered copy nobody can audit.",
+      "key": "readme.pain_scattered_title",
+      "description": "README template phrase: readme.pain_scattered_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "PeeP",
+      "source": "Hardcoded strings in Go handlers, React/Vue/Angular components, and scripts look like ordinary code and slip through review.",
+      "key": "readme.pain_scattered_body",
+      "description": "README template phrase: readme.pain_scattered_body",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "fH7P",
+      "source": "Fixed here, forgot there.",
+      "key": "readme.pain_fixed_title",
+      "description": "README template phrase: readme.pain_fixed_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "j74j",
+      "source": "Update one place, miss a duplicate or another locale, and users see stale or contradictory text.",
+      "key": "readme.pain_fixed_body",
+      "description": "README template phrase: readme.pain_fixed_body",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "eFFj",
+      "source": "Partial AI edits cause compliance problems and real losses.",
+      "key": "readme.pain_ai_title",
+      "description": "README template phrase: readme.pain_ai_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "Dej4",
+      "source": "An agent updates only English while other locales keep old or wrong instructions — the damage lands on programmers, not the AI.",
+      "key": "readme.pain_ai_body",
+      "description": "README template phrase: readme.pain_ai_body",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "y5TP",
+      "source": "Opaque keys are unreviewable.",
+      "key": "readme.pain_opaque_title",
+      "description": "README template phrase: readme.pain_opaque_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "hyRP",
+      "source": "error.msg.42 tells a reviewer nothing.",
+      "key": "readme.pain_opaque_body",
+      "description": "README template phrase: readme.pain_opaque_body",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "jjnj",
+      "source": "Without a gate, drift ships.",
+      "key": "readme.pain_gate_title",
+      "description": "README template phrase: readme.pain_gate_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "Heaj",
+      "source": "Missing tags, broken {{term.placeholder}}s, and stale generated files are discovered in production.",
+      "key": "readme.pain_gate_body",
+      "description": "README template phrase: readme.pain_gate_body",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "F5P4",
+      "source": "{{term.centralized}}",
+      "key": "readme.feature_centralized_title",
+      "description": "README template phrase: readme.feature_centralized_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "TrjP",
+      "source": "one manifest + per-locale JSON files; neither {{term.frontend}} nor {{term.backend}} keeps a private copy.",
+      "key": "readme.feature_centralized_body",
+      "description": "README template phrase: readme.feature_centralized_body",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "f4jP",
+      "source": "{{term.traceable}}",
+      "key": "readme.feature_traceable_title",
+      "description": "README template phrase: readme.feature_traceable_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "T37j",
+      "source": "stable {{term.deterministic}} tags (DrFj), readable variables (EN_DrFj_repay_shareholder_loan), and exact file:line + byte-offset locations.",
+      "key": "readme.feature_traceable_body",
+      "description": "README template phrase: readme.feature_traceable_body",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "a5Tj",
+      "source": "{{term.verifiable}}",
+      "key": "readme.feature_verifiable_title",
+      "description": "README template phrase: readme.feature_verifiable_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "Rry4",
+      "source": "fail-closed ain check; ain scan finds remaining hardcoded copy.",
+      "key": "readme.feature_verifiable_body",
+      "description": "README template phrase: readme.feature_verifiable_body",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "jFnP",
+      "source": "Human-reviewable by design",
+      "key": "readme.feature_reviewable_title",
+      "description": "README template phrase: readme.feature_reviewable_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "hD3P",
+      "source": "source, {{term.translation}}s, generated interfaces, and usage lines visible together in one review.",
+      "key": "readme.feature_reviewable_body",
+      "description": "README template phrase: readme.feature_reviewable_body",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "FRhj",
+      "source": "Any language, equally",
+      "key": "readme.feature_languages_title",
+      "description": "README template phrase: readme.feature_languages_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "Jr4j",
+      "source": "any BCP-47 locale, no default target language; readable Unicode/pinyin identifiers with locale_codes overrides.",
+      "key": "readme.feature_languages_body",
+      "description": "README template phrase: readme.feature_languages_body",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "aFe4",
+      "source": "13 codegen targets",
+      "key": "readme.feature_codegen_title",
+      "description": "README template phrase: readme.feature_codegen_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "aeyP",
+      "source": "Go, Python, JS/TS, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin; plus CSV/TSV tables and agent templates.",
+      "key": "readme.feature_codegen_body",
+      "description": "README template phrase: readme.feature_codegen_body",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "7H3P",
+      "source": "Fits real workflows",
+      "key": "readme.feature_workflows_title",
+      "description": "README template phrase: readme.feature_workflows_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "D75j",
+      "source": "YAML/JSON config, incremental SQLite location index, portable metadata-polling watch, gitignore-like ignores, single static CLI.",
+      "key": "readme.feature_workflows_body",
+      "description": "README template phrase: readme.feature_workflows_body",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "RFRj",
+      "source": "Design and technical details:",
+      "key": "readme.design_details_prefix",
+      "description": "README template phrase: readme.design_details_prefix",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "Hef4",
+      "source": ".",
+      "key": "readme.design_details_end",
+      "description": "README template phrase: readme.design_details_end",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "45rP",
+      "source": "Each channel has a full page under ",
+      "key": "readme.install_intro_before",
+      "description": "README template phrase: readme.install_intro_before",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "jyjP",
+      "source": " and a channel README where applicable:",
+      "key": "readme.install_intro_after",
+      "description": "README template phrase: readme.install_intro_after",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "Dj4j",
+      "source": "guide",
+      "key": "readme.guide",
+      "description": "README template phrase: readme.guide",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "herj",
+      "source": "GitHub Releases (recommended for macOS \u0026 Linux)",
+      "key": "readme.install_releases_title",
+      "description": "README template phrase: readme.install_releases_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "e5R4",
+      "source": "precompiled static binaries and archives; on macOS download directly with curl using ain-darwin-arm64 (Apple Silicon) or ain-darwin-amd64 (Intel).",
+      "key": "readme.install_releases_body",
+      "description": "README template phrase: readme.install_releases_body",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "frfP",
+      "source": "npm (JavaScript/TypeScript package)",
+      "key": "readme.install_npm_title",
+      "description": "README template phrase: readme.install_npm_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "74RP",
+      "source": "(Node.js CLI launcher + WebAssembly API; the installed command is ain — shorter/easier to type than ai18n, with no other semantic changes).",
+      "key": "readme.install_npm_note",
+      "description": "README template phrase: readme.install_npm_note",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "n3aj",
+      "source": "Source",
+      "key": "readme.install_source_title",
+      "description": "README template phrase: readme.install_source_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "55Jj",
+      "source": "Linux and macOS are verified; Windows binaries are published but Windows runtime behavior (including watch) is not yet tested.",
+      "key": "readme.verified_platforms",
+      "description": "README template phrase: readme.verified_platforms",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "7ra4",
+      "source": "refresh locations, SQLite index, generated files",
+      "key": "readme.cmd_update",
+      "description": "README template phrase: readme.cmd_update",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "3FjP",
+      "source": "exact file:line + byte offsets",
+      "key": "readme.cmd_locations",
+      "description": "README template phrase: readme.cmd_locations",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "jD7P",
+      "source": "regenerate configured interfaces",
+      "key": "readme.cmd_generate",
+      "description": "README template phrase: readme.cmd_generate",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "3R3j",
+      "source": "optional: find hardcoded copy to migrate",
+      "key": "readme.cmd_scan",
+      "description": "README template phrase: readme.cmd_scan",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "Frfj",
+      "source": "optional table round-trip",
+      "key": "readme.cmd_export",
+      "description": "README template phrase: readme.cmd_export",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "nFy4",
+      "source": "See these guides:",
+      "key": "readme.see_guides",
+      "description": "README template phrase: readme.see_guides",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "neaP",
+      "source": "Built for scale and legacy migration",
+      "key": "readme.extra_scale_title",
+      "description": "README template phrase: readme.extra_scale_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "PH7P",
+      "source": "optional semantic key/context/namespace/scope metadata, atomic batch add, legacy JSON migrate, doctor diagnostics, and whitespace-exact sources.",
+      "key": "readme.extra_scale_body",
+      "description": "README template phrase: readme.extra_scale_body",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "f7tj",
+      "source": "Production-ready generated runtimes",
+      "key": "readme.extra_runtimes_title",
+      "description": "README template phrase: readme.extra_runtimes_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "yF4j",
+      "source": "go_runtime with embedded {{term.catalog}} and scope-filtered views, reactive Vue runtime + I18nT, namespace_manifest, {{term.frontend}} usage scanning, configurable {{term.placeholder}} order, and provenance headers.",
+      "key": "readme.extra_runtimes_body",
+      "description": "README template phrase: readme.extra_runtimes_body",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "yeF4",
+      "source": "Supported stacks and real-world {{term.validation}}",
+      "key": "readme.stacks_title",
+      "description": "README template phrase: readme.stacks_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "D5DP",
+      "source": "We only mark a stack as real-world validated after actually running ai18n against it and recording the result. Validation does not imply a full production replacement; the original projects below were left untouched and tested with scratch copies.",
+      "key": "readme.stacks_intro",
+      "description": "README template phrase: readme.stacks_intro",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "ayRP",
+      "source": "Architecture / stack",
+      "key": "readme.table_stack",
+      "description": "README template phrase: readme.table_stack",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "fj5j",
+      "source": "Supported codegen",
+      "key": "readme.table_codegen",
+      "description": "README template phrase: readme.table_codegen",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "Pe3j",
+      "source": "Example / CI",
+      "key": "readme.table_examples",
+      "description": "README template phrase: readme.table_examples",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "55t4",
+      "source": "Real-world {{term.validation}}",
+      "key": "readme.table_validation",
+      "description": "README template phrase: readme.table_validation",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "hrFP",
+      "source": "Usable for Vue 3 + Go {{term.catalog}}s. Read-only migration/import/check validated on a large scratch copy (not a full runtime replacement yet).",
+      "key": "readme.vue_validation",
+      "description": "README template phrase: readme.vue_validation",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "P4jP",
+      "source": "Not yet validated on an external project.",
+      "key": "readme.react_validation",
+      "description": "README template phrase: readme.react_validation",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "r3yj",
+      "source": "Not yet validated on an external project.",
+      "key": "readme.angular_validation",
+      "description": "README template phrase: readme.angular_validation",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "75ej",
+      "source": "Flask / FastAPI / Django adapters",
+      "key": "readme.react_adapters",
+      "description": "README template phrase: readme.react_adapters",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "jr74",
+      "source": "Other supported combinations",
+      "key": "readme.other_stack_title",
+      "description": "README template phrase: readme.other_stack_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "RFfP",
+      "source": "Go {{term.backend}} + React/Vue/Angular; Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin codegen + any supported {{term.frontend}}",
+      "key": "readme.other_stack_desc",
+      "description": "README template phrase: readme.other_stack_desc",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "aD3P",
+      "source": "All 13 targets",
+      "key": "readme.other_codegen",
+      "description": "README template phrase: readme.other_codegen",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "HRJj",
+      "source": "Unit/codegen tests",
+      "key": "readme.other_examples",
+      "description": "README template phrase: readme.other_examples",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "3rPj",
+      "source": "Not yet validated on real projects — reports welcome.",
+      "key": "readme.other_validation",
+      "description": "README template phrase: readme.other_validation",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "JFa4",
+      "source": "The maintainer uses ai18n across different architectures and expands this table as real projects are tested.",
+      "key": "readme.stacks_maintainer",
+      "description": "README template phrase: readme.stacks_maintainer",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "Je7P",
+      "source": "Tested a stack? Ask your AI agent for a structured integration report (architecture, scale, commands, results, gaps, redacted artifacts) and open an",
+      "key": "readme.stacks_report",
+      "description": "README template phrase: readme.stacks_report",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "DH3P",
+      "source": "Integration report issue",
+      "key": "readme.integration_issue",
+      "description": "README template phrase: readme.integration_issue",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "J7Rj",
+      "source": "Never include proprietary copy, customer data, or secrets; a stack is added to the validated column only after findings are reproduced. See the",
+      "key": "readme.stacks_warning",
+      "description": "README template phrase: readme.stacks_warning",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "tFfj",
+      "source": "issue template",
+      "key": "readme.issue_template",
+      "description": "README template phrase: readme.issue_template",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "4eH4",
+      "source": "and",
+      "key": "readme.and",
+      "description": "README template phrase: readme.and",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "H5JP",
+      "source": "Start at ",
+      "key": "readme.docs_intro_before",
+      "description": "README template phrase: readme.docs_intro_before",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "HyjP",
+      "source": ". Detailed guides:",
+      "key": "readme.docs_intro_after",
+      "description": "README template phrase: readme.docs_intro_after",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "Jjtj",
+      "source": "{{term.installation}} by channel",
+      "key": "readme.docs_install_title",
+      "description": "README template phrase: readme.docs_install_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "eeyj",
+      "source": "Design \u0026 technical",
+      "key": "readme.docs_design_title",
+      "description": "README template phrase: readme.docs_design_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "r554",
+      "source": "Integration",
+      "key": "readme.docs_integration_title",
+      "description": "README template phrase: readme.docs_integration_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "trHP",
+      "source": "Workflows",
+      "key": "readme.docs_workflows_title",
+      "description": "README template phrase: readme.docs_workflows_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "D4RP",
+      "source": "Channel READMEs",
+      "key": "readme.docs_channel_title",
+      "description": "README template phrase: readme.docs_channel_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "j3ej",
+      "source": "Project",
+      "key": "readme.docs_project_title",
+      "description": "README template phrase: readme.docs_project_title",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "457j",
+      "source": "with {{term.translation}}s",
+      "key": "readme.docs_design_note",
+      "description": "README template phrase: readme.docs_design_note",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "3rT4",
+      "source": "source",
+      "key": "readme.docs_source_label",
+      "description": "README template phrase: readme.docs_source_label",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "7FFP",
+      "source": "validate examples + run Go/Python/Node tests",
+      "key": "readme.dev_cmd_check",
+      "description": "README template phrase: readme.dev_cmd_check",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "HD7P",
+      "source": "full example matrix: scan --strict, README links, backend tests",
+      "key": "readme.dev_cmd_matrix",
+      "description": "README template phrase: readme.dev_cmd_matrix",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "hRDj",
+      "source": "matrix + npm/pip deps + frontend builds",
+      "key": "readme.dev_cmd_matrix_full",
+      "description": "README template phrase: readme.dev_cmd_matrix_full",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "Hr5j",
+      "source": "build WASM and test the npm package (Node 18+)",
+      "key": "readme.dev_cmd_npm_test",
+      "description": "README template phrase: readme.dev_cmd_npm_test",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "PF74",
+      "source": "Created and maintained by Facheng Guo.",
+      "key": "readme.contact_created",
+      "description": "README template phrase: readme.contact_created",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "PeTP",
+      "source": "Issues and feature requests",
+      "key": "readme.issues_label",
+      "description": "README template phrase: readme.issues_label",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "5H7P",
+      "source": "Other contact details: see the",
+      "key": "readme.contact_other_before",
+      "description": "README template phrase: readme.contact_other_before",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "F7Pj",
+      "source": ".",
+      "key": "readme.contact_other_after",
+      "description": "README template phrase: readme.contact_other_after",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "aFPj",
+      "source": "English",
+      "key": "readme.language_en",
+      "description": "README template phrase: readme.language_en",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "DeP4",
+      "source": "Chinese",
+      "key": "readme.language_zh",
+      "description": "README template phrase: readme.language_zh",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "y53P",
+      "source": "Japanese",
+      "key": "readme.language_ja",
+      "description": "README template phrase: readme.language_ja",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "ryRP",
+      "source": "Korean",
+      "key": "readme.language_ko",
+      "description": "README template phrase: readme.language_ko",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "FjRj",
+      "source": "Spanish",
+      "key": "readme.language_es",
+      "description": "README template phrase: readme.language_es",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    }
+  ]
+}

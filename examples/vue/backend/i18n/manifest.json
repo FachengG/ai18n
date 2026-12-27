@@ -2,22 +2,782 @@
   "schema_version": 1,
   "seed": "ai18n",
   "source_locale": "en-US",
-  "tag_prefix": "m_",
+  "tag_prefix": "",
   "tag_length": 4,
   "messages": [
     {
-      "tag": "m_DrFj",
-      "source": "Repay Shareholder Loan",
+      "tag": "DrFj",
+      "source": "Mini Vending",
+      "key": "landing.title",
+      "description": "App title shown on the landing page and browser tab.",
+      "namespace": "landing",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "JF34",
+      "source": "A tiny in-memory vending machine demo for ai18n.",
+      "key": "landing.subtitle",
+      "namespace": "landing",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "JehP",
+      "source": "Sign in with the demo account.",
+      "key": "landing.feature.signin",
+      "namespace": "landing",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "eH3P",
+      "source": "Insert coins, buy drinks and snacks, and collect your change.",
+      "key": "landing.feature.operate",
+      "namespace": "landing",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "r7nj",
+      "source": "Every label, error, and log line is translated.",
+      "key": "landing.feature.i18n",
+      "namespace": "landing",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "PFnj",
+      "source": "Sign in to start",
+      "key": "landing.cta",
+      "namespace": "landing",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "4en4",
+      "source": "No database. State lives in memory and resets when the server restarts.",
+      "key": "landing.footer",
+      "namespace": "landing",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "H57P",
+      "source": "100% in-memory, 0% database.",
+      "key": "landing.percentNote",
+      "description": "Literal percent signs that must not be parsed as format verbs.",
+      "namespace": "landing",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "5yjP",
+      "source": "Tip: \"Insert coins first, then choose a product.\"",
+      "key": "landing.tip",
+      "description": "Sample text with straight double quotes in the source and language-specific quotes in translations.",
+      "namespace": "landing",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "rjjj",
+      "source": "Language",
+      "key": "common.language",
+      "namespace": "common",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "3ehj",
+      "source": "English",
+      "key": "language.enUS",
+      "namespace": "common",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "r5H4",
+      "source": "Chinese",
+      "key": "language.zhCN",
+      "namespace": "common",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "trnP",
+      "source": "Spanish",
+      "key": "language.esES",
+      "namespace": "common",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "e4RP",
+      "source": "Japanese",
+      "key": "language.jaJP",
+      "namespace": "common",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "43Tj",
+      "source": "Loading...",
+      "key": "common.loading",
+      "namespace": "common",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "t5yj",
+      "source": "Back to landing",
+      "key": "common.back",
+      "namespace": "common",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "3re4",
+      "source": "Service is running.",
+      "key": "health.ok",
+      "namespace": "common",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "7F4P",
+      "source": "Sign in",
+      "key": "login.title",
+      "description": "Page heading; same source text as login.submit but a separate semantic key.",
+      "namespace": "login",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "5D7P",
+      "source": "Use the demo account to operate the vending machine.",
+      "key": "login.subtitle",
+      "namespace": "login",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "JRej",
+      "source": "Username",
+      "key": "login.username",
+      "namespace": "login",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "frRj",
+      "source": "Enter your username",
+      "key": "login.usernamePlaceholder",
+      "namespace": "login",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "PFh4",
+      "source": "Password",
+      "key": "login.password",
+      "namespace": "login",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "PeeP",
+      "source": "Enter your password",
+      "key": "login.passwordPlaceholder",
+      "namespace": "login",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "fH7P",
+      "source": "Sign in",
+      "key": "login.submit",
+      "description": "Submit button label; duplicate source with login.title disambiguated by key.",
+      "namespace": "login",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "j74j",
+      "source": "Signing in...",
+      "key": "login.submitting",
+      "namespace": "login",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "eFFj",
+      "source": "Demo account: {username} / {password}",
+      "key": "login.demoHint",
+      "description": "Two placeholders ({username}/{password}) for the demo credentials hint.",
+      "namespace": "login",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "Dej4",
+      "source": "Username is required.",
+      "key": "login.usernameRequired",
+      "namespace": "login",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "y5TP",
+      "source": "Password is required.",
+      "key": "login.passwordRequired",
+      "namespace": "login",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "hyRP",
+      "source": "Invalid username or password.",
+      "key": "login.invalid",
+      "namespace": "login",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "jjnj",
+      "source": "Welcome, {name}!",
+      "key": "login.success",
+      "namespace": "login",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "Heaj",
+      "source": "Could not reach the server. Check your connection and try again.",
+      "key": "login.networkError",
+      "namespace": "login",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "F5P4",
+      "source": "Vending Machine",
+      "key": "machine.title",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "TrjP",
+      "source": "Hello, {name}!",
+      "key": "machine.greeting",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "f4jP",
+      "source": "Balance: {balance} | Coins inserted: {coin_count}",
+      "key": "machine.balance",
+      "description": "Two placeholders including an underscored variable name ({coin_count}); balance is preformatted per locale.",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "T37j",
+      "source": "Insert coins",
+      "key": "machine.insertTitle",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "a5Tj",
+      "source": "+$0.25",
+      "key": "machine.coin.25",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "Rry4",
+      "source": "+$0.50",
+      "key": "machine.coin.50",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "jFnP",
+      "source": "+$1.00",
+      "key": "machine.coin.100",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "hD3P",
+      "source": "+$5.00",
+      "key": "machine.coin.500",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "FRhj",
+      "source": "Products",
+      "key": "machine.productsTitle",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "Jr4j",
+      "source": "Code {code}",
+      "key": "machine.productCode",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "aFe4",
+      "source": "{count} in stock",
+      "key": "machine.productStock",
+      "description": "Stock count text with a numeric placeholder.",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "aeyP",
+      "source": "Out of stock",
+      "key": "machine.productOutOfStock",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "7H3P",
+      "source": "Buy {product}",
+      "key": "machine.productBuy",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "D75j",
+      "source": "Restock machine",
+      "key": "machine.restock",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "RFRj",
+      "source": "Return change",
+      "key": "machine.refund",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "Hef4",
+      "source": "Sign out",
+      "key": "machine.logout",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "45rP",
+      "source": "Activity log",
+      "key": "machine.logsTitle",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "jyjP",
+      "source": "No activity yet.",
+      "key": "machine.logsEmpty",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "Dj4j",
+      "source": "Logs are kept in memory—they're cleared on restart.",
+      "key": "machine.logsHint",
+      "description": "Contains an apostrophe and an em dash in the English source.",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "herj",
+      "source": "Loading machine...",
+      "key": "machine.loading",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "e5R4",
+      "source": "Inserting...",
+      "key": "machine.inserting",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "frfP",
+      "source": "Dispensing...",
+      "key": "machine.dispensing",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "74RP",
+      "source": "Returning change...",
+      "key": "machine.refunding",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "n3aj",
+      "source": "Restocking...",
+      "key": "machine.restocking",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "55Jj",
+      "source": "Cola",
+      "key": "product.cola",
+      "namespace": "products",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "7ra4",
+      "source": "Water",
+      "key": "product.water",
+      "namespace": "products",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "3FjP",
+      "source": "Coffee",
+      "key": "product.coffee",
+      "namespace": "products",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "jD7P",
+      "source": "Potato Chips",
+      "key": "product.chips",
+      "namespace": "products",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "3R3j",
+      "source": "Candy",
+      "key": "product.candy",
+      "namespace": "products",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "Frfj",
+      "source": "Inserted {amount}.",
+      "key": "action.coinsInserted",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "nFy4",
+      "source": "Dispensed {product}.",
+      "key": "action.dispensed",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "neaP",
+      "source": "Returned {amount}.",
+      "key": "action.refunded",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "PH7P",
+      "source": "Machine restocked.",
+      "key": "action.restocked",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "f7tj",
+      "source": "Signed out.",
+      "key": "action.loggedOut",
+      "namespace": "machine",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "yF4j",
+      "source": "You must sign in first.",
+      "key": "error.notSignedIn",
+      "namespace": "errors",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "yeF4",
+      "source": "Product not found.",
+      "key": "error.productNotFound",
+      "namespace": "errors",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "D5DP",
+      "source": "{product} is out of stock.",
+      "key": "error.outOfStock",
+      "namespace": "errors",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "ayRP",
+      "source": "Insufficient balance. Insert more coins.",
+      "key": "error.insufficientBalance",
+      "description": "Server-side validation error with no placeholders.",
+      "namespace": "errors",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "fj5j",
+      "source": "Unsupported coin amount.",
+      "key": "error.unsupportedCoin",
+      "namespace": "errors",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "Pe3j",
+      "source": "No credit to refund.",
+      "key": "error.noCredit",
+      "namespace": "errors",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "55t4",
+      "source": "Invalid request.",
+      "key": "error.badRequest",
+      "namespace": "errors",
+      "scope": "shared",
       "locations": [
         "backend/server/handler.go"
       ]
     },
     {
-      "tag": "m_JF34",
-      "source": "Welcome, {name}",
+      "tag": "hrFP",
+      "source": "Server error. Please try again later.",
+      "key": "error.serverError",
+      "namespace": "errors",
+      "scope": "shared",
       "locations": [
         "backend/server/handler.go"
       ]
+    },
+    {
+      "tag": "P4jP",
+      "source": "Request failed. Please try again.",
+      "key": "error.requestFailed",
+      "namespace": "errors",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "r3yj",
+      "source": "Signed in as {name}.",
+      "key": "log.signedIn",
+      "namespace": "logs",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "75ej",
+      "source": "Inserted {amount}.",
+      "key": "log.coinInserted",
+      "namespace": "logs",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "jr74",
+      "source": "Dispensed {product} for {amount}.",
+      "key": "log.dispensed",
+      "description": "Activity log template with two placeholders ({product} and {amount}).",
+      "namespace": "logs",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "RFfP",
+      "source": "Refunded {amount}.",
+      "key": "log.refunded",
+      "namespace": "logs",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "aD3P",
+      "source": "Restocked all products.",
+      "key": "log.restocked",
+      "namespace": "logs",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "HRJj",
+      "source": "Signed out.",
+      "key": "log.signedOut",
+      "namespace": "logs",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "3rPj",
+      "source": "Out of stock: {product}.",
+      "key": "log.outOfStock",
+      "namespace": "logs",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "JFa4",
+      "source": "Purchase failed for {product}: insufficient balance.",
+      "key": "log.insufficientBalance",
+      "namespace": "logs",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "Je7P",
+      "source": "Rejected coin amount: {amount}.",
+      "key": "log.unsupportedCoin",
+      "namespace": "logs",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "DH3P",
+      "source": "Purchase failed: unknown product {product}.",
+      "key": "log.productNotFound",
+      "namespace": "logs",
+      "scope": "shared",
+      "locations": [
+        "backend/vending/store.go"
+      ]
+    },
+    {
+      "tag": "J7Rj",
+      "source": "Info",
+      "key": "log.level.info",
+      "namespace": "logs",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "tFfj",
+      "source": "Warning",
+      "key": "log.level.warn",
+      "description": "Warning level label shown in the activity log.",
+      "namespace": "logs",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "4eH4",
+      "source": "Error",
+      "key": "log.level.error",
+      "namespace": "logs",
+      "scope": "shared",
+      "locations": []
     }
   ]
 }

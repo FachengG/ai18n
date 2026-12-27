@@ -1,0 +1,27 @@
+/* Human-readable copy of the React example stylesheet; no CSS framework. */
+:root {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #1f2933;
+  background: #f7f9fb;
+  line-height: 1.5;
+}
+body { margin: 0; }
+main { max-width: 52rem; margin: 0 auto; padding: 1rem 1.25rem 2.5rem; }
+header { display: flex; justify-content: flex-end; }
+h1 { font-size: 1.6rem; margin: 0.8rem 0; }
+h2 { font-size: 1.15rem; margin: 1.4rem 0 0.5rem; }
+button { font: inherit; padding: 0.35rem 0.75rem; cursor: pointer; }
+button:disabled { cursor: default; opacity: 0.65; }
+input { display: block; width: 100%; max-width: 22rem; padding: 0.4rem; margin: 0.25rem 0 0.9rem; font: inherit; }
+label { display: block; font-weight: 600; }
+form { margin: 1rem 0; }
+.lang { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; font-size: 0.9rem; }
+.status { padding: 0.55rem 0.75rem; border-radius: 0.35rem; border: 1px solid; }
+.status.ok { background: #ecfdf5; border-color: #6ee7b7; color: #065f46; }
+.status.error { background: #fef2f2; border-color: #fca5a5; color: #991b1b; }
+.products, .logs { list-style: none; padding: 0; }
+.products li { padding: 0.45rem 0; border-bottom: 1px solid #e4e7eb; }
+.logs li { padding: 0.3rem 0; border-bottom: 1px dashed #e4e7eb; font-size: 0.92rem; }
+.logs .warn { color: #92400e; }
+.logs .error { color: #991b1b; }
+footer { margin-top: 2rem; color: #52606d; font-size: 0.9rem; }

@@ -1,6 +1,6 @@
 {
   "name": "@good4everyone/ai18n",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "ai18n — i18n for the AI era: CLI launcher plus JavaScript/TypeScript WebAssembly API for deterministic tags, readable identifiers and locale codes",
   "license": "MIT",
   "author": "Facheng Guo",
@@ -26,10 +26,11 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "ai18n": "bin/ai18n.cjs"
+    "ain": "bin/ain.cjs",
+    "ai18n": "bin/ain.cjs"
   },
   "files": [
-    "bin/ai18n.cjs",
+    "bin/ain.cjs",
     "index.mjs",
     "index.d.ts",
     "wasm/ai18n.wasm",

@@ -1,0 +1,1429 @@
+# ai18n key="term.centralized" namespace="glossary" scope="shared" description="README terminology: centralized"
+"DrFj":
+  en-US:
+    "Centralized"
+  zh-CN:
+    "集中管理"
+  ja-JP:
+    "集中管理"
+  ko-KR:
+    "중앙 관리"
+  es-ES:
+    "Centralizado"
+
+# ai18n key="term.traceable" namespace="glossary" scope="shared" description="README terminology: traceable"
+"JF34":
+  en-US:
+    "Traceable"
+  zh-CN:
+    "可追踪"
+  ja-JP:
+    "追跡可能"
+  ko-KR:
+    "추적 가능"
+  es-ES:
+    "Rastreable"
+
+# ai18n key="term.verifiable" namespace="glossary" scope="shared" description="README terminology: verifiable"
+"JehP":
+  en-US:
+    "Verifiable"
+  zh-CN:
+    "可验证"
+  ja-JP:
+    "検証可"
+  ko-KR:
+    "검증 가능"
+  es-ES:
+    "Verificable"
+
+# ai18n key="term.catalog" namespace="glossary" scope="shared" description="README terminology: catalog"
+"eH3P":
+  en-US:
+    "catalog"
+  zh-CN:
+    "目录"
+  ja-JP:
+    "カタログ"
+  ko-KR:
+    "카탈로그"
+  es-ES:
+    "catálogo"
+
+# ai18n key="term.placeholder" namespace="glossary" scope="shared" description="README terminology: placeholder"
+"r7nj":
+  en-US:
+    "placeholder"
+  zh-CN:
+    "占位符"
+  ja-JP:
+    "プレースホルダー"
+  ko-KR:
+    "플레이스홀더"
+  es-ES:
+    "marcador"
+
+# ai18n key="term.frontend" namespace="glossary" scope="shared" description="README terminology: frontend"
+"PFnj":
+  en-US:
+    "frontend"
+  zh-CN:
+    "前端"
+  ja-JP:
+    "フロントエンド"
+  ko-KR:
+    "프런트엔드"
+  es-ES:
+    "frontend"
+
+# ai18n key="term.backend" namespace="glossary" scope="shared" description="README terminology: backend"
+"4en4":
+  en-US:
+    "backend"
+  zh-CN:
+    "后端"
+  ja-JP:
+    "バックエンド"
+  ko-KR:
+    "백엔드"
+  es-ES:
+    "backend"
+
+# ai18n key="term.translation" namespace="glossary" scope="shared" description="README terminology: translation"
+"H57P":
+  en-US:
+    "translation"
+  zh-CN:
+    "译文"
+  ja-JP:
+    "翻訳"
+  ko-KR:
+    "번역"
+  es-ES:
+    "traducción"
+
+# ai18n key="term.validation" namespace="glossary" scope="shared" description="README terminology: validation"
+"5yjP":
+  en-US:
+    "validation"
+  zh-CN:
+    "验证"
+  ja-JP:
+    "検証"
+  ko-KR:
+    "검증"
+  es-ES:
+    "validación"
+
+# ai18n key="term.deterministic" namespace="glossary" scope="shared" description="README terminology: deterministic"
+"rjjj":
+  en-US:
+    "deterministic"
+  zh-CN:
+    "确定性"
+  ja-JP:
+    "決定的"
+  ko-KR:
+    "결정적"
+  es-ES:
+    "determinista"
+
+# ai18n key="term.pain_points" namespace="glossary" scope="shared" description="README terminology: pain points"
+"3ehj":
+  en-US:
+    "Pain points"
+  zh-CN:
+    "痛点"
+  ja-JP:
+    "課題"
+  ko-KR:
+    "문제점"
+  es-ES:
+    "Puntos de dolor"
+
+# ai18n key="term.key_features" namespace="glossary" scope="shared" description="README terminology: key features"
+"r5H4":
+  en-US:
+    "Key features"
+  zh-CN:
+    "核心特性"
+  ja-JP:
+    "主な機能"
+  ko-KR:
+    "핵심 기능"
+  es-ES:
+    "Funciones clave"
+
+# ai18n key="term.quick_start" namespace="glossary" scope="shared" description="README terminology: quick start"
+"trnP":
+  en-US:
+    "Quick start"
+  zh-CN:
+    "快速开始"
+  ja-JP:
+    "クイックスタート"
+  ko-KR:
+    "빠른 시작"
+  es-ES:
+    "Inicio rápido"
+
+# ai18n key="term.documentation" namespace="glossary" scope="shared" description="README terminology: documentation"
+"e4RP":
+  en-US:
+    "Documentation"
+  zh-CN:
+    "文档"
+  ja-JP:
+    "ドキュメント"
+  ko-KR:
+    "문서"
+  es-ES:
+    "Documentación"
+
+# ai18n key="term.development" namespace="glossary" scope="shared" description="README terminology: development"
+"43Tj":
+  en-US:
+    "Development"
+  zh-CN:
+    "开发"
+  ja-JP:
+    "開発"
+  ko-KR:
+    "개발"
+  es-ES:
+    "Desarrollo"
+
+# ai18n key="term.installation" namespace="glossary" scope="shared" description="README terminology: installation"
+"t5yj":
+  en-US:
+    "Installation"
+  zh-CN:
+    "安装"
+  ja-JP:
+    "インストール"
+  ko-KR:
+    "설치"
+  es-ES:
+    "Instalación"
+
+# ai18n key="term.contact" namespace="glossary" scope="shared" description="README terminology: contact"
+"3re4":
+  en-US:
+    "Contact"
+  zh-CN:
+    "联系"
+  ja-JP:
+    "連絡先"
+  ko-KR:
+    "연락처"
+  es-ES:
+    "Contacto"
+
+# ai18n key="readme.tagline" namespace="readme" scope="shared" description="README template phrase: readme.tagline"
+"7F4P":
+  en-US:
+    "i18n for the AI era — {{term.centralized}} · {{term.traceable}} · {{term.verifiable}}"
+  zh-CN:
+    "AI 时代的 i18n — {{term.centralized}} · {{term.traceable}} · {{term.verifiable}}"
+  ja-JP:
+    "AI 時代のための i18n — {{term.centralized}} · {{term.traceable}} · {{term.verifiable}}能"
+  ko-KR:
+    "AI 시대를 위한 i18n — {{term.centralized}} · {{term.traceable}} · {{term.verifiable}}"
+  es-ES:
+    "i18n para la era de la IA — {{term.centralized}} · {{term.traceable}} · {{term.verifiable}}"
+
+# ai18n key="readme.reviewable_title" namespace="readme" scope="shared" description="README template phrase: readme.reviewable_title"
+"5D7P":
+  en-US:
+    "Human-reviewable by design."
+  zh-CN:
+    "为人工审查而设计（Human-reviewable by design）。"
+  ja-JP:
+    "設計からして人間がレビューできる。"
+  ko-KR:
+    "설계상 사람이 검토할 수 있습니다."
+  es-ES:
+    "Revisable por humanos por diseño."
+
+# ai18n key="readme.reviewable_body" namespace="readme" scope="shared" description="README template phrase: readme.reviewable_body"
+"JRej":
+  en-US:
+    "AI generates. Humans review. ai18n keeps everything connected."
+  zh-CN:
+    "AI 负责生成。人类负责审查。ai18n 让一切保持连接。"
+  ja-JP:
+    "AI が生成し、人間がレビューする。ai18n がすべてをつなぐ。"
+  ko-KR:
+    "AI가 생성합니다. 사람이 검토합니다. ai18n이 모든 것을 연결합니다."
+  es-ES:
+    "La IA genera. Las personas revisan. ai18n mantiene todo conectado."
+
+# ai18n key="readme.intro" namespace="readme" scope="shared" description="README template phrase: readme.intro"
+"frRj":
+  en-US:
+    "keeps every user-facing message and error string in one auditable {{term.catalog}} linked to {{term.translation}}s, code, and {{term.validation}}. It is language-neutral: choose any primary locale at init and treat every other locale equally."
+  zh-CN:
+    "把每条面向用户的消息和错误字符串集中到一份可审计的{{term.catalog}}，并与{{term.translation}}、代码和校验关联。它语言中立：初始化时选择任意主 locale，所有其他 locale 平等对待。"
+  ja-JP:
+    "は、ユーザー向けのあらゆるメッセージとエラー文字列を 1 つの監査可能な{{term.catalog}}に集約し、{{term.translation}}・コード・{{term.validation}}と結び付けます。言語に中立で、init 時に任意のプライマリロケールを選べば、そのほかのロケールもすべて同じように扱います。"
+  ko-KR:
+    "은 모든 사용자 대상 메시지와 오류 문자열을 하나의 감사 가능한 {{term.catalog}}로 모으고 {{term.translation}}, 코드, {{term.validation}}과 연결합니다. 언어 중립적이어서 init 시 어떤 기본 locale이든 선택할 수 있고 나머지 locale도 모두 동등하게 다룹니다."
+  es-ES:
+    "reúne cada mensaje visible y cada cadena de error en un {{term.catalog}} auditable, relacionado con traducciones, código y {{term.validation}}. Es neutral en idioma: elige cualquier locale primario en init y trata todos los demás por igual."
+
+# ai18n key="readme.pain_scattered_title" namespace="readme" scope="shared" description="README template phrase: readme.pain_scattered_title"
+"PFh4":
+  en-US:
+    "Scattered copy nobody can audit."
+  zh-CN:
+    "散落各处的文案无从审计。"
+  ja-JP:
+    "散らばったコピーは監査できない。"
+  ko-KR:
+    "흩어진 문구는 감사할 수 없습니다."
+  es-ES:
+    "Texto disperso que nadie puede auditar."
+
+# ai18n key="readme.pain_scattered_body" namespace="readme" scope="shared" description="README template phrase: readme.pain_scattered_body"
+"PeeP":
+  en-US:
+    "Hardcoded strings in Go handlers, React/Vue/Angular components, and scripts look like ordinary code and slip through review."
+  zh-CN:
+    "硬编码在 Go handler、React/Vue/Angular 组件和脚本里的字符串看起来像普通代码，轻松逃过审查。"
+  ja-JP:
+    "Go ハンドラー、React/Vue/Angular コンポーネント、スクリプトにハードコードされた文字列は普通のコードに見え、レビューをすり抜けます。"
+  ko-KR:
+    "Go 핸들러, React/Vue/Angular 컴포넌트, 스크립트에 하드코딩된 문자열은 평범한 코드처럼 보여 리뷰를 통과합니다."
+  es-ES:
+    "Las cadenas incluidas en handlers Go, componentes React/Vue/Angular y scripts parecen código normal y escapan de la revisión."
+
+# ai18n key="readme.pain_fixed_title" namespace="readme" scope="shared" description="README template phrase: readme.pain_fixed_title"
+"fH7P":
+  en-US:
+    "Fixed here, forgot there."
+  zh-CN:
+    "这里修了，那里忘了。"
+  ja-JP:
+    "片方を直して別を忘れる。"
+  ko-KR:
+    "한곳을 고치고 다른 곳을 잊습니다."
+  es-ES:
+    "Se arregla un lugar y se olvida otro."
+
+# ai18n key="readme.pain_fixed_body" namespace="readme" scope="shared" description="README template phrase: readme.pain_fixed_body"
+"j74j":
+  en-US:
+    "Update one place, miss a duplicate or another locale, and users see stale or contradictory text."
+  zh-CN:
+    "改了一处，漏了重复文案或另一种语言，用户看到过期甚至互相矛盾的说明。"
+  ja-JP:
+    "1 か所を直しても重複や別言語の{{term.translation}}を忘れ、ユーザーに古い文や矛盾した文が表示されます。"
+  ko-KR:
+    "한 곳만 고치고 중복이나 다른 언어를 놓치면 사용자는 오래되거나 모순된 문구를 보게 됩니다."
+  es-ES:
+    "Actualizas un sitio, olvidas un duplicado u otro idioma y los usuarios ven texto obsoleto o contradictorio."
+
+# ai18n key="readme.pain_ai_title" namespace="readme" scope="shared" description="README template phrase: readme.pain_ai_title"
+"eFFj":
+  en-US:
+    "Partial AI edits cause compliance problems and real losses."
+  zh-CN:
+    "AI 局部修改会带来合规问题和真实损失。"
+  ja-JP:
+    "AI による部分的な編集はコンプライアンス問題と実害を生む。"
+  ko-KR:
+    "AI의 부분 수정은 컴플라이언스 문제와 실제 손실을 만듭니다."
+  es-ES:
+    "Las ediciones parciales de IA causan problemas de cumplimiento y pérdidas reales."
+
+# ai18n key="readme.pain_ai_body" namespace="readme" scope="shared" description="README template phrase: readme.pain_ai_body"
+"Dej4":
+  en-US:
+    "An agent updates only English while other locales keep old or wrong instructions — the damage lands on programmers, not the AI."
+  zh-CN:
+    "agent 只更新英文，其他语言还保留旧文案甚至错误指令——损失落在程序员头上，而不是 AI。"
+  ja-JP:
+    "エージェントが英語だけを更新し、他の言語に古い説明や誤った指示が残る——損害は AI ではなくプログラマーに降りかかります。"
+  ko-KR:
+    "에이전트가 영어만 갱신하고 다른 언어에는 오래되거나 잘못된 안내가 남습니다 — 손실은 AI가 아니라 프로그래머에게 돌아갑니다."
+  es-ES:
+    "Un agente actualiza solo el inglés mientras otros idiomas conservan instrucciones viejas o erróneas: el daño recae en los programadores, no en la IA."
+
+# ai18n key="readme.pain_opaque_title" namespace="readme" scope="shared" description="README template phrase: readme.pain_opaque_title"
+"y5TP":
+  en-US:
+    "Opaque keys are unreviewable."
+  zh-CN:
+    "不透明的 key 没法审。"
+  ja-JP:
+    "不明瞭なキーはレビューできない。"
+  ko-KR:
+    "불투명한 키는 리뷰할 수 없습니다."
+  es-ES:
+    "Las claves opacas no se pueden revisar."
+
+# ai18n key="readme.pain_opaque_body" namespace="readme" scope="shared" description="README template phrase: readme.pain_opaque_body"
+"hyRP":
+  en-US:
+    "error.msg.42 tells a reviewer nothing."
+  zh-CN:
+    "error.msg.42 对审查者毫无意义。"
+  ja-JP:
+    "error.msg.42 はレビュアーに何も伝えません。"
+  ko-KR:
+    "error.msg.42는 검토자에게 아무 의미가 없습니다."
+  es-ES:
+    "error.msg.42 no le dice nada a quien revisa."
+
+# ai18n key="readme.pain_gate_title" namespace="readme" scope="shared" description="README template phrase: readme.pain_gate_title"
+"jjnj":
+  en-US:
+    "Without a gate, drift ships."
+  zh-CN:
+    "没有门禁，漂移就会上线。"
+  ja-JP:
+    "ゲートがなければずれがそのまま出荷される。"
+  ko-KR:
+    "게이트가 없으면 어긋남이 그대로 출시됩니다."
+  es-ES:
+    "Sin una barrera, la deriva llega a producción."
+
+# ai18n key="readme.pain_gate_body" namespace="readme" scope="shared" description="README template phrase: readme.pain_gate_body"
+"Heaj":
+  en-US:
+    "Missing tags, broken {{term.placeholder}}s, and stale generated files are discovered in production."
+  zh-CN:
+    "缺 tag、{{term.placeholder}}对不上、生成文件过期，直到生产环境才被发现。"
+  ja-JP:
+    "欠けたタグ、壊れた{{term.placeholder}}、古い生成ファイルが本番で見つかります。"
+  ko-KR:
+    "누락된 태그, 깨진 {{term.placeholder}}, 오래된 생성 파일이 프로덕션에서 발견됩니다."
+  es-ES:
+    "Etiquetas faltantes, {{term.placeholder}}es rotos y archivos generados obsoletos se descubren en producción."
+
+# ai18n key="readme.feature_centralized_title" namespace="readme" scope="shared" description="README template phrase: readme.feature_centralized_title"
+"F5P4":
+  en-US:
+    "{{term.centralized}}"
+  zh-CN:
+    "{{term.centralized}}"
+  ja-JP:
+    "{{term.centralized}}"
+  ko-KR:
+    "{{term.centralized}}"
+  es-ES:
+    "{{term.centralized}}"
+
+# ai18n key="readme.feature_centralized_body" namespace="readme" scope="shared" description="README template phrase: readme.feature_centralized_body"
+"TrjP":
+  en-US:
+    "one manifest + per-locale JSON files; neither {{term.frontend}} nor {{term.backend}} keeps a private copy."
+  zh-CN:
+    "一份 manifest + 各语言 JSON；前{{term.backend}}都不保留私有副本。"
+  ja-JP:
+    "1 つの manifest + ロケール別 JSON。{{term.frontend}}も{{term.backend}}も独自コピーを持ちません。"
+  ko-KR:
+    "하나의 manifest + locale별 JSON 파일; {{term.frontend}}와 {{term.backend}} 어느 쪽도 별도 사본을 두지 않습니다."
+  es-ES:
+    "un manifiesto + archivos JSON por locale; ni {{term.frontend}} ni {{term.backend}} guardan una copia privada."
+
+# ai18n key="readme.feature_traceable_title" namespace="readme" scope="shared" description="README template phrase: readme.feature_traceable_title"
+"f4jP":
+  en-US:
+    "{{term.traceable}}"
+  zh-CN:
+    "{{term.traceable}}"
+  ja-JP:
+    "{{term.traceable}}"
+  ko-KR:
+    "{{term.traceable}}"
+  es-ES:
+    "Trazable"
+
+# ai18n key="readme.feature_traceable_body" namespace="readme" scope="shared" description="README template phrase: readme.feature_traceable_body"
+"T37j":
+  en-US:
+    "stable {{term.deterministic}} tags (DrFj), readable variables (EN_DrFj_repay_shareholder_loan), and exact file:line + byte-offset locations."
+  zh-CN:
+    "稳定{{term.deterministic}} tag（DrFj）、可读变量（EN_DrFj_repay_shareholder_loan），以及精确的 file:line 与字节偏移位置。"
+  ja-JP:
+    "安定した{{term.deterministic}}タグ（DrFj）、可読な変数（EN_DrFj_repay_shareholder_loan）、正確な file:line とバイトオフセット位置。"
+  ko-KR:
+    "안정적인 {{term.deterministic}} 태그(DrFj), 읽기 쉬운 변수(EN_DrFj_repay_shareholder_loan), 정확한 file:line 및 바이트 오프셋 위치."
+  es-ES:
+    "etiquetas {{term.deterministic}}s estables (DrFj), variables legibles (EN_DrFj_repay_shareholder_loan) y ubicaciones exactas file:line + desplazamientos de byte."
+
+# ai18n key="readme.feature_verifiable_title" namespace="readme" scope="shared" description="README template phrase: readme.feature_verifiable_title"
+"a5Tj":
+  en-US:
+    "{{term.verifiable}}"
+  zh-CN:
+    "{{term.verifiable}}"
+  ja-JP:
+    "{{term.verifiable}}能"
+  ko-KR:
+    "{{term.verifiable}}"
+  es-ES:
+    "{{term.verifiable}}"
+
+# ai18n key="readme.feature_verifiable_body" namespace="readme" scope="shared" description="README template phrase: readme.feature_verifiable_body"
+"Rry4":
+  en-US:
+    "fail-closed ain check; ain scan finds remaining hardcoded copy."
+  zh-CN:
+    "ain check 失败即拦截；ain scan 找出剩余硬编码文案。"
+  ja-JP:
+    "フェイルクローズドな ain check、残ったハードコードを探す ain scan。"
+  ko-KR:
+    "실패 시 차단하는 ain check; 남은 하드코딩을 찾는 ain scan."
+  es-ES:
+    "ain check falla cerrado; ain scan encuentra el texto hardcodeado restante."
+
+# ai18n key="readme.feature_reviewable_title" namespace="readme" scope="shared" description="README template phrase: readme.feature_reviewable_title"
+"jFnP":
+  en-US:
+    "Human-reviewable by design"
+  zh-CN:
+    "面向人工审查"
+  ja-JP:
+    "人間がレビューできる設計"
+  ko-KR:
+    "사람이 검토하도록 설계"
+  es-ES:
+    "Revisable por humanos"
+
+# ai18n key="readme.feature_reviewable_body" namespace="readme" scope="shared" description="README template phrase: readme.feature_reviewable_body"
+"hD3P":
+  en-US:
+    "source, {{term.translation}}s, generated interfaces, and usage lines visible together in one review."
+  zh-CN:
+    "原文、{{term.translation}}、生成接口与调用行在同一处可见。"
+  ja-JP:
+    "原文、{{term.translation}}、生成インターフェース、使用行を 1 か所で確認できます。"
+  ko-KR:
+    "원문, {{term.translation}}, 생성 인터페이스, 사용 위치를 한곳에서 확인."
+  es-ES:
+    "texto original, traducciones, interfaces generadas y líneas de uso visibles juntos en una revisión."
+
+# ai18n key="readme.feature_languages_title" namespace="readme" scope="shared" description="README template phrase: readme.feature_languages_title"
+"FRhj":
+  en-US:
+    "Any language, equally"
+  zh-CN:
+    "语言平等"
+  ja-JP:
+    "すべての言語を平等に"
+  ko-KR:
+    "모든 언어를 동등하게"
+  es-ES:
+    "Todos los idiomas por igual"
+
+# ai18n key="readme.feature_languages_body" namespace="readme" scope="shared" description="README template phrase: readme.feature_languages_body"
+"Jr4j":
+  en-US:
+    "any BCP-47 locale, no default target language; readable Unicode/pinyin identifiers with locale_codes overrides."
+  zh-CN:
+    "支持任意 BCP-47 locale，无默认目标语言；可读的 Unicode/拼音标识符，可用 locale_codes 覆盖。"
+  ja-JP:
+    "任意の BCP-47 ロケール、既定のターゲット言語なし。Unicode／ピンインの可読識別子と locale_codes による上書き。"
+  ko-KR:
+    "모든 BCP-47 locale, 기본 대상 언어 없음; 가독성 있는 Unicode/병음 식별자와 locale_codes 재정의."
+  es-ES:
+    "cualquier locale BCP-47, sin idioma destino por defecto; identificadores legibles Unicode/pinyin con sobrescritura locale_codes."
+
+# ai18n key="readme.feature_codegen_title" namespace="readme" scope="shared" description="README template phrase: readme.feature_codegen_title"
+"aFe4":
+  en-US:
+    "13 codegen targets"
+  zh-CN:
+    "13 个代码生成目标"
+  ja-JP:
+    "13 のコード生成ターゲット"
+  ko-KR:
+    "13개 코드 생성 대상"
+  es-ES:
+    "13 destinos de generación"
+
+# ai18n key="readme.feature_codegen_body" namespace="readme" scope="shared" description="README template phrase: readme.feature_codegen_body"
+"aeyP":
+  en-US:
+    "Go, Python, JS/TS, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin; plus CSV/TSV tables and agent templates."
+  zh-CN:
+    "Go、Python、JS/TS、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin；另有 CSV/TSV 表格和 agent 模板。"
+  ja-JP:
+    "Go、Python、JS/TS、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin。CSV/TSV テーブルとエージェントテンプレートも。"
+  ko-KR:
+    "Go, Python, JS/TS, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin; CSV/TSV 테이블과 에이전트 템플릿 포함."
+  es-ES:
+    "Go, Python, JS/TS, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin; además tablas CSV/TSV y plantillas para agentes."
+
+# ai18n key="readme.feature_workflows_title" namespace="readme" scope="shared" description="README template phrase: readme.feature_workflows_title"
+"7H3P":
+  en-US:
+    "Fits real workflows"
+  zh-CN:
+    "适配真实工作流"
+  ja-JP:
+    "実ワークフローに適合"
+  ko-KR:
+    "실제 워크플로에 적합"
+  es-ES:
+    "Encaja en flujos reales"
+
+# ai18n key="readme.feature_workflows_body" namespace="readme" scope="shared" description="README template phrase: readme.feature_workflows_body"
+"D75j":
+  en-US:
+    "YAML/JSON config, incremental SQLite location index, portable metadata-polling watch, gitignore-like ignores, single static CLI."
+  zh-CN:
+    "YAML/JSON 配置、增量 SQLite 位置索引、可移植元数据轮询 watch、类 gitignore 忽略规则、单体静态 CLI。"
+  ja-JP:
+    "YAML/JSON 設定、増分 SQLite 位置インデックス、可搬なメタデータポーリング watch、gitignore 風無視ルール、単体静的 CLI。"
+  ko-KR:
+    "YAML/JSON 설정, 증분 SQLite 위치 인덱스, 이식성 있는 메타데이터 폴링 watch, gitignore 스타일 무시 규칙, 단일 정적 CLI."
+  es-ES:
+    "config YAML/JSON, índice SQLite incremental de ubicaciones, watch portátil por sondeo de metadatos, exclusiones estilo gitignore y un único CLI estático."
+
+# ai18n key="readme.design_details_prefix" namespace="readme" scope="shared" description="README template phrase: readme.design_details_prefix"
+"RFRj":
+  en-US:
+    "Design and technical details:"
+  zh-CN:
+    "设计与技术细节见"
+  ja-JP:
+    "設計と技術の詳細："
+  ko-KR:
+    "설계와 기술 세부 사항:"
+  es-ES:
+    "Diseño y detalles técnicos:"
+
+# ai18n key="readme.design_details_end" namespace="readme" scope="shared" description="README template phrase: readme.design_details_end"
+"Hef4":
+  en-US:
+    "."
+  zh-CN:
+    "。"
+  ja-JP:
+    "。"
+  ko-KR:
+    "."
+  es-ES:
+    "."
+
+# ai18n key="readme.install_intro_before" namespace="readme" scope="shared" description="README template phrase: readme.install_intro_before"
+"45rP":
+  en-US:
+    "Each channel has a full page under "
+  zh-CN:
+    "每个渠道在 "
+  ja-JP:
+    "各チャネルには "
+  ko-KR:
+    "각 채널은 "
+  es-ES:
+    "Cada canal tiene una página completa en "
+
+# ai18n key="readme.install_intro_after" namespace="readme" scope="shared" description="README template phrase: readme.install_intro_after"
+"jyjP":
+  en-US:
+    " and a channel README where applicable:"
+  zh-CN:
+    " 下都有完整页面，并在对应位置提供渠道 README："
+  ja-JP:
+    " に完全なページがあり、該当場所にチャネル README があります。"
+  ko-KR:
+    " 아래 전체 페이지와 해당 위치의 채널 README를 제공합니다:"
+  es-ES:
+    " y un README de canal donde corresponde:"
+
+# ai18n key="readme.guide" namespace="readme" scope="shared" description="README template phrase: readme.guide"
+"Dj4j":
+  en-US:
+    "guide"
+  zh-CN:
+    "指南"
+  ja-JP:
+    "ガイド"
+  ko-KR:
+    "가이드"
+  es-ES:
+    "guía"
+
+# ai18n key="readme.install_releases_title" namespace="readme" scope="shared" description="README template phrase: readme.install_releases_title"
+"herj":
+  en-US:
+    "GitHub Releases (recommended for macOS & Linux)"
+  zh-CN:
+    "GitHub Releases（macOS 与 Linux 推荐）"
+  ja-JP:
+    "GitHub Releases（macOS / Linux 推奨）"
+  ko-KR:
+    "GitHub Releases (macOS/Linux 권장)"
+  es-ES:
+    "GitHub Releases (recomendado para macOS y Linux)"
+
+# ai18n key="readme.install_releases_body" namespace="readme" scope="shared" description="README template phrase: readme.install_releases_body"
+"e5R4":
+  en-US:
+    "precompiled static binaries and archives; on macOS download directly with curl using ain-darwin-arm64 (Apple Silicon) or ain-darwin-amd64 (Intel)."
+  zh-CN:
+    "预编译静态二进制与归档包；macOS 可直接用 curl 下载 ain-darwin-arm64（Apple Silicon）或 ain-darwin-amd64（Intel）。"
+  ja-JP:
+    "ビルド済み静的バイナリとアーカイブ。macOS では ain-darwin-arm64（Apple Silicon）または ain-darwin-amd64（Intel）を curl で直接ダウンロードできます。"
+  ko-KR:
+    "사전 빌드 정적 바이너리와 아카이브. macOS에서는 ain-darwin-arm64(Apple Silicon) 또는 ain-darwin-amd64(Intel)을 curl로 직접 받을 수 있습니다."
+  es-ES:
+    "binarios estáticos precompilados y archivos; en macOS descarga directamente con curl usando ain-darwin-arm64 (Apple Silicon) o ain-darwin-amd64 (Intel)."
+
+# ai18n key="readme.install_npm_title" namespace="readme" scope="shared" description="README template phrase: readme.install_npm_title"
+"frfP":
+  en-US:
+    "npm (JavaScript/TypeScript package)"
+  zh-CN:
+    "npm（JavaScript/TypeScript 包）"
+  ja-JP:
+    "npm（JavaScript/TypeScript パッケージ）"
+  ko-KR:
+    "npm(JavaScript/TypeScript 패키지)"
+  es-ES:
+    "npm (paquete JavaScript/TypeScript)"
+
+# ai18n key="readme.install_npm_note" namespace="readme" scope="shared" description="README template phrase: readme.install_npm_note"
+"74RP":
+  en-US:
+    "(Node.js CLI launcher + WebAssembly API; the installed command is ain — shorter/easier to type than ai18n, with no other semantic changes)."
+  zh-CN:
+    "（Node.js CLI 启动器 + WebAssembly API；{{term.installation}}后的命令是 ain——仅因比 ai18n 更短、输入更方便（无需输入数字），其他名称不变）。"
+  ja-JP:
+    "（Node.js CLI ランチャー + WebAssembly API。{{term.installation}}されるコマンドは ain — ai18n より短く入力しやすいだけで、それ以外の変更はありません）。"
+  ko-KR:
+    "(Node.js CLI 런처 + WebAssembly API; {{term.installation}}되는 명령은 ain — ai18n보다 짧고 입력하기 쉬워서 선택했으며 그 외 변경은 없습니다)."
+  es-ES:
+    "(lanzador CLI en Node.js + API WebAssembly; el comando instalado es ain, elegido solo por ser más corto y fácil de escribir que ai18n (sin dígitos), sin otros cambios)."
+
+# ai18n key="readme.install_source_title" namespace="readme" scope="shared" description="README template phrase: readme.install_source_title"
+"n3aj":
+  en-US:
+    "Source"
+  zh-CN:
+    "源码构建"
+  ja-JP:
+    "ソースビルド"
+  ko-KR:
+    "소스 빌드"
+  es-ES:
+    "Código fuente"
+
+# ai18n key="readme.verified_platforms" namespace="readme" scope="shared" description="README template phrase: readme.verified_platforms"
+"55Jj":
+  en-US:
+    "Linux and macOS are verified; Windows binaries are published but Windows runtime behavior (including watch) is not yet tested."
+  zh-CN:
+    "Linux 和 macOS 已{{term.validation}}；Windows 二进制会发布，但 Windows 运行时行为（包括 watch）尚未测试。"
+  ja-JP:
+    "Linux と macOS は{{term.validation}}済みです。Windows バイナリは公開されていますが、Windows での実行時挙動（watch を含む）はまだテストされていません。"
+  ko-KR:
+    "Linux와 macOS는 {{term.validation}}되었습니다. Windows 바이너리는 게시되지만 Windows 런타임 동작(watch 포함)은 아직 테스트되지 않았습니다."
+  es-ES:
+    "Linux y macOS están verificados; los binarios de Windows se publican, pero el comportamiento en Windows (incluido watch) aún no se ha probado."
+
+# ai18n key="readme.cmd_update" namespace="readme" scope="shared" description="README template phrase: readme.cmd_update"
+"7ra4":
+  en-US:
+    "refresh locations, SQLite index, generated files"
+  zh-CN:
+    "刷新引用位置、SQLite 索引、生成文件"
+  ja-JP:
+    "参照位置、SQLite インデックス、生成ファイルを更新"
+  ko-KR:
+    "참조 위치, SQLite 인덱스, 생성 파일 갱신"
+  es-ES:
+    "actualizar ubicaciones, índice SQLite y archivos generados"
+
+# ai18n key="readme.cmd_locations" namespace="readme" scope="shared" description="README template phrase: readme.cmd_locations"
+"3FjP":
+  en-US:
+    "exact file:line + byte offsets"
+  zh-CN:
+    "精确 file:line 与字节偏移"
+  ja-JP:
+    "正確な file:line とバイトオフセット"
+  ko-KR:
+    "정확한 file:line + 바이트 오프셋"
+  es-ES:
+    "file:line exacto + desplazamientos de byte"
+
+# ai18n key="readme.cmd_generate" namespace="readme" scope="shared" description="README template phrase: readme.cmd_generate"
+"jD7P":
+  en-US:
+    "regenerate configured interfaces"
+  zh-CN:
+    "重新生成已配置接口"
+  ja-JP:
+    "設定済みインターフェースを再生成"
+  ko-KR:
+    "설정된 인터페이스 재생성"
+  es-ES:
+    "regenerar interfaces configuradas"
+
+# ai18n key="readme.cmd_scan" namespace="readme" scope="shared" description="README template phrase: readme.cmd_scan"
+"3R3j":
+  en-US:
+    "optional: find hardcoded copy to migrate"
+  zh-CN:
+    "可选：找出待迁移的硬编码文案"
+  ja-JP:
+    "任意：移行対象のハードコードを検出"
+  ko-KR:
+    "선택: 이전할 하드코딩 문구 찾기"
+  es-ES:
+    "opcional: encontrar texto hardcodeado a migrar"
+
+# ai18n key="readme.cmd_export" namespace="readme" scope="shared" description="README template phrase: readme.cmd_export"
+"Frfj":
+  en-US:
+    "optional table round-trip"
+  zh-CN:
+    "可选：表格往返"
+  ja-JP:
+    "任意：テーブル往復"
+  ko-KR:
+    "선택: 테이블 왕복"
+  es-ES:
+    "opcional: ida y vuelta de tabla"
+
+# ai18n key="readme.see_guides" namespace="readme" scope="shared" description="README template phrase: readme.see_guides"
+"nFy4":
+  en-US:
+    "See these guides:"
+  zh-CN:
+    "参见以下文档："
+  ja-JP:
+    "関連ドキュメント："
+  ko-KR:
+    "관련 문서:"
+  es-ES:
+    "Consulta estas guías:"
+
+# ai18n key="readme.extra_scale_title" namespace="readme" scope="shared" description="README template phrase: readme.extra_scale_title"
+"neaP":
+  en-US:
+    "Built for scale and legacy migration"
+  zh-CN:
+    "适配大规模与遗留迁移"
+  ja-JP:
+    "大規模化と既存{{term.catalog}}移行に対応"
+  ko-KR:
+    "대규모 및 레거시 마이그레이션 지원"
+  es-ES:
+    "Preparado para escala y migración heredada"
+
+# ai18n key="readme.extra_scale_body" namespace="readme" scope="shared" description="README template phrase: readme.extra_scale_body"
+"PH7P":
+  en-US:
+    "optional semantic key/context/namespace/scope metadata, atomic batch add, legacy JSON migrate, doctor diagnostics, and whitespace-exact sources."
+  zh-CN:
+    "可选语义 key/context/namespace/scope 元数据、原子批量添加、遗留 JSON migrate、doctor 诊断，以及精确保留空白的原文。"
+  ja-JP:
+    "任意の意味論的 key/context/namespace/scope メタデータ、アトミックな一括追加、レガシー JSON の migrate、doctor 診断、空白を正確に保つ原文。"
+  ko-KR:
+    "선택적 의미 키 key/context/namespace/scope 메타데이터, 원자적 배치 추가, 레거시 JSON migrate, doctor 진단, 공백을 그대로 보존하는 원문."
+  es-ES:
+    "metadatos semánticos opcionales key/context/namespace/scope, alta por lotes atómica, migrate de JSON heredado, diagnóstico doctor y textos originales con espacios exactos."
+
+# ai18n key="readme.extra_runtimes_title" namespace="readme" scope="shared" description="README template phrase: readme.extra_runtimes_title"
+"f7tj":
+  en-US:
+    "Production-ready generated runtimes"
+  zh-CN:
+    "可上生产的生成运行时"
+  ja-JP:
+    "本番利用向けの生成ランタイム"
+  ko-KR:
+    "프로덕션용 생성 런타임"
+  es-ES:
+    "Runtimes generados listos para producción"
+
+# ai18n key="readme.extra_runtimes_body" namespace="readme" scope="shared" description="README template phrase: readme.extra_runtimes_body"
+"yF4j":
+  en-US:
+    "go_runtime with embedded {{term.catalog}} and scope-filtered views, reactive Vue runtime + I18nT, namespace_manifest, {{term.frontend}} usage scanning, configurable {{term.placeholder}} order, and provenance headers."
+  zh-CN:
+    "带嵌入{{term.catalog}}与按 scope 过滤视图的 go_runtime、响应式 Vue 运行时 + I18nT、namespace_manifest、{{term.frontend}}使用扫描、可配置{{term.placeholder}}顺序，以及生成物来源头。"
+  ja-JP:
+    "{{term.catalog}}埋め込みと scope 絞り込みを備えた go_runtime、リアクティブ Vue runtime + I18nT、namespace_manifest、{{term.frontend}}使用スキャン、設定可能な{{term.placeholder}}順序、生成物の来歴ヘッダ。"
+  ko-KR:
+    "{{term.catalog}} embed와 scope 필터 뷰를 제공하는 go_runtime, 반응형 Vue runtime + I18nT, namespace_manifest, {{term.frontend}} 사용 스캔, 설정 가능한 {{term.placeholder}} 순서, 생성물 출처 헤더."
+  es-ES:
+    "go_runtime con {{term.catalog}} embebido y vistas filtradas por scope, runtime Vue reactivo + I18nT, namespace_manifest, escaneo de uso {{term.frontend}}, orden de {{term.placeholder}}es configurable y cabeceras de procedencia."
+
+# ai18n key="readme.stacks_title" namespace="readme" scope="shared" description="README template phrase: readme.stacks_title"
+"yeF4":
+  en-US:
+    "Supported stacks and real-world {{term.validation}}"
+  zh-CN:
+    "支持的架构与实际项目{{term.validation}}"
+  ja-JP:
+    "対応スタックと実プロジェクトでの{{term.validation}}"
+  ko-KR:
+    "지원 스택과 실제 프로젝트 {{term.validation}}"
+  es-ES:
+    "Pilas compatibles y {{term.validation}} en proyectos reales"
+
+# ai18n key="readme.stacks_intro" namespace="readme" scope="shared" description="README template phrase: readme.stacks_intro"
+"D5DP":
+  en-US:
+    "We only mark a stack as real-world validated after actually running ai18n against it and recording the result. Validation does not imply a full production replacement; the original projects below were left untouched and tested with scratch copies."
+  zh-CN:
+    "只有实际运行并记录结果的架构才会标为“实际项目{{term.validation}}”。这不代表已完成生产替换；下面的原项目均未修改，{{term.validation}}是在临时副本/抽取{{term.catalog}}中完成的。"
+  ja-JP:
+    "実際に ai18n を実行して結果を記録したスタックだけを「実プロジェクト{{term.validation}}済み」と表示します。本番環境の完全移行を意味するものではありません。以下の元プロジェクトは変更せず、スクラッチコピーで{{term.validation}}しました。"
+  ko-KR:
+    "실제로 ai18n을 실행해 결과를 기록한 스택만 \"실제 프로젝트 {{term.validation}}됨\"으로 표시합니다. 프로덕션 런타임의 완전한 교체를 의미하지 않으며, 아래 원본 프로젝트는 수정하지 않고 임시 복사본에서 {{term.validation}}했습니다."
+  es-ES:
+    "Solo marcamos una pila como validada en un proyecto real después de ejecutar ai18n sobre ella y registrar el resultado. La {{term.validation}} no implica un reemplazo completo en producción; los proyectos originales no se modificaron y se probaron con copias temporales."
+
+# ai18n key="readme.table_stack" namespace="readme" scope="shared" description="README template phrase: readme.table_stack"
+"ayRP":
+  en-US:
+    "Architecture / stack"
+  zh-CN:
+    "架构 / 技术栈"
+  ja-JP:
+    "アーキテクチャ / スタック"
+  ko-KR:
+    "아키텍처 / 스택"
+  es-ES:
+    "Arquitectura / pila"
+
+# ai18n key="readme.table_codegen" namespace="readme" scope="shared" description="README template phrase: readme.table_codegen"
+"fj5j":
+  en-US:
+    "Supported codegen"
+  zh-CN:
+    "支持的代码生成"
+  ja-JP:
+    "対応コード生成"
+  ko-KR:
+    "지원 코드 생성"
+  es-ES:
+    "Generación compatible"
+
+# ai18n key="readme.table_examples" namespace="readme" scope="shared" description="README template phrase: readme.table_examples"
+"Pe3j":
+  en-US:
+    "Example / CI"
+  zh-CN:
+    "示例 / CI"
+  ja-JP:
+    "サンプル / CI"
+  ko-KR:
+    "예제 / CI"
+  es-ES:
+    "Ejemplo / CI"
+
+# ai18n key="readme.table_validation" namespace="readme" scope="shared" description="README template phrase: readme.table_validation"
+"55t4":
+  en-US:
+    "Real-world {{term.validation}}"
+  zh-CN:
+    "实际项目{{term.validation}}"
+  ja-JP:
+    "実プロジェクト{{term.validation}}"
+  ko-KR:
+    "실제 프로젝트 {{term.validation}}"
+  es-ES:
+    "Validación en proyecto real"
+
+# ai18n key="readme.vue_validation" namespace="readme" scope="shared" description="README template phrase: readme.vue_validation"
+"hrFP":
+  en-US:
+    "Usable for Vue 3 + Go {{term.catalog}}s. Read-only migration/import/check validated on a large scratch copy (not a full runtime replacement yet)."
+  zh-CN:
+    "可用于 Vue 3 + Go 项目。已在大规模只读临时副本中{{term.validation}} migrate/import/check（尚非完整运行时替换）。"
+  ja-JP:
+    "Vue 3 + Go プロジェクトで利用可能。大規模な読み取り専用の一時コピーで migrate/import/check を{{term.validation}}済み（ランタイムの完全置換は未対応）。"
+  ko-KR:
+    "Vue 3 + Go 프로젝트에 사용 가능. 대규모 읽기 전용 임시 사본에서 migrate/import/check {{term.validation}} 완료(런타임 전체 교체는 아직 아님)."
+  es-ES:
+    "Utilizable para proyectos Vue 3 + Go. Migración/importación/check validados en una copia temporal de solo lectura de gran tamaño (todavía no sustituye el runtime completo)."
+
+# ai18n key="readme.react_validation" namespace="readme" scope="shared" description="README template phrase: readme.react_validation"
+"P4jP":
+  en-US:
+    "Not yet validated on an external project."
+  zh-CN:
+    "尚未在外部项目上{{term.validation}}。"
+  ja-JP:
+    "外部プロジェクトでの{{term.validation}}は未実施。"
+  ko-KR:
+    "외부 프로젝트 {{term.validation}} 전."
+  es-ES:
+    "Aún sin validar en un proyecto externo."
+
+# ai18n key="readme.angular_validation" namespace="readme" scope="shared" description="README template phrase: readme.angular_validation"
+"r3yj":
+  en-US:
+    "Not yet validated on an external project."
+  zh-CN:
+    "尚未在外部项目上{{term.validation}}。"
+  ja-JP:
+    "外部プロジェクトでの{{term.validation}}は未実施。"
+  ko-KR:
+    "외부 프로젝트 {{term.validation}} 전."
+  es-ES:
+    "Aún sin validar en un proyecto externo."
+
+# ai18n key="readme.react_adapters" namespace="readme" scope="shared" description="README template phrase: readme.react_adapters"
+"75ej":
+  en-US:
+    "Flask / FastAPI / Django adapters"
+  zh-CN:
+    "Flask / FastAPI / Django 适配"
+  ja-JP:
+    "Flask / FastAPI / Django アダプター"
+  ko-KR:
+    "Flask / FastAPI / Django 어댑터"
+  es-ES:
+    "adaptadores Flask / FastAPI / Django"
+
+# ai18n key="readme.other_stack_title" namespace="readme" scope="shared" description="README template phrase: readme.other_stack_title"
+"jr74":
+  en-US:
+    "Other supported combinations"
+  zh-CN:
+    "其他支持组合"
+  ja-JP:
+    "その他の対応組み合わせ"
+  ko-KR:
+    "기타 지원 조합"
+  es-ES:
+    "Otras combinaciones compatibles"
+
+# ai18n key="readme.other_stack_desc" namespace="readme" scope="shared" description="README template phrase: readme.other_stack_desc"
+"RFfP":
+  en-US:
+    "Go {{term.backend}} + React/Vue/Angular; Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin codegen + any supported {{term.frontend}}"
+  zh-CN:
+    "Go {{term.backend}} + React/Vue/Angular；Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin 代码生成 + 任意支持的{{term.frontend}}"
+  ja-JP:
+    "Go {{term.backend}} + React/Vue/Angular、Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin コード生成 + 任意の対応{{term.frontend}}"
+  ko-KR:
+    "Go {{term.backend}} + React/Vue/Angular; Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin 코드 생성 + 지원 {{term.frontend}}"
+  es-ES:
+    "{{term.backend}} Go + React/Vue/Angular; generación Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin + cualquier {{term.frontend}} compatible"
+
+# ai18n key="readme.other_codegen" namespace="readme" scope="shared" description="README template phrase: readme.other_codegen"
+"aD3P":
+  en-US:
+    "All 13 targets"
+  zh-CN:
+    "全部 13 个目标"
+  ja-JP:
+    "全 13 ターゲット"
+  ko-KR:
+    "13개 대상 전체"
+  es-ES:
+    "Los 13 destinos"
+
+# ai18n key="readme.other_examples" namespace="readme" scope="shared" description="README template phrase: readme.other_examples"
+"HRJj":
+  en-US:
+    "Unit/codegen tests"
+  zh-CN:
+    "单元测试 / 代码生成测试"
+  ja-JP:
+    "ユニット / コード生成テスト"
+  ko-KR:
+    "단위/코드 생성 테스트"
+  es-ES:
+    "Pruebas unitarias / de generación"
+
+# ai18n key="readme.other_validation" namespace="readme" scope="shared" description="README template phrase: readme.other_validation"
+"3rPj":
+  en-US:
+    "Not yet validated on real projects — reports welcome."
+  zh-CN:
+    "尚未在真实项目上{{term.validation}}——欢迎提交报告。"
+  ja-JP:
+    "実プロジェクトでの{{term.validation}}は未実施 — 報告歓迎。"
+  ko-KR:
+    "실제 프로젝트 {{term.validation}} 전 — 제보 환영."
+  es-ES:
+    "Aún sin validar en proyectos reales; se agradecen informes."
+
+# ai18n key="readme.stacks_maintainer" namespace="readme" scope="shared" description="README template phrase: readme.stacks_maintainer"
+"JFa4":
+  en-US:
+    "The maintainer uses ai18n across different architectures and expands this table as real projects are tested."
+  zh-CN:
+    "维护者在不同架构中持续使用 ai18n，并随真实项目的{{term.validation}}结果扩充此表。"
+  ja-JP:
+    "メンテナーは異なるアーキテクチャで ai18n を使い続け、実際の{{term.validation}}結果に合わせてこの表を更新します。"
+  ko-KR:
+    "유지관리자는 다양한 아키텍처에서 ai18n을 사용하며 실제 {{term.validation}} 결과에 따라 이 표를 갱신합니다."
+  es-ES:
+    "El mantenedor usa ai18n en distintas arquitecturas y amplía esta tabla a medida que se prueban proyectos reales."
+
+# ai18n key="readme.stacks_report" namespace="readme" scope="shared" description="README template phrase: readme.stacks_report"
+"Je7P":
+  en-US:
+    "Tested a stack? Ask your AI agent for a structured integration report (architecture, scale, commands, results, gaps, redacted artifacts) and open an"
+  zh-CN:
+    "测试了某种技术栈？可以让你的 AI agent 按结构整理一份集成报告（架构、规模、命令、结果、缺口、脱敏后的产物），然后提交"
+  ja-JP:
+    "スタックを試しましたか？AI エージェントに構造化された統合レポート（アーキテクチャ、規模、コマンド、結果、ギャップ、機密を除いた成果物）を作成させ、"
+  ko-KR:
+    "스택을 테스트하셨나요? AI 에이전트에게 구조화된 통합 보고서(아키텍처, 규모, 명령, 결과, 격차, 민감 정보를 제거한 산출물)를 작성하게 한 뒤"
+  es-ES:
+    "¿Probaste una pila? Pide a tu agente de IA un informe de integración estructurado (arquitectura, escala, comandos, resultados, brechas y artefactos sin datos sensibles) y abre un"
+
+# ai18n key="readme.integration_issue" namespace="readme" scope="shared" description="README template phrase: readme.integration_issue"
+"DH3P":
+  en-US:
+    "Integration report issue"
+  zh-CN:
+    "Integration report issue"
+  ja-JP:
+    "Integration report issue"
+  ko-KR:
+    "Integration report issue"
+  es-ES:
+    "Integration report issue"
+
+# ai18n key="readme.stacks_warning" namespace="readme" scope="shared" description="README template phrase: readme.stacks_warning"
+"J7Rj":
+  en-US:
+    "Never include proprietary copy, customer data, or secrets; a stack is added to the validated column only after findings are reproduced. See the"
+  zh-CN:
+    "请勿包含专有文案、客户数据或密钥；只有在复现结果后，该架构才会被加入“实际项目{{term.validation}}”列。参见"
+  ja-JP:
+    "専有の文面、顧客データ、秘密情報は含めないでください。再現が確認できたスタックだけを{{term.validation}}済み列に追加します。参照:"
+  ko-KR:
+    "독점 문구, 고객 데이터, 비밀 정보는 포함하지 마세요. 결과가 재현된 스택만 {{term.validation}}됨 열에 추가합니다. 참고:"
+  es-ES:
+    "No incluyas textos propietarios, datos de clientes ni secretos; una pila se añade a la columna de {{term.validation}} solo tras reproducir los hallazgos. Consulta la"
+
+# ai18n key="readme.issue_template" namespace="readme" scope="shared" description="README template phrase: readme.issue_template"
+"tFfj":
+  en-US:
+    "issue template"
+  zh-CN:
+    "issue 模板"
+  ja-JP:
+    "issue テンプレート"
+  ko-KR:
+    "issue 템플릿"
+  es-ES:
+    "plantilla de issue"
+
+# ai18n key="readme.and" namespace="readme" scope="shared" description="README template phrase: readme.and"
+"4eH4":
+  en-US:
+    "and"
+  zh-CN:
+    "和"
+  ja-JP:
+    "と"
+  ko-KR:
+    "및"
+  es-ES:
+    "y"
+
+# ai18n key="readme.docs_intro_before" namespace="readme" scope="shared" description="README template phrase: readme.docs_intro_before"
+"H5JP":
+  en-US:
+    "Start at "
+  zh-CN:
+    "从 "
+  ja-JP:
+    "詳しくは "
+  ko-KR:
+    "자세한 내용은 "
+  es-ES:
+    "Empieza en "
+
+# ai18n key="readme.docs_intro_after" namespace="readme" scope="shared" description="README template phrase: readme.docs_intro_after"
+"HyjP":
+  en-US:
+    ". Detailed guides:"
+  zh-CN:
+    " 开始。详细{{term.documentation}}（除设计{{term.documentation}}外为英文）："
+  ja-JP:
+    " から始めてください（設計{{term.documentation}}以外の詳細ページは英語です）。"
+  ko-KR:
+    "에서 시작하세요(설계 {{term.documentation}}를 제외한 세부 {{term.documentation}}는 영어입니다)."
+  es-ES:
+    " (las guías detalladas están en inglés salvo el diseño):"
+
+# ai18n key="readme.docs_install_title" namespace="readme" scope="shared" description="README template phrase: readme.docs_install_title"
+"Jjtj":
+  en-US:
+    "{{term.installation}} by channel"
+  zh-CN:
+    "分渠道{{term.installation}}"
+  ja-JP:
+    "チャネル別{{term.installation}}"
+  ko-KR:
+    "채널별 {{term.installation}}"
+  es-ES:
+    "{{term.installation}} por canal"
+
+# ai18n key="readme.docs_design_title" namespace="readme" scope="shared" description="README template phrase: readme.docs_design_title"
+"eeyj":
+  en-US:
+    "Design & technical"
+  zh-CN:
+    "设计与技术"
+  ja-JP:
+    "設計・技術"
+  ko-KR:
+    "설계·기술"
+  es-ES:
+    "Diseño y técnica"
+
+# ai18n key="readme.docs_integration_title" namespace="readme" scope="shared" description="README template phrase: readme.docs_integration_title"
+"r554":
+  en-US:
+    "Integration"
+  zh-CN:
+    "集成"
+  ja-JP:
+    "統合"
+  ko-KR:
+    "통합"
+  es-ES:
+    "Integración"
+
+# ai18n key="readme.docs_workflows_title" namespace="readme" scope="shared" description="README template phrase: readme.docs_workflows_title"
+"trHP":
+  en-US:
+    "Workflows"
+  zh-CN:
+    "工作流"
+  ja-JP:
+    "ワークフロー"
+  ko-KR:
+    "워크플로"
+  es-ES:
+    "Flujos de trabajo"
+
+# ai18n key="readme.docs_channel_title" namespace="readme" scope="shared" description="README template phrase: readme.docs_channel_title"
+"D4RP":
+  en-US:
+    "Channel READMEs"
+  zh-CN:
+    "渠道 README"
+  ja-JP:
+    "チャネル README"
+  ko-KR:
+    "채널 README"
+  es-ES:
+    "README de canal"
+
+# ai18n key="readme.docs_project_title" namespace="readme" scope="shared" description="README template phrase: readme.docs_project_title"
+"j3ej":
+  en-US:
+    "Project"
+  zh-CN:
+    "项目"
+  ja-JP:
+    "プロジェクト"
+  ko-KR:
+    "프로젝트"
+  es-ES:
+    "Proyecto"
+
+# ai18n key="readme.docs_design_note" namespace="readme" scope="shared" description="README template phrase: readme.docs_design_note"
+"457j":
+  en-US:
+    "with {{term.translation}}s"
+  zh-CN:
+    "多语言"
+  ja-JP:
+    "多言語"
+  ko-KR:
+    "다국어"
+  es-ES:
+    "multilingüe"
+
+# ai18n key="readme.docs_source_label" namespace="readme" scope="shared" description="README template phrase: readme.docs_source_label"
+"3rT4":
+  en-US:
+    "source"
+  zh-CN:
+    "源码"
+  ja-JP:
+    "ソース"
+  ko-KR:
+    "소스"
+  es-ES:
+    "código fuente"
+
+# ai18n key="readme.dev_cmd_check" namespace="readme" scope="shared" description="README template phrase: readme.dev_cmd_check"
+"7FFP":
+  en-US:
+    "validate examples + run Go/Python/Node tests"
+  zh-CN:
+    "校验示例并运行 Go/Python/Node 测试"
+  ja-JP:
+    "サンプル{{term.validation}} + Go/Python/Node テスト"
+  ko-KR:
+    "예제 {{term.validation}} + Go/Python/Node 테스트"
+  es-ES:
+    "validar ejemplos + pruebas Go/Python/Node"
+
+# ai18n key="readme.dev_cmd_matrix" namespace="readme" scope="shared" description="README template phrase: readme.dev_cmd_matrix"
+"HD7P":
+  en-US:
+    "full example matrix: scan --strict, README links, backend tests"
+  zh-CN:
+    "完整示例矩阵：严格扫描、README 链接、后端测试"
+  ja-JP:
+    "完全なサンプルマトリクス：scan --strict、README リンク、バックエンドテスト"
+  ko-KR:
+    "전체 예제 매트릭스: scan --strict, README 링크, 백엔드 테스트"
+  es-ES:
+    "matriz completa: scan --strict, enlaces README, pruebas backend"
+
+# ai18n key="readme.dev_cmd_matrix_full" namespace="readme" scope="shared" description="README template phrase: readme.dev_cmd_matrix_full"
+"hRDj":
+  en-US:
+    "matrix + npm/pip deps + frontend builds"
+  zh-CN:
+    "矩阵 + npm/pip 依赖 + 前端构建"
+  ja-JP:
+    "マトリクス + npm/pip 依存 + フロントエンドビルド"
+  ko-KR:
+    "매트릭스 + npm/pip 의존성 + 프론트엔드 빌드"
+  es-ES:
+    "matriz + dependencias npm/pip + builds frontend"
+
+# ai18n key="readme.dev_cmd_npm_test" namespace="readme" scope="shared" description="README template phrase: readme.dev_cmd_npm_test"
+"Hr5j":
+  en-US:
+    "build WASM and test the npm package (Node 18+)"
+  zh-CN:
+    "构建 WASM 并测试 npm 包（Node 18+）"
+  ja-JP:
+    "WASM をビルドし npm パッケージをテスト（Node 18+）"
+  ko-KR:
+    "WASM 빌드 및 npm 패키지 테스트(Node 18+)"
+  es-ES:
+    "compilar WASM y probar el paquete npm (Node 18+)"
+
+# ai18n key="readme.contact_created" namespace="readme" scope="shared" description="README template phrase: readme.contact_created"
+"PF74":
+  en-US:
+    "Created and maintained by Facheng Guo."
+  zh-CN:
+    "由 Facheng Guo 创建并维护。"
+  ja-JP:
+    "作成・メンテナンス：Facheng Guo。"
+  ko-KR:
+    "Facheng Guo가 만들고 유지 관리합니다."
+  es-ES:
+    "Creado y mantenido por Facheng Guo."
+
+# ai18n key="readme.issues_label" namespace="readme" scope="shared" description="README template phrase: readme.issues_label"
+"PeTP":
+  en-US:
+    "Issues and feature requests"
+  zh-CN:
+    "问题与功能请求"
+  ja-JP:
+    "問題報告・機能リクエスト"
+  ko-KR:
+    "이슈 및 기능 요청"
+  es-ES:
+    "Problemas y solicitudes de nuevas funciones"
+
+# ai18n key="readme.contact_other_before" namespace="readme" scope="shared" description="README template phrase: readme.contact_other_before"
+"5H7P":
+  en-US:
+    "Other contact details: see the"
+  zh-CN:
+    "其他{{term.contact}}方式见英文 "
+  ja-JP:
+    "そのほかの連絡方法は英語版 "
+  ko-KR:
+    "기타 {{term.contact}}는 영문 "
+  es-ES:
+    "Otras vías de contacto: consulta el "
+
+# ai18n key="readme.contact_other_after" namespace="readme" scope="shared" description="README template phrase: readme.contact_other_after"
+"F7Pj":
+  en-US:
+    "."
+  zh-CN:
+    " 的 Contact 部分。"
+  ja-JP:
+    " を参照してください。"
+  ko-KR:
+    "를 참고하세요."
+  es-ES:
+    "."
+
+# ai18n key="readme.language_en" namespace="readme" scope="shared" description="README template phrase: readme.language_en"
+"aFPj":
+  en-US:
+    "English"
+  zh-CN:
+    "英语"
+  ja-JP:
+    "英語"
+  ko-KR:
+    "영어"
+  es-ES:
+    "Inglés"
+
+# ai18n key="readme.language_zh" namespace="readme" scope="shared" description="README template phrase: readme.language_zh"
+"DeP4":
+  en-US:
+    "Chinese"
+  zh-CN:
+    "中文"
+  ja-JP:
+    "中国語"
+  ko-KR:
+    "중국어"
+  es-ES:
+    "Chino"
+
+# ai18n key="readme.language_ja" namespace="readme" scope="shared" description="README template phrase: readme.language_ja"
+"y53P":
+  en-US:
+    "Japanese"
+  zh-CN:
+    "日语"
+  ja-JP:
+    "日本語"
+  ko-KR:
+    "일본어"
+  es-ES:
+    "Japonés"
+
+# ai18n key="readme.language_ko" namespace="readme" scope="shared" description="README template phrase: readme.language_ko"
+"ryRP":
+  en-US:
+    "Korean"
+  zh-CN:
+    "韩语"
+  ja-JP:
+    "韓国語"
+  ko-KR:
+    "한국어"
+  es-ES:
+    "Coreano"
+
+# ai18n key="readme.language_es" namespace="readme" scope="shared" description="README template phrase: readme.language_es"
+"FjRj":
+  en-US:
+    "Spanish"
+  zh-CN:
+    "西班牙语"
+  ja-JP:
+    "スペイン語"
+  ko-KR:
+    "스페인어"
+  es-ES:
+    "Español"

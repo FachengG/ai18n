@@ -9,6 +9,8 @@ npm/wasm/wasm_exec.js
 npm/*.tgz
 /ai18n
 /ai18n.exe
+/ain
+/ain.exe
 *.exe
 *.dll
 *.so
@@ -64,7 +66,29 @@ Thumbs.db
 .codex/
 AGENTS.md
 CLAUDE.md
-!agents/templates/AGENTS.md
+!docs/agents/templates/AGENTS.md
 
 # NOTE: .ai18n.json, catalog files, and locale files are project source and
 # MUST be committed. Do not add them here.
+
+# ---------------------------------------------------------------------------
+# Example dependency/build outputs (install only while testing; clean after)
+# ---------------------------------------------------------------------------
+examples/**/node_modules/
+examples/**/dist/
+examples/**/.venv/
+examples/**/.angular/
+examples/**/.vite/
+
+# Example ai18n generated outputs are untracked (generate after cloning)
+examples/**/locations.sqlite
+examples/vue/backend/i18n/messages_gen.go
+examples/vue/frontend/src/i18n/messages.ts
+examples/react/backend/app/i18n/messages.py
+examples/react/frontend/src/i18n/messages.ts
+examples/angular/backend/server/messages.mjs
+examples/angular/frontend/src/i18n/messages.ts
+
+# npm lockfiles are generated during install/test; package.json pins direct versions
+examples/**/package-lock.json
+examples/**/generated/

@@ -1,6 +1,6 @@
 # Framework integration guide
 
-`ai18n` is framework-agnostic: one catalog and one `ai18n check` gate cover all
+`ai18n` is framework-agnostic: one catalog and one `ain check` gate cover all
 of these stacks. This guide shows the practical wiring for mainstream Go,
 Python, Node and frontend frameworks. For runtime Q&A (interpolation, plurals,
 dates, SSR/hydration, missing translations, shared backend errors) see
@@ -10,7 +10,7 @@ dates, SSR/hydration, missing translations, shared backend errors) see
 ## Generate constants for your stack
 
 Add the targets to `.ai18n.json` / `ai18n.yaml` (auto-discovered) and run
-`ai18n generate` (also refreshed by `add`/`update`):
+`ain generate` (also refreshed by `add`/`update`):
 
 ```yaml
 generate:
@@ -30,7 +30,7 @@ generate:
 ```
 
 Every target emits the same stable tag constants (for example
-`m_EN_invoice_overdue__JehP = "m_JehP"` / Go `M_EN_invoice_overdue__JehP`),
+`EN_JehP_invoice_overdue = "JehP"` / Go `EN_JehP_invoice_overdue`),
 so every framework resolves the same tag against the same `locales/*.json`.
 The repo ships runnable frontend examples:
 
@@ -59,12 +59,12 @@ back to the primary locale.
 import "example.com/app/backend/i18n"
 
 func greeting(locale, name string) string {
-    msg := i18n.Translate(locale, i18n.M(i18n.M_EN_welcome_name__JF34))
+    msg := i18n.Translate(locale, i18n.M(i18n.EN_JF34_welcome_name))
     return strings.ReplaceAll(msg, "{name}", name)
 }
 ```
 
-`ai18n check` scans `go_source_dirs` (default `backend`, `cmd`) and rejects raw
+`ain check` scans `go_source_dirs` (default `backend`, `cmd`) and rejects raw
 `i18n.M("literal")` calls, so every backend handler must use generated
 variables.
 
@@ -82,7 +82,7 @@ func RegisterRoutes(r *gin.Engine) {
     r.GET("/summary", func(c *gin.Context) {
         locale := c.GetHeader("Accept-Language")
         c.JSON(http.StatusOK, gin.H{
-            "message": i18n.Translate(locale, i18n.M(i18n.M_EN_invoice_overdue__JehP)),
+            "message": i18n.Translate(locale, i18n.M(i18n.EN_JehP_invoice_overdue)),
         })
     })
 }
@@ -106,7 +106,7 @@ func summaryHandler(w http.ResponseWriter, r *http.Request) {
     locale := r.Header.Get("Accept-Language")
     w.Header().Set("Content-Type", "application/json; charset=utf-8")
     _ = json.NewEncoder(w).Encode(map[string]string{
-        "message": i18n.Translate(locale, i18n.M(i18n.M_EN_invoice_overdue__JehP)),
+        "message": i18n.Translate(locale, i18n.M(i18n.EN_JehP_invoice_overdue)),
     })
 }
 ```
@@ -120,7 +120,7 @@ func register(e *echo.Echo) {
     e.GET("/summary", func(c echo.Context) error {
         locale := c.Request().Header.Get("Accept-Language")
         return c.JSON(http.StatusOK, map[string]string{
-            "message": i18n.Translate(locale, i18n.M(i18n.M_EN_invoice_overdue__JehP)),
+            "message": i18n.Translate(locale, i18n.M(i18n.EN_JehP_invoice_overdue)),
         })
     })
 }
@@ -135,7 +135,7 @@ func register(app *fiber.App) {
     app.Get("/summary", func(c *fiber.Ctx) error {
         locale := c.Get("Accept-Language")
         return c.JSON(fiber.Map{
-            "message": i18n.Translate(locale, i18n.M(i18n.M_EN_invoice_overdue__JehP)),
+            "message": i18n.Translate(locale, i18n.M(i18n.EN_JehP_invoice_overdue)),
         })
     })
 }
@@ -153,7 +153,7 @@ func register(r chi.Router) {
 
 In every Go framework, translate **at the response boundary** from the
 generated variable/source so handlers stay locale-independent; add new copy
-with `ai18n add` and validate with `ai18n check`.
+with `ain add` and validate with `ain check`.
 
 ## Python backends
 
@@ -218,7 +218,7 @@ app = Flask(__name__)
 @app.get("/summary")
 def summary():
     locale = request.accept_languages.best_match(["en-US", "ja-JP", "zh-CN"])
-    return jsonify(message=translate(locale, messages.m_EN_invoice_overdue__JehP))
+    return jsonify(message=translate(locale, messages.EN_JehP_invoice_overdue))
 ```
 
 For Flask-Babel style apps, resolve the request locale with your existing
@@ -237,7 +237,7 @@ app = FastAPI()
 
 @app.get("/summary")
 def summary(accept_language: str | None = Header(default=None)):
-    return {"message": translate(accept_language, messages.m_EN_invoice_overdue__JehP)}
+    return {"message": translate(accept_language, messages.EN_JehP_invoice_overdue)}
 ```
 
 You can also wrap locale resolution in a `Depends` provider shared by all
@@ -256,7 +256,7 @@ from app.i18n.runtime import translate
 
 def summary(request):
     locale = request.headers.get("Accept-Language") or get_language()
-    return JsonResponse({"message": translate(locale, messages.m_EN_invoice_overdue__JehP)})
+    return JsonResponse({"message": translate(locale, messages.EN_JehP_invoice_overdue)})
 ```
 
 Django projects can use `LocaleMiddleware` for language detection, then pass
@@ -266,7 +266,7 @@ completeness and placeholders independently of Django's translation files.
 ## Node.js / TypeScript backends
 
 Generate `src/i18n/messages.ts` with the `typescript` target; it exports
-`m_EN_<words>__<suffix> = "m_<tag>"` constants. The runnable JavaScript/Node.js
+`EN_<UNID>_<slug> = "<UNID>"` constants. The runnable JavaScript/Node.js
 reference is [`examples/angular/backend/`](../examples/angular/backend)
 (`node:http` server, generated `messages.mjs`, `runtime.mjs`, and
 `node:test` suite). Reuse a tiny runtime loader (shown in the TUTORIAL) that
@@ -276,13 +276,13 @@ reads `backend/i18n/locales/*.json` once, then:
 
 ```ts
 import express from "express";
-import { m_EN_invoice_overdue__JehP } from "./i18n/messages";
+import { EN_JehP_invoice_overdue } from "./i18n/messages";
 import { translate } from "./i18n/runtime";
 
 const app = express();
 app.get("/summary", (req, res) => {
   const locale = String(req.acceptsLanguages("en-US", "ja-JP", "zh-CN") || "en-US");
-  res.json({ message: translate(locale, m_EN_invoice_overdue__JehP) });
+  res.json({ message: translate(locale, EN_JehP_invoice_overdue) });
 });
 ```
 
@@ -290,13 +290,13 @@ app.get("/summary", (req, res) => {
 
 ```ts
 import Fastify from "fastify";
-import { m_EN_invoice_overdue__JehP } from "./i18n/messages";
+import { EN_JehP_invoice_overdue } from "./i18n/messages";
 import { translate } from "./i18n/runtime";
 
 const app = Fastify();
 app.get("/summary", async (request) => {
   const locale = String(request.headers["accept-language"] || "en-US");
-  return { message: translate(locale, m_EN_invoice_overdue__JehP) };
+  return { message: translate(locale, EN_JehP_invoice_overdue) };
 });
 ```
 
@@ -304,14 +304,14 @@ app.get("/summary", async (request) => {
 
 ```ts
 import { Controller, Get, Headers } from "@nestjs/common";
-import { m_EN_invoice_overdue__JehP } from "./i18n/messages";
+import { EN_JehP_invoice_overdue } from "./i18n/messages";
 import { translate } from "./i18n/runtime";
 
 @Controller("summary")
 export class SummaryController {
   @Get()
   get(@Headers("accept-language") acceptLanguage?: string) {
-    return { message: translate(acceptLanguage ?? "en-US", m_EN_invoice_overdue__JehP) };
+    return { message: translate(acceptLanguage ?? "en-US", EN_JehP_invoice_overdue) };
   }
 }
 ```
@@ -327,13 +327,13 @@ in [faq.md](faq.md).
 ### React
 
 ```tsx
-import { I18nProvider, useI18n, m_EN_invoice_overdue__JehP } from "./i18n/messages";
+import { I18nProvider, useI18n, EN_JehP_invoice_overdue } from "./i18n/messages";
 import en from "./locales/en-US.json";
 import zh from "./locales/zh-CN.json";
 
 function Notice() {
   const { t } = useI18n();
-  return <p>{t(m_EN_invoice_overdue__JehP)}</p>;
+  return <p>{t(EN_JehP_invoice_overdue)}</p>;
 }
 
 export function App({ locale }: { locale: string }) {
@@ -367,14 +367,20 @@ provideI18n(createI18n(props.locale, { "en-US": en, "zh-CN": zh }, "en-US"));
 ```vue
 <!-- Content.vue (consumer) -->
 <script setup lang="ts">
-import { useI18n, m_EN_invoice_overdue__JehP } from "./i18n/messages";
+import { useI18n, EN_JehP_invoice_overdue } from "./i18n/messages";
 const { t } = useI18n();
 </script>
-<template><p>{{ t(m_EN_invoice_overdue__JehP) }}</p></template>
+<template><p>{{ t(EN_JehP_invoice_overdue) }}</p></template>
 ```
 
 Nuxt/Vite SSR: key the provider by locale and use the same locale on server and
 client for hydration.
+
+For reactive locale switching use `createReactiveI18n`, `provideReactiveI18n`, and
+`useReactiveI18n`; `I18nT` supports the vue-i18n migration alias `keypath`, and
+`createVueI18nCompat` wraps a reactive context in a `i18n.global`-like facade
+(`locale` Ref, flat `getLocaleMessage`). The runtime accepts both tag-keyed and
+semantic-key-keyed catalogs.
 
 ### Angular
 
@@ -382,7 +388,7 @@ The `angular` target emits lowercase constants plus an injectable service:
 
 ```ts
 import { Component } from "@angular/core";
-import { I18nService, m_EN_invoice_overdue__JehP } from "./i18n/messages";
+import { I18nService, EN_JehP_invoice_overdue } from "./i18n/messages";
 import en from "./locales/en-US.json";
 import zh from "./locales/zh-CN.json";
 
@@ -392,7 +398,7 @@ import zh from "./locales/zh-CN.json";
   template: `<p>{{ i18n.t(Tag) }}</p>`,
 })
 export class NoticeComponent {
-  readonly Tag = m_EN_invoice_overdue__JehP;
+  readonly Tag = EN_JehP_invoice_overdue;
   constructor(readonly i18n: I18nService) {
     i18n.configure("zh-CN", { "en-US": en, "zh-CN": zh }, "en-US");
   }
@@ -410,9 +416,23 @@ client render the same language.
 - [`../examples/vue/README.md`](../examples/vue/README.md) — Go + Vue 3
 - [`../examples/react/README.md`](../examples/react/README.md) — Python + React
 - [`../examples/angular/README.md`](../examples/angular/README.md) — JavaScript/Node.js + Angular
-- [`../examples/README.md`](../examples/README.md) — overview of the three pairings
+- [`../examples/README.md`](../examples/README.md) — overview of all four examples (three pairings + README)
 
-Each example is checked in CI with `make example-check` (`ai18n check` on all
-three examples plus the Go, Python `unittest`, and Node `node:test` suites).
-Add new framework examples under `examples/` and include them in
-`make example-check`.
+All four examples are checked in CI with `make example-check` (`ain` generate/
+check plus backend unit tests), `make example-matrix` (adds `scan --strict`
+and README relative-link validation), and `make example-matrix-upgrade` (adds npm/pip dependency
+installs, Vue/React/Angular frontend builds, full Flask/Express HTTP tests,
+and Go module self-upgrade with rollback-on-failure; cleans temporary
+artifacts afterward). Add new framework examples under `examples/` and include
+them in those targets (`scripts/ai/example_matrix.sh`).
+
+
+## Migrating an existing catalog
+
+1. For an existing tagged ai18n catalog, run `ain convert --to i18n --layout bundle --seed <legacy-seed> --strip-tag-prefix m_ --replace --rename-map rename-map.json` (omit flags that do not apply). It preserves comments and values, updates config/outputs, and writes old-tag -> new-tag/new-variable mappings for codemods.
+2. Export/convert legacy key -> text catalogs to nested JSON (`{"ui":{"login":{"submit":"Sign in"}}}`) or leaf objects with `source`, `translations`, and optional `context`/`description`/`namespace`/`scope` (or NDJSON for `ain add --batch-file`).
+3. Preview with `ain migrate legacy.json --dry-run --json`. The report includes `mappings` (semantic key -> tag/variable) and `source_collisions` (duplicate-source groups plus per-locale differing translation values). No collision is silently discarded: distinct keys keep distinct tags and translations.
+4. Import with `ain migrate legacy.json --namespace <name> --scope frontend` (or `--namespace-from mapping.json` for per-module namespace globs and `--mapping-out migration-map.json` for a ready-to-use mapping file). Reruns reuse keys+source and are idempotent.
+5. For reordered named placeholders (for example `{month}/{day}/{year}` → `{year}-{month}-{day}`), set `placeholder_order: any` in config; counts and placeholder names are still strictly validated. Translation errors name the key/source and locale.
+6. Add `frontend_source_dirs` so `ain check` verifies generated frontend identifiers and semantic calls; exact known semantic keys in metadata string literals, ternary branches, and Vue bound-attribute expressions count as dynamic usage, and `unused_threshold`/`--max-unused` can gate dead entries. Use `ain doctor` before/after migration.
+7. For large Vue apps, configure per-namespace `vue` targets with `message_namespace`/`message_scope`, a shared `key_map`, per-namespace `locale_json_keyed` slices, and `namespace_manifest` (with per-namespace locale slices and portable `ai18n-cjson-v1` SHA-256 hashes) for lazy authorized delivery. Add a `vue_runtime` target plus `runtime_import: ./runtime.js` on namespace targets to share one runtime (TS/Vite also accepts extensionless `./runtime`, but raw Node ESM needs the explicit `.js`/`.ts` extension) (or rely on shared `Symbol.for` injection keys with self-contained modules). `go_runtime` with `message_scope: backend` and `go_output_scope: backend` keeps frontend copy out of Go artifacts. `.i18n` metadata comments default to `metadata_comments: duplicates`/`compact` options so translators see duplicate-source context without large-bundle comment bloat. `set` auto-refreshes configured codegen targets.

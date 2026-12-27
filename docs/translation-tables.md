@@ -1,8 +1,8 @@
 # Translation tables (CSV / TSV)
 
 A translation table is the easiest way to review many languages at once, fill
-missing translations, or let an AI agent repair translations. `ai18n export`
-writes every manifest message as a table; `ai18n import` validates the whole
+missing translations, or let an AI agent repair translations. `ain export`
+writes every manifest message as a table; `ain import` validates the whole
 table first and applies edits atomically.
 
 See [`cli.md`](cli.md#export-and-import) for the command summary and
@@ -12,13 +12,13 @@ See [`cli.md`](cli.md#export-and-import) for the command summary and
 
 ```bash
 # 1. Export every message and locale
-ai18n export translations.csv
+ain export translations.csv
 
 # 2. Edit CSV/TSV in a spreadsheet or with an AI agent, preserving tag and source
 
 # 3. Import edited translations and validate
-ai18n import translations.csv
-ai18n check
+ain import translations.csv
+ain check
 ```
 
 The default path is the configured `table_output` or `translations.csv`; pass
@@ -30,9 +30,9 @@ and `zh-CN` (locale columns are sorted by locale name):
 
 ```csv
 tag,variable,source,en-US,fr-FR,it-IT,ja-JP,ko-KR,zh-CN
-m_DrFj,M_EN_repay_shareholder_loan__DrFj,Repay Shareholder Loan,Repay Shareholder Loan,Rembourser le prêt de l'actionnaire,Rimborsa il prestito dell'azionista,株主ローンを返済する,주주 대출 상환,偿还股东借款
-m_JF34,M_EN_welcome_name__JF34,"Welcome, {name}","Welcome, {name}","Bienvenue, {name}","Benvenuto, {name}",ようこそ、{name}さん,"환영합니다, {name}님",欢迎，{name}
-m_JehP,M_EN_invoice_overdue__JehP,Invoice overdue,Invoice overdue,Facture en retard,Fattura scaduta,請求書の期限が切れています,청구서가 연체되었습니다,发票已逾期
+DrFj,EN_DrFj_repay_shareholder_loan,Repay Shareholder Loan,Repay Shareholder Loan,Rembourser le prêt de l'actionnaire,Rimborsa il prestito dell'azionista,株主ローンを返済する,주주 대출 상환,偿还股东借款
+JF34,EN_JF34_welcome_name,"Welcome, {name}","Welcome, {name}","Bienvenue, {name}","Benvenuto, {name}",ようこそ、{name}さん,"환영합니다, {name}님",欢迎，{name}
+JehP,EN_JehP_invoice_overdue,Invoice overdue,Invoice overdue,Facture en retard,Fattura scaduta,請求書の期限が切れています,청구서가 연체되었습니다,发票已逾期
 ```
 
 ## Columns and rules
@@ -51,10 +51,10 @@ Import rules:
   import.
 - Unknown columns (not `tag`, `source`, `variable`, `key`, or an existing
   locale) are ignored and reported as `ignored_columns=...`. To add a locale
-  column, create the locale first with `ai18n new-locale <locale>` (or
-  `ai18n add --translation <locale>=<text>`), then export again.
+  column, create the locale first with `ain new-locale <locale>` (or
+  `ain add --translation <locale>=<text>`), then export again.
 - `tag` and `source` identify the message; do not change them. Changing a
-  message's primary text means adding a new message with `ai18n add` and
+  message's primary text means adding a new message with `ain add` and
   retiring the old tag; it is not a table edit.
 - Every row's tag must exist in the manifest; unknown tags and duplicate tags
   within the file fail the import.
@@ -65,7 +65,8 @@ Import rules:
   both format verbs (`%s`, `%d`, `%0.2f`, `%v`, ...) and brace placeholders
   (`{name}`, `{count}`, ...) must keep the same count and order as the source
   (`fmt verb count mismatch`/`fmt verb order mismatch` or `placeholder count
-  mismatch`/`placeholder order mismatch`).
+  mismatch`/`placeholder order mismatch`). With `placeholder_order: any`,
+  brace placeholders require the same names and counts in any order.
 - A subset of manifest rows is allowed. Omitted rows and omitted locale columns
   are left untouched, which supports batching.
 - Unicode, commas, quotes, and newlines use standard CSV/TSV quoting (for
@@ -77,18 +78,18 @@ Import rules:
 On success the import prints a summary:
 
 ```text
-ai18n: imported table translations.csv rows=3 changed=6 locales=en-US,fr-FR,it-IT,ja-JP,ko-KR,zh-CN
+ain: imported table translations.csv rows=3 changed=6 locales=en-US,fr-FR,it-IT,ja-JP,ko-KR,zh-CN
 ```
 
 With ignored columns it appends ` ignored_columns=one,two`. Import failures
 name the line, locale, or tag, for example:
 
 ```text
-line 4: source column does not match canonical source for tag m_DrFj
-line 4: fr-FR tag m_DrFj: fmt verb count mismatch
-line 4: ko-KR tag m_JF34: placeholder order mismatch
-line 5: duplicate message tag "m_JF34"
-line 6: unknown message tag "m_ZZZZ"
+line 4: source column does not match canonical source for tag DrFj
+line 4: fr-FR tag DrFj: fmt verb count mismatch
+line 4: ko-KR tag JF34: placeholder order mismatch (set placeholder_order: any to allow reordering)
+line 5: duplicate message tag "JF34"
+line 6: unknown message tag "ZZZZ"
 ```
 
 ## Editing example
@@ -98,16 +99,16 @@ looks like this:
 
 ```csv
 tag,variable,source,en-US,fr-FR,it-IT,ja-JP,ko-KR,zh-CN
-m_DrFj,M_EN_repay_shareholder_loan__DrFj,Repay Shareholder Loan,Repay Shareholder Loan,Rembourser le prêt de l'actionnaire,Rimborsa il prestito dell'azionista,株主ローンを返済する,주주 대출 상환,偿还股东借款
-m_JF34,M_EN_welcome_name__JF34,"Welcome, {name}","Welcome, {name}","Bienvenue, {name}","Benvenuto, {name}","ようこそ、{name}さん","환영합니다, {name}님","欢迎，{name}"
-m_JehP,M_EN_invoice_overdue__JehP,Invoice overdue,Invoice overdue,Facture en retard,Fattura scaduta,請求書の期限が切れています,청구서가 연체되었습니다,发票已逾期
+DrFj,EN_DrFj_repay_shareholder_loan,Repay Shareholder Loan,Repay Shareholder Loan,Rembourser le prêt de l'actionnaire,Rimborsa il prestito dell'azionista,株主ローンを返済する,주주 대출 상환,偿还股东借款
+JF34,EN_JF34_welcome_name,"Welcome, {name}","Welcome, {name}","Bienvenue, {name}","Benvenuto, {name}","ようこそ、{name}さん","환영합니다, {name}님","欢迎，{name}"
+JehP,EN_JehP_invoice_overdue,Invoice overdue,Invoice overdue,Facture en retard,Fattura scaduta,請求書の期限が切れています,청구서가 연체되었습니다,发票已逾期
 ```
 
 Review the edited file, then import and validate:
 
 ```bash
-ai18n import translations.csv
-ai18n check
+ain import translations.csv
+ain check
 ```
 
 ### TSV workflow
@@ -116,25 +117,25 @@ Save the table as `.tsv` (tab-separated) when values contain many commas, or
 when the spreadsheet exports TSV:
 
 ```bash
-ai18n export translations.tsv
-ai18n import translations.tsv
+ain export translations.tsv
+ain import translations.tsv
 ```
 
-`ai18n export` writes tab separators for `.tsv` paths; `ai18n import` reads
+`ain export` writes tab separators for `.tsv` paths; `ain import` reads
 `.tsv` paths as tab-separated and all others as CSV.
 
 ## Direct translation without a table
 
-For a single missing item, `ai18n set` is faster:
+For a single missing item, `ain set` is faster:
 
 ```bash
-ai18n missing
-ai18n set fr-FR --source "Welcome, {name}" --text "Bienvenue, {name}"
-ai18n check
+ain missing
+ain set fr-FR --source "Welcome, {name}" --text "Bienvenue, {name}"
+ain check
 ```
 
-`ai18n add --translation <locale>=<text>` sets translations for a new message,
-and `ai18n set` modifies an existing one. Any locale written with `set` must
+`ain add --translation <locale>=<text>` sets translations for a new message,
+and `ain set` modifies an existing one. Any locale written with `set` must
 already exist (`new-locale` or `add --translation` creates it).
 
 ## Reliable prompt for an AI agent
@@ -163,8 +164,8 @@ Review the agent output before importing, especially format verbs, placeholder
 braces, and quoted cells containing commas or newlines. Then:
 
 ```bash
-ai18n import translations.csv
-ai18n check
+ain import translations.csv
+ain check
 ```
 
 ## Batching large catalogs
@@ -172,7 +173,7 @@ ai18n check
 Import accepts any subset of manifest rows, so large catalogs can be split
 without special tooling.
 
-1. **Export once.** Run `ai18n export translations.csv` so every batch shares
+1. **Export once.** Run `ain export translations.csv` so every batch shares
    the same header, tags, and source text.
 2. **Split by complete rows.** Keep the header on every batch and group related
    rows (for example 50–100 rows per file). Never split a row across files and
@@ -189,21 +190,21 @@ without special tooling.
    header, or import each batch as its own file. Because blank cells are
    skipped and validation is atomic per file, importing an incomplete batch
    does not erase earlier translations.
-6. **Verify.** After importing all batches, run `ai18n check` and
-   `ai18n missing`. `check` fails on wrong format verbs, `{placeholder}`
+6. **Verify.** After importing all batches, run `ain check` and
+   `ain missing`. `check` fails on wrong format verbs, `{placeholder}`
    count/order mismatches, `en*` CJK violations, or invalid values; `missing`
    lists any cells the batches left blank.
 
 ```bash
-ai18n import translations-part-1.csv
-ai18n import translations-part-2.csv
-ai18n import translations-part-3.csv
-ai18n check
-ai18n missing
+ain import translations-part-1.csv
+ain import translations-part-2.csv
+ain import translations-part-3.csv
+ain check
+ain missing
 ```
 
 If one batch fails validation, fix and re-import that batch; earlier valid
-batches remain applied. Until `ai18n check` passes, do not commit the locale
+batches remain applied. Until `ain check` passes, do not commit the locale
 files.
 
 ## Related documentation

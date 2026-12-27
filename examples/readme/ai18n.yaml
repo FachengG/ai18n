@@ -1,0 +1,34 @@
+schema_version: 1
+source_locale: en-US
+manifest: i18n/manifest.json
+locales: i18n/locales
+go_output: none
+locations_db: none
+locale_format: i18n
+locale_layout: bundle
+locale_order:
+  - zh-CN
+  - ja-JP
+  - ko-KR
+  - es-ES
+generate:
+  - language: markdown
+    output: ../../README.md
+    locale: en-US
+    template: template.md
+  - language: markdown
+    output: ../../docs/readme/README.zh-CN.md
+    locale: zh-CN
+    template: template.localized.md
+  - language: markdown
+    output: ../../docs/readme/README.ja.md
+    locale: ja-JP
+    template: template.localized.md
+  - language: markdown
+    output: ../../docs/readme/README.ko.md
+    locale: ko-KR
+    template: template.localized.md
+  - language: markdown
+    output: ../../docs/readme/README.es.md
+    locale: es-ES
+    template: template.localized.md

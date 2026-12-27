@@ -1,0 +1,13 @@
+{
+  "name": "ai18n-example-angular-node-backend",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "start": "node server/index.mjs",
+    "test": "node --test server/test.mjs"
+  },
+  "dependencies": {
+    "express": "5.3.0"
+  }
+}

@@ -2,10 +2,30 @@ schema_version: 1
 source_locale: en-US
 manifest: backend/i18n/manifest.json
 locales: backend/i18n/locales
-locations_db: backend/i18n/locations.sqlite
 go_output: none
+locations_db: backend/i18n/locations.sqlite
+frontend_source_dirs:
+  - frontend/src
+locale_format: i18n
+locale_layout: bundle
+locale_order:
+  - zh-CN
+  - es-ES
+  - ja-JP
 generate:
   - language: python
     output: backend/app/i18n/messages.py
   - language: react
     output: frontend/src/i18n/messages.ts
+  - language: locale_json
+    output: backend/i18n/generated/locales/en-US.json
+    locale: en-US
+  - language: locale_json
+    output: backend/i18n/generated/locales/zh-CN.json
+    locale: zh-CN
+  - language: locale_json
+    output: backend/i18n/generated/locales/es-ES.json
+    locale: es-ES
+  - language: locale_json
+    output: backend/i18n/generated/locales/ja-JP.json
+    locale: ja-JP

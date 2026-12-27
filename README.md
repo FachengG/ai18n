@@ -1,4 +1,4 @@
-**English** | [简体中文](README.zh-CN.md) | [日本語](README.ja.md) | [한국어](README.ko.md) | [Español](README.es.md)
+[English](README.md) | [Chinese](docs/readme/README.zh-CN.md) | [Japanese](docs/readme/README.ja.md) | [Korean](docs/readme/README.ko.md) | [Spanish](docs/readme/README.es.md)
 
 <h1 align="center">ai18n</h1>
 
@@ -25,74 +25,92 @@
 - **Scattered copy nobody can audit.** Hardcoded strings in Go handlers, React/Vue/Angular components, and scripts look like ordinary code and slip through review.
 - **Fixed here, forgot there.** Update one place, miss a duplicate or another locale, and users see stale or contradictory text.
 - **Partial AI edits cause compliance problems and real losses.** An agent updates only English while other locales keep old or wrong instructions — the damage lands on programmers, not the AI.
-- **Opaque keys are unreviewable.** `error.msg.42` tells a reviewer nothing.
+- **Opaque keys are unreviewable.** error.msg.42 tells a reviewer nothing.
 - **Without a gate, drift ships.** Missing tags, broken placeholders, and stale generated files are discovered in production.
 
 ## Key features
 
 - **Centralized** — one manifest + per-locale JSON files; neither frontend nor backend keeps a private copy.
-- **Traceable** — stable deterministic tags (`m_DrFj`), readable variables (`M_EN_repay_shareholder_loan__DrFj`), and exact `file:line` + byte-offset locations.
-- **Verifiable** — fail-closed `ai18n check`; `ai18n scan` finds remaining hardcoded copy.
+- **Traceable** — stable deterministic tags (DrFj), readable variables (EN_DrFj_repay_shareholder_loan), and exact file:line + byte-offset locations.
+- **Verifiable** — fail-closed ain check; ain scan finds remaining hardcoded copy.
 - **Human-reviewable by design** — source, translations, generated interfaces, and usage lines visible together in one review.
-- **Any language, equally** — any BCP-47 locale, no default target language; readable Unicode/pinyin identifiers with `locale_codes` overrides.
+- **Any language, equally** — any BCP-47 locale, no default target language; readable Unicode/pinyin identifiers with locale_codes overrides.
 - **13 codegen targets** — Go, Python, JS/TS, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin; plus CSV/TSV tables and agent templates.
-- **Fits real workflows** — YAML/JSON config, incremental SQLite location index, portable metadata-polling `watch`, gitignore-like ignores, single static CLI.
+- **Fits real workflows** — YAML/JSON config, incremental SQLite location index, portable metadata-polling watch, gitignore-like ignores, single static CLI.
 
-Design and technical details: [`docs/design.md`](docs/design.md) ([简体中文](docs/design.zh-CN.md) · [日本語](docs/design.ja.md) · [한국어](docs/design.ko.md) · [Español](docs/design.es.md)) · [`docs/technical.md`](docs/technical.md).
+Design and technical details: [`docs/design.md`](docs/design.md) ([English](docs/design.md) · [简体中文](docs/design.zh-CN.md) · [日本語](docs/design.ja.md) · [한국어](docs/design.ko.md) · [Español](docs/design.es.md)) · [`docs/technical.md`](docs/technical.md).
 
 ## Installation
 
 Each channel has a full page under [`docs/install/`](docs/install/README.md) and a channel README where applicable:
 
-- **GitHub Releases** — [guide](docs/install/github-releases.md): precompiled static binaries and archives.
-- **go install** — [guide](docs/install/go-install.md): `go install github.com/FachengG/ai18n/cmd/ai18n@v1.0.1` (Go 1.27+).
-- **npm (JavaScript/TypeScript package)** — [guide](docs/install/npm.md) · [`npm/README.md`](npm/README.md): `npm install -g @good4everyone/ai18n` (Node.js CLI launcher + WebAssembly API; the installed command is `ai18n`).
-- **Homebrew** — [guide](docs/install/homebrew.md) · [`Formula/README.md`](Formula/README.md): `brew tap FachengG/ai18n https://github.com/FachengG/ai18n`, `brew trust --tap FachengG/ai18n` (Homebrew 7+), `brew install ai18n`.
+- **GitHub Releases (recommended for macOS & Linux)** — [guide](docs/install/github-releases.md): precompiled static binaries and archives; on macOS download directly with curl using ain-darwin-arm64 (Apple Silicon) or ain-darwin-amd64 (Intel).
+- **go install** — [guide](docs/install/go-install.md): `go install github.com/FachengG/ai18n/cmd/ain@latest` (Go 1.27+).
+- **npm (JavaScript/TypeScript package)** — [guide](docs/install/npm.md) · [`npm/README.md`](npm/README.md): `npm install -g @good4everyone/ai18n@latest` (Node.js CLI launcher + WebAssembly API; the installed command is ain — shorter/easier to type than ai18n, with no other semantic changes).
 - **Source** — [guide](docs/install/source.md): Go 1.27+, `make build`.
 
-Linux and macOS are verified; Windows binaries are published but Windows runtime behavior (including `watch`) is not yet tested.
+Linux and macOS are verified; Windows binaries are published but Windows runtime behavior (including watch) is not yet tested.
 
 ## Quick start
 
 ```bash
-ai18n init --source-locale en-US
-ai18n add "Repay Shareholder Loan" --translation zh-CN="偿还股东借款"
-ai18n check
-ai18n update      # refresh locations, SQLite index, generated files
-ai18n locations   # exact file:line + byte offsets
-ai18n generate    # regenerate configured interfaces
-ai18n scan        # optional: find hardcoded copy to migrate
-ai18n export translations.csv   # optional table round-trip
+ain init --source-locale en-US
+ain add "Repay Shareholder Loan" --translation zh-CN="偿还股东借款"
+ain check
+ain update      # refresh locations, SQLite index, generated files
+ain locations   # exact file:line + byte offsets
+ain generate    # regenerate configured interfaces
+ain scan        # optional: find hardcoded copy to migrate
+ain export translations.csv   # optional table round-trip
 ```
 
-See [`TUTORIAL.md`](TUTORIAL.md), [`docs/cli.md`](docs/cli.md), [`docs/configuration.md`](docs/configuration.md), and [`docs/codegen.md`](docs/codegen.md).
+See these guides: [`docs/TUTORIAL.md`](docs/TUTORIAL.md) · [`docs/cli.md`](docs/cli.md) · [`docs/configuration.md`](docs/configuration.md) · [`docs/codegen.md`](docs/codegen.md)
 
-## Frontends, backends, examples
+- **Built for scale and legacy migration** — optional semantic key/context/namespace/scope metadata, atomic batch add, legacy JSON migrate, doctor diagnostics, and whitespace-exact sources.
 
-Codegen targets cover `react`/`vue`/`angular` plus plain `javascript`/`typescript` frontends, and `go`/`python`/`javascript`/`typescript`/`rust`/`php`/`java`/`csharp`/`ruby`/`kotlin` backends. Paired examples: [Vue + Go](examples/vue/README.md) · [React + Python](examples/react/README.md) · [Angular + JavaScript/Node.js](examples/angular/README.md). Framework wiring: [`docs/frameworks.md`](docs/frameworks.md).
+- **Production-ready generated runtimes** — go_runtime with embedded catalog and scope-filtered views, reactive Vue runtime + I18nT, namespace_manifest, frontend usage scanning, configurable placeholder order, and provenance headers.
+
+## Supported stacks and real-world validation
+
+We only mark a stack as real-world validated after actually running ai18n against it and recording the result. Validation does not imply a full production replacement; the original projects below were left untouched and tested with scratch copies.
+
+| Architecture / stack | Supported codegen | Example / CI | Real-world validation |
+| --- | --- | --- | --- |
+| **Vue 3 + Go** | `vue`, `go` | [`examples/vue/`](examples/vue/README.md) (CI) | Usable for Vue 3 + Go catalogs. Read-only migration/import/check validated on a large scratch copy (not a full runtime replacement yet). |
+| **React + Python** (Flask / FastAPI / Django adapters) | `react`, `python` | [`examples/react/`](examples/react/README.md) (CI) | Not yet validated on an external project. |
+| **Angular + JavaScript/Node.js** | `angular`, `javascript`, `typescript` | [`examples/angular/`](examples/angular/README.md) (CI) | Not yet validated on an external project. |
+| **Other supported combinations** (Go backend + React/Vue/Angular; Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin codegen + any supported frontend) | All 13 targets | Unit/codegen tests | Not yet validated on real projects — reports welcome. |
+
+The maintainer uses ai18n across different architectures and expands this table as real projects are tested.
+
+Tested a stack? Ask your AI agent for a structured integration report (architecture, scale, commands, results, gaps, redacted artifacts) and open an [Integration report issue](https://github.com/FachengG/ai18n/issues/new?template=integration-report.md).
+
+Never include proprietary copy, customer data, or secrets; a stack is added to the validated column only after findings are reproduced. See the [issue template](.github/ISSUE_TEMPLATE/integration-report.md) and [`docs/frameworks.md`](docs/frameworks.md).
 
 ## Documentation
 
 Start at [`docs/README.md`](docs/README.md). Detailed guides:
 
-- **Installation by channel** — [`docs/install/README.md`](docs/install/README.md): [GitHub Releases](docs/install/github-releases.md) · [go install](docs/install/go-install.md) · [npm](docs/install/npm.md) · [Homebrew](docs/install/homebrew.md) · [source](docs/install/source.md)
+- **Installation by channel** — [`docs/install/README.md`](docs/install/README.md): [GitHub Releases](docs/install/github-releases.md) · [go install](docs/install/go-install.md) · [npm](docs/install/npm.md) · [source](docs/install/source.md)
 - **Design & technical** — [`docs/design.md`](docs/design.md) (with translations) · [`docs/technical.md`](docs/technical.md) · [`docs/configuration.md`](docs/configuration.md) · [`docs/cli.md`](docs/cli.md) · [`docs/codegen.md`](docs/codegen.md)
-- **Integration** — [`docs/integration.md`](docs/integration.md) · [`docs/frameworks.md`](docs/frameworks.md) · [`docs/faq.md`](docs/faq.md) · [`TUTORIAL.md`](TUTORIAL.md)
-- **Workflows** — [`docs/translation-tables.md`](docs/translation-tables.md) · [`agents/README.md`](agents/README.md) · [`examples/README.md`](examples/README.md)
-- **Channel READMEs** — [`npm/README.md`](npm/README.md) · [`Formula/README.md`](Formula/README.md)
-- **Project** — [`CONTRIBUTING.md`](CONTRIBUTING.md) · [`SECURITY.md`](SECURITY.md) · [`CHANGELOG.md`](CHANGELOG.md)
+- **Integration** — [`docs/integration.md`](docs/integration.md) · [`docs/frameworks.md`](docs/frameworks.md) · [`docs/faq.md`](docs/faq.md) · [`docs/TUTORIAL.md`](docs/TUTORIAL.md)
+- **Workflows** — [`docs/translation-tables.md`](docs/translation-tables.md) · [`docs/agents/README.md`](docs/agents/README.md) · [`examples/README.md`](examples/README.md)
+- **Channel READMEs** — [`npm/README.md`](npm/README.md)
+- **Project** — [`docs/CONTRIBUTING.md`](docs/CONTRIBUTING.md) · [`docs/SECURITY.md`](docs/SECURITY.md) · [`docs/CHANGELOG.md`](docs/CHANGELOG.md)
 
 ## Development
 
 ```bash
 gofmt -l . && go vet ./... && go test -race ./...
 make example-check    # validate examples + run Go/Python/Node tests
+make example-matrix   # full example matrix: scan --strict, README links, backend tests
+make example-matrix-full  # matrix + npm/pip deps + frontend builds
 make npm-test         # build WASM and test the npm package (Node 18+)
 ```
 
 ## Contact
 
-Created and maintained by **Facheng Guo**.
+Created and maintained by Facheng Guo.
 
-- LinkedIn: [Facheng Guo](https://www.linkedin.com/in/fachengguo/)
+- LinkedIn: [linkedin.com/in/fachengguo](https://www.linkedin.com/in/fachengguo/)
 - Issues and feature requests: [GitHub Issues](https://github.com/FachengG/ai18n/issues)

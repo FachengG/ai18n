@@ -1,0 +1,873 @@
+"3FjP":
+  en-US:
+    "Coffee"
+  zh-CN:
+    "咖啡"
+  es-ES:
+    "Café"
+  ja-JP:
+    "コーヒー"
+
+"3R3j":
+  en-US:
+    "Candy"
+  zh-CN:
+    "糖果"
+  es-ES:
+    "Caramelo"
+  ja-JP:
+    "キャンディ"
+
+"3ehj":
+  en-US:
+    "English"
+  zh-CN:
+    "英语"
+  es-ES:
+    "Inglés"
+  ja-JP:
+    "英語"
+
+"3rPj":
+  en-US:
+    "Out of stock: {product}."
+  zh-CN:
+    "售罄：{product}。"
+  es-ES:
+    "Agotado: {product}."
+  ja-JP:
+    "売り切れ：{product}。"
+
+"3re4":
+  en-US:
+    "Service is running."
+  zh-CN:
+    "服务运行中。"
+  es-ES:
+    "El servicio está en funcionamiento."
+  ja-JP:
+    "サービスは稼働中です。"
+
+"43Tj":
+  en-US:
+    "Loading..."
+  zh-CN:
+    "加载中……"
+  es-ES:
+    "Cargando..."
+  ja-JP:
+    "読み込み中..."
+
+"45rP":
+  en-US:
+    "Activity log"
+  zh-CN:
+    "操作日志"
+  es-ES:
+    "Registro de actividad"
+  ja-JP:
+    "操作ログ"
+
+"4eH4":
+  en-US:
+    "Error"
+  zh-CN:
+    "错误"
+  es-ES:
+    "Error"
+  ja-JP:
+    "エラー"
+
+"4en4":
+  en-US:
+    "No database. State lives in memory and resets when the server restarts."
+  zh-CN:
+    "无需数据库。状态保存在内存中，服务器重启后重置。"
+  es-ES:
+    "Sin base de datos. El estado vive en memoria y se restablece al reiniciar el servidor."
+  ja-JP:
+    "データベースは不要です。状態はメモリ内に保持され、サーバーの再起動時にリセットされます。"
+
+"55Jj":
+  en-US:
+    "Cola"
+  zh-CN:
+    "可乐"
+  es-ES:
+    "Cola"
+  ja-JP:
+    "コーラ"
+
+"55t4":
+  en-US:
+    "Invalid request."
+  zh-CN:
+    "无效请求。"
+  es-ES:
+    "Solicitud no válida."
+  ja-JP:
+    "リクエストが無効です。"
+
+"5D7P":
+  en-US:
+    "Use the demo account to operate the vending machine."
+  zh-CN:
+    "使用演示账号操作自动贩卖机。"
+  es-ES:
+    "Usa la cuenta de demostración para operar la expendedora."
+  ja-JP:
+    "デモアカウントで自動販売機を操作します。"
+
+"5yjP":
+  en-US:
+    "Tip: \"Insert coins first, then choose a product.\""
+  zh-CN:
+    "提示：“先投币，再选择商品。”"
+  es-ES:
+    "Consejo: \"Introduce primero las monedas y luego elige un producto.\""
+  ja-JP:
+    "ヒント：「先にコインを入れてから商品を選びましょう。」"
+
+"74RP":
+  en-US:
+    "Returning change..."
+  zh-CN:
+    "正在退回零钱……"
+  es-ES:
+    "Devolviendo el cambio..."
+  ja-JP:
+    "お釣りを返却しています..."
+
+"75ej":
+  en-US:
+    "Inserted {amount}."
+  zh-CN:
+    "已投入 {amount}。"
+  es-ES:
+    "Se introdujo {amount}."
+  ja-JP:
+    "{amount} を投入しました。"
+
+"7F4P":
+  en-US:
+    "Sign in"
+  zh-CN:
+    "登录"
+  es-ES:
+    "Iniciar sesión"
+  ja-JP:
+    "サインイン"
+
+"7H3P":
+  en-US:
+    "Buy {product}"
+  zh-CN:
+    "购买 {product}"
+  es-ES:
+    "Comprar {product}"
+  ja-JP:
+    "{product} を購入"
+
+"7ra4":
+  en-US:
+    "Water"
+  zh-CN:
+    "矿泉水"
+  es-ES:
+    "Agua"
+  ja-JP:
+    "水"
+
+"D5DP":
+  en-US:
+    "{product} is out of stock."
+  zh-CN:
+    "{product} 已售罄。"
+  es-ES:
+    "{product} está agotado."
+  ja-JP:
+    "{product} は売り切れです。"
+
+"D75j":
+  en-US:
+    "Restock machine"
+  zh-CN:
+    "补充库存"
+  es-ES:
+    "Reponer máquina"
+  ja-JP:
+    "自動販売機を補充"
+
+"DH3P":
+  en-US:
+    "Purchase failed: unknown product {product}."
+  zh-CN:
+    "购买失败：未知商品 {product}。"
+  es-ES:
+    "Error al comprar: producto desconocido {product}."
+  ja-JP:
+    "購入に失敗：不明な商品 {product}。"
+
+"Dej4":
+  en-US:
+    "Username is required."
+  zh-CN:
+    "请输入用户名。"
+  es-ES:
+    "El nombre de usuario es obligatorio."
+  ja-JP:
+    "ユーザー名は必須です。"
+
+"Dj4j":
+  en-US:
+    "Logs are kept in memory—they're cleared on restart."
+  # 日志保留在内存中，重启即清空；不要改成“服务器”。
+  zh-CN:
+    "日志保存在内存中——重启后会清空。"
+  es-ES:
+    "Los registros se guardan en memoria: se borran al reiniciar."
+  ja-JP:
+    "ログはメモリ内に保持され、再起動時に消去されます。"
+
+"DrFj":
+  en-US:
+    "Mini Vending"
+  zh-CN:
+    "迷你自动贩卖机"
+  es-ES:
+    "Mini expendedora"
+  ja-JP:
+    "ミニ自販機"
+
+"F5P4":
+  en-US:
+    "Vending Machine"
+  zh-CN:
+    "自动贩卖机"
+  es-ES:
+    "Expendedora"
+  ja-JP:
+    "自動販売機"
+
+"FRhj":
+  en-US:
+    "Products"
+  zh-CN:
+    "商品"
+  es-ES:
+    "Productos"
+  ja-JP:
+    "商品一覧"
+
+"Frfj":
+  en-US:
+    "Inserted {amount}."
+  zh-CN:
+    "已投入 {amount}。"
+  es-ES:
+    "Se introdujo {amount}."
+  ja-JP:
+    "{amount} を投入しました。"
+
+"H57P":
+  en-US:
+    "100% in-memory, 0% database."
+  zh-CN:
+    "100% 内存运行，0% 数据库。"
+  es-ES:
+    "100% en memoria, 0% base de datos."
+  # パーセント記号はリテラルとして扱います。
+  ja-JP:
+    "100% メモリ内、0% データベース。"
+
+"HRJj":
+  en-US:
+    "Signed out."
+  zh-CN:
+    "已退出登录。"
+  es-ES:
+    "Sesión cerrada."
+  ja-JP:
+    "サインアウトしました。"
+
+"Heaj":
+  en-US:
+    "Could not reach the server. Check your connection and try again."
+  zh-CN:
+    "无法连接服务器。请检查网络连接后重试。"
+  es-ES:
+    "No se pudo conectar con el servidor. Comprueba tu conexión e inténtalo de nuevo."
+  ja-JP:
+    "サーバーに接続できませんでした。接続を確認して再試行してください。"
+
+"Hef4":
+  en-US:
+    "Sign out"
+  zh-CN:
+    "退出登录"
+  es-ES:
+    "Cerrar sesión"
+  ja-JP:
+    "サインアウト"
+
+"J7Rj":
+  en-US:
+    "Info"
+  zh-CN:
+    "信息"
+  es-ES:
+    "Información"
+  ja-JP:
+    "情報"
+
+"JF34":
+  en-US:
+    "A tiny in-memory vending machine demo for ai18n."
+  zh-CN:
+    "一个用于 ai18n 的极简内存自动贩卖机演示。"
+  es-ES:
+    "Una pequeña demostración de expendedora en memoria para ai18n."
+  ja-JP:
+    "ai18n のための小さなメモリ内自動販売機デモです。"
+
+"JFa4":
+  en-US:
+    "Purchase failed for {product}: insufficient balance."
+  zh-CN:
+    "购买 {product} 失败：余额不足。"
+  es-ES:
+    "Error al comprar {product}: saldo insuficiente."
+  ja-JP:
+    "{product} の購入に失敗：残高不足。"
+
+"JRej":
+  en-US:
+    "Username"
+  zh-CN:
+    "用户名"
+  es-ES:
+    "Nombre de usuario"
+  ja-JP:
+    "ユーザー名"
+
+"Je7P":
+  en-US:
+    "Rejected coin amount: {amount}."
+  zh-CN:
+    "已拒绝投币金额：{amount}。"
+  es-ES:
+    "Importe de moneda rechazado: {amount}."
+  ja-JP:
+    "コイン金額を拒否しました：{amount}。"
+
+"JehP":
+  en-US:
+    "Sign in with the demo account."
+  zh-CN:
+    "使用演示账号登录。"
+  es-ES:
+    "Inicia sesión con la cuenta de demostración."
+  ja-JP:
+    "デモアカウントでサインインします。"
+
+"Jr4j":
+  en-US:
+    "Code {code}"
+  zh-CN:
+    "编号 {code}"
+  es-ES:
+    "Código {code}"
+  ja-JP:
+    "コード {code}"
+
+"P4jP":
+  en-US:
+    "Request failed. Please try again."
+  zh-CN:
+    "请求失败。请重试。"
+  es-ES:
+    "La solicitud ha fallado. Inténtalo de nuevo."
+  ja-JP:
+    "リクエストに失敗しました。再試行してください。"
+
+"PFh4":
+  en-US:
+    "Password"
+  zh-CN:
+    "密码"
+  es-ES:
+    "Contraseña"
+  ja-JP:
+    "パスワード"
+
+"PFnj":
+  en-US:
+    "Sign in to start"
+  zh-CN:
+    "登录并开始"
+  es-ES:
+    "Inicia sesión para empezar"
+  ja-JP:
+    "サインインして開始"
+
+"PH7P":
+  en-US:
+    "Machine restocked."
+  zh-CN:
+    "已补充自动贩卖机库存。"
+  es-ES:
+    "Máquina repuesta."
+  ja-JP:
+    "自動販売機を補充しました。"
+
+"Pe3j":
+  en-US:
+    "No credit to refund."
+  zh-CN:
+    "没有可退的余额。"
+  es-ES:
+    "No hay saldo que devolver."
+  ja-JP:
+    "返却できる残高がありません。"
+
+"PeeP":
+  en-US:
+    "Enter your password"
+  zh-CN:
+    "请输入密码"
+  es-ES:
+    "Introduce tu contraseña"
+  ja-JP:
+    "パスワードを入力"
+
+"RFRj":
+  en-US:
+    "Return change"
+  zh-CN:
+    "退回零钱"
+  es-ES:
+    "Devolver cambio"
+  ja-JP:
+    "お釣りを返却"
+
+"RFfP":
+  en-US:
+    "Refunded {amount}."
+  zh-CN:
+    "已退款 {amount}。"
+  es-ES:
+    "Se reembolsó {amount}."
+  ja-JP:
+    "{amount} を返金しました。"
+
+"Rry4":
+  en-US:
+    "+$0.50"
+  zh-CN:
+    "+$0.50"
+  es-ES:
+    "+$0.50"
+  ja-JP:
+    "+$0.50"
+
+"T37j":
+  en-US:
+    "Insert coins"
+  zh-CN:
+    "投入硬币"
+  es-ES:
+    "Introduce monedas"
+  ja-JP:
+    "コインを入れる"
+
+"TrjP":
+  en-US:
+    "Hello, {name}!"
+  zh-CN:
+    "你好，{name}！"
+  es-ES:
+    "¡Hola, {name}!"
+  ja-JP:
+    "こんにちは、{name}さん！"
+
+"a5Tj":
+  en-US:
+    "+$0.25"
+  zh-CN:
+    "+$0.25"
+  es-ES:
+    "+$0.25"
+  ja-JP:
+    "+$0.25"
+
+"aD3P":
+  en-US:
+    "Restocked all products."
+  zh-CN:
+    "已补充所有商品。"
+  es-ES:
+    "Se repusieron todos los productos."
+  ja-JP:
+    "すべての商品を補充しました。"
+
+"aFe4":
+  en-US:
+    "{count} in stock"
+  zh-CN:
+    "库存 {count} 件"
+  es-ES:
+    "{count} en existencia"
+  ja-JP:
+    "在庫 {count} 個"
+
+"aeyP":
+  en-US:
+    "Out of stock"
+  zh-CN:
+    "已售罄"
+  es-ES:
+    "Agotado"
+  ja-JP:
+    "売り切れ"
+
+"ayRP":
+  en-US:
+    "Insufficient balance. Insert more coins."
+  zh-CN:
+    "余额不足。请继续投币。"
+  es-ES:
+    "Saldo insuficiente. Introduce más monedas."
+  ja-JP:
+    "残高が不足しています。コインを追加してください。"
+
+"e4RP":
+  en-US:
+    "Japanese"
+  zh-CN:
+    "日语"
+  es-ES:
+    "Japonés"
+  ja-JP:
+    "日本語"
+
+"e5R4":
+  en-US:
+    "Inserting..."
+  zh-CN:
+    "正在投币……"
+  es-ES:
+    "Introduciendo moneda..."
+  ja-JP:
+    "コインを入れています..."
+
+"eFFj":
+  en-US:
+    "Demo account: {username} / {password}"
+  zh-CN:
+    "演示账号：{username} / {password}"
+  es-ES:
+    "Cuenta de demostración: {username} / {password}"
+  ja-JP:
+    "デモアカウント：{username} / {password}"
+
+"eH3P":
+  en-US:
+    "Insert coins, buy drinks and snacks, and collect your change."
+  zh-CN:
+    "投入硬币，购买饮料和零食，并取回找零。"
+  es-ES:
+    "Introduce monedas, compra bebidas y aperitivos y recoge tu cambio."
+  ja-JP:
+    "コインを入れ、飲み物やお菓子を購入し、お釣りを受け取ります。"
+
+"f4jP":
+  # Keep both placeholders; coin_count uses an underscore.
+  en-US:
+    "Balance: {balance} | Coins inserted: {coin_count}"
+  zh-CN:
+    "余额：{balance} | 已投币：{coin_count} 枚"
+  es-ES:
+    "Saldo: {balance} | Monedas introducidas: {coin_count}"
+  ja-JP:
+    "残高：{balance} | 投入コイン数：{coin_count}"
+
+"f7tj":
+  en-US:
+    "Signed out."
+  zh-CN:
+    "已退出登录。"
+  es-ES:
+    "Sesión cerrada."
+  ja-JP:
+    "サインアウトしました。"
+
+"fH7P":
+  en-US:
+    "Sign in"
+  zh-CN:
+    "登录"
+  es-ES:
+    "Iniciar sesión"
+  ja-JP:
+    "サインイン"
+
+"fj5j":
+  en-US:
+    "Unsupported coin amount."
+  zh-CN:
+    "不支持的投币金额。"
+  es-ES:
+    "Importe de moneda no admitido."
+  ja-JP:
+    "対応していないコインの金額です。"
+
+"frRj":
+  en-US:
+    "Enter your username"
+  zh-CN:
+    "请输入用户名"
+  es-ES:
+    "Introduce tu nombre de usuario"
+  ja-JP:
+    "ユーザー名を入力"
+
+"frfP":
+  en-US:
+    "Dispensing..."
+  zh-CN:
+    "正在出货……"
+  es-ES:
+    "Dispensando..."
+  ja-JP:
+    "商品を排出しています..."
+
+"hD3P":
+  en-US:
+    "+$5.00"
+  zh-CN:
+    "+$5.00"
+  es-ES:
+    "+$5.00"
+  ja-JP:
+    "+$5.00"
+
+"herj":
+  en-US:
+    "Loading machine..."
+  zh-CN:
+    "正在加载自动贩卖机……"
+  es-ES:
+    "Cargando expendedora..."
+  ja-JP:
+    "自動販売機を読み込んでいます..."
+
+"hrFP":
+  en-US:
+    "Server error. Please try again later."
+  zh-CN:
+    "服务器错误。请稍后重试。"
+  es-ES:
+    "Error del servidor. Inténtalo de nuevo más tarde."
+  ja-JP:
+    "サーバーエラーです。しばらくしてから再試行してください。"
+
+"hyRP":
+  en-US:
+    "Invalid username or password."
+  zh-CN:
+    "用户名或密码错误。"
+  # Mensaje de error de credenciales; no cambiar el tono.
+  es-ES:
+    "Nombre de usuario o contraseña incorrectos."
+  ja-JP:
+    "ユーザー名またはパスワードが正しくありません。"
+
+"j74j":
+  en-US:
+    "Signing in..."
+  zh-CN:
+    "正在登录……"
+  es-ES:
+    "Iniciando sesión..."
+  ja-JP:
+    "サインインしています..."
+
+"jD7P":
+  en-US:
+    "Potato Chips"
+  zh-CN:
+    "薯片"
+  es-ES:
+    "Patatas fritas"
+  ja-JP:
+    "ポテトチップス"
+
+"jFnP":
+  en-US:
+    "+$1.00"
+  zh-CN:
+    "+$1.00"
+  es-ES:
+    "+$1.00"
+  ja-JP:
+    "+$1.00"
+
+"jjnj":
+  en-US:
+    "Welcome, {name}!"
+  zh-CN:
+    "欢迎，{name}！"
+  es-ES:
+    "¡Bienvenido, {name}!"
+  ja-JP:
+    "ようこそ、{name}さん！"
+
+"jr74":
+  en-US:
+    "Dispensed {product} for {amount}."
+  zh-CN:
+    "已出货：{product}，金额 {amount}。"
+  es-ES:
+    "Se dispensó {product} por {amount}."
+  ja-JP:
+    "{product} を {amount} で排出しました。"
+
+"jyjP":
+  en-US:
+    "No activity yet."
+  zh-CN:
+    "暂无操作记录。"
+  es-ES:
+    "Todavía no hay actividad."
+  ja-JP:
+    "まだ操作はありません。"
+
+"n3aj":
+  en-US:
+    "Restocking..."
+  zh-CN:
+    "正在补充库存……"
+  es-ES:
+    "Reponiendo..."
+  ja-JP:
+    "補充しています..."
+
+"nFy4":
+  en-US:
+    "Dispensed {product}."
+  zh-CN:
+    "已出货：{product}。"
+  es-ES:
+    "Se dispensó {product}."
+  ja-JP:
+    "{product} を排出しました。"
+
+"neaP":
+  en-US:
+    "Returned {amount}."
+  zh-CN:
+    "已退回 {amount}。"
+  es-ES:
+    "Se devolvió {amount}."
+  ja-JP:
+    "{amount} を返却しました。"
+
+"r3yj":
+  en-US:
+    "Signed in as {name}."
+  zh-CN:
+    "已登录为 {name}。"
+  es-ES:
+    "Sesión iniciada como {name}."
+  ja-JP:
+    "{name} としてサインインしました。"
+
+"r5H4":
+  en-US:
+    "Chinese"
+  zh-CN:
+    "中文"
+  es-ES:
+    "Chino"
+  ja-JP:
+    "中国語"
+
+"r7nj":
+  en-US:
+    "Every label, error, and log line is translated."
+  zh-CN:
+    "每个标签、错误提示和日志行都已翻译。"
+  es-ES:
+    "Todas las etiquetas, errores y líneas de registro están traducidas."
+  ja-JP:
+    "すべてのラベル、エラー、ログ行が翻訳されています。"
+
+"rjjj":
+  en-US:
+    "Language"
+  zh-CN:
+    "语言"
+  es-ES:
+    "Idioma"
+  ja-JP:
+    "言語"
+
+"t5yj":
+  en-US:
+    "Back to landing"
+  zh-CN:
+    "返回首页"
+  es-ES:
+    "Volver al inicio"
+  ja-JP:
+    "ランディングに戻る"
+
+"tFfj":
+  en-US:
+    "Warning"
+  zh-CN:
+    "警告"
+  es-ES:
+    "Aviso"
+  ja-JP:
+    "警告"
+
+"trnP":
+  en-US:
+    "Spanish"
+  zh-CN:
+    "西班牙语"
+  es-ES:
+    "Español"
+  ja-JP:
+    "スペイン語"
+
+"y5TP":
+  en-US:
+    "Password is required."
+  zh-CN:
+    "请输入密码。"
+  es-ES:
+    "La contraseña es obligatoria."
+  ja-JP:
+    "パスワードは必須です。"
+
+"yF4j":
+  en-US:
+    "You must sign in first."
+  zh-CN:
+    "请先登录。"
+  es-ES:
+    "Primero debes iniciar sesión."
+  ja-JP:
+    "先にサインインしてください。"
+
+"yeF4":
+  en-US:
+    "Product not found."
+  zh-CN:
+    "未找到商品。"
+  es-ES:
+    "Producto no encontrado."
+  ja-JP:
+    "商品が見つかりません。"
