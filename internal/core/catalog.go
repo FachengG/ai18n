@@ -5,9 +5,8 @@ package core
 
 import (
 	"bytes"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"go/ast"
 	"go/format"
@@ -31,7 +30,7 @@ import (
 const (
 	tagPrefix = ""
 	// tagLength bounds the shortest generated tag width (4 for handyid Basic).
-	tagLength = handyid.MinLength
+	tagLength = handyid.BasicMinLength
 	// DefaultSeed is the built-in stable seed used when no custom seed is
 	// requested. It is stored in the manifest; changing it later would reset
 	// every tag.
@@ -45,11 +44,11 @@ const (
 // secrets, so the value is an ordinary seed string rather than a Structured
 // Seed.
 func RandomSeed() (string, error) {
-	var buf [16]byte
-	if _, err := rand.Read(buf[:]); err != nil {
+	seed, err := handyid.GeneratePlainSeed()
+	if err != nil {
 		return "", fmt.Errorf("generate random seed: %w", err)
 	}
-	return hex.EncodeToString(buf[:]), nil
+	return seed, nil
 }
 
 // TagCodec maps sequential 1-based catalog slots to stable variable-length
@@ -62,20 +61,23 @@ type TagCodec struct {
 
 // NewTagCodec builds the deterministic tag codec for seed using handyid Basic
 // mode (format v1: 4..12-character tags, no checksum, readability filtering,
-// cryptographic mode, or signatures). Any non-blank plain seed string is
-// accepted; the codec is bound to that seed, so changing it changes every tag.
-// handyid Structured Seeds (HIDSEED1...) are rejected because ai18n supports
-// Basic plain-string seeds only.
+// cryptographic mode, or signatures). Plain seeds are used verbatim; blank
+// seeds, seeds with leading/trailing whitespace, and handyid Structured Seed
+// shapes are rejected (ai18n supports Basic plain-string seeds only). The
+// codec is bound to that seed, so changing it changes every tag.
 func NewTagCodec(seed string) (*TagCodec, error) {
-	if handyid.IsStructuredSeed(seed) {
-		return nil, fmt.Errorf("unsupported catalog seed: handyid Structured Seeds are not supported; provide a plain seed string (ai18n uses handyid Basic mode only)")
-	}
-	if err := handyid.ValidateSeed(seed); err != nil {
-		return nil, fmt.Errorf("invalid catalog seed: %w", err)
-	}
-	generator, err := handyid.NewChecked(seed)
+	generator, err := handyid.NewPlainChecked(seed)
 	if err != nil {
+		if errors.Is(err, handyid.ErrPlainSeedRequired) {
+			return nil, fmt.Errorf("unsupported catalog seed: handyid Structured Seeds are not supported; provide a plain seed string (ai18n uses handyid Basic mode only)")
+		}
 		return nil, fmt.Errorf("invalid catalog seed: %w", err)
+	}
+	if strings.IndexFunc(seed, unicode.IsControl) >= 0 {
+		// Control characters (notably newlines) would break single-line
+		// provenance headers and manifest readability; plain seeds otherwise
+		// remain verbatim.
+		return nil, fmt.Errorf("invalid catalog seed: seed must not contain control characters")
 	}
 	return &TagCodec{seed: seed, generator: generator}, nil
 }
@@ -97,22 +99,7 @@ func (c *TagCodec) MaxLength() int { return c.generator.Format().MaxLength }
 // TotalSlots returns the number of addressable 1-based slots (all widths)
 // representable by ai18n's int64 slot API (4,311,578,947,360,000 for handyid
 // Basic format v1).
-func (c *TagCodec) TotalSlots() int64 {
-	format := c.generator.Format()
-	if format.TotalSlots > 0 {
-		return format.TotalSlots
-	}
-	if format.TotalSlotsText != "" {
-		total, ok := new(big.Int).SetString(format.TotalSlotsText, 10)
-		if ok && total.Sign() > 0 {
-			if total.IsInt64() {
-				return total.Int64()
-			}
-			return int64(^uint64(0) >> 1)
-		}
-	}
-	return c.generator.TotalSlots()
-}
+func (c *TagCodec) TotalSlots() int64 { return handyid.BasicTotalSlots }
 
 // TotalSlotsBig returns the exact handyid slot capacity for this seed's
 // format.
@@ -268,24 +255,32 @@ type MissingTranslation struct {
 
 // UpdateReport summarizes an Update call.
 type UpdateReport struct {
-	Messages int            `json:"messages"`
-	Usages   int            `json:"usages"`
-	Vars     int            `json:"vars"`
-	Added    map[string]int `json:"added"`
+	Messages       int            `json:"messages"`
+	Usages         int            `json:"usages"`
+	Vars           int            `json:"vars"`
+	Added          map[string]int `json:"added"`
+	Changed        int            `json:"changed"`
+	ChangedFiles   []string       `json:"changed_files"`
+	ProvenanceOnly bool           `json:"provenance_only"`
 }
 
-// CheckReport summarizes a Check call; empty Violations means success.
+// CheckReport summarizes a Check call; empty Violations (and OK=true) means success.
 type CheckReport struct {
-	Locales               []string       `json:"locales"`
-	Messages              int            `json:"messages"`
-	Vars                  int            `json:"vars"`
+	OK       bool     `json:"ok"`
+	Locales  []string `json:"locales"`
+	Messages int      `json:"messages"`
+	Vars     int      `json:"vars"`
+	// Usages is the legacy name for Go usage locations (same value as GoUsages).
 	Usages                int            `json:"usages"`
+	GoUsages              int            `json:"go_usages"`
 	Used                  int            `json:"used"`
 	FrontendUsages        int            `json:"frontend_usages,omitempty"`
 	FrontendDynamicUsages int            `json:"frontend_dynamic_usages,omitempty"`
 	FrontendUsed          int            `json:"frontend_used,omitempty"`
 	Unused                int            `json:"unused"`
+	GeneratorVersion      string         `json:"generator_version"`
 	Violations            []string       `json:"violations"`
+	StaleLocations        int            `json:"stale_locations"`
 	ConflictCounts        map[string]int `json:"conflict_counts,omitempty"`
 	MissingHints          bool           `json:"-"`
 }
@@ -331,6 +326,10 @@ type Manager struct {
 	// ScanIgnoreKinds lists warning kinds (for example go_error_text or
 	// go_http_error) that ain scan should suppress. Errors remain reported.
 	ScanIgnoreKinds []string
+	// GeneratedFilePatterns lists path.Match globs matched against base names
+	// and root-relative paths of extra generated files skipped by Scan and
+	// frontend_source_dirs scanning (built-in generated patterns still apply).
+	GeneratedFilePatterns []string
 	// Ignore lists project-relative paths, directory prefixes, or glob patterns
 	// ignored by Go source scanning, the SQLite location index, watch, and the
 	// hardcoded-copy scanner. Directory-level .ai18nignore / ai18nIgnore files
@@ -364,8 +363,16 @@ type Manager struct {
 	// exceeds the configured non-negative threshold.
 	UnusedThreshold *int
 	// GeneratorVersion is embedded in generated file headers for provenance.
-	// Empty defaults to "dev"; the CLI sets it to its version.
+	// Empty defaults to "dev"; the CLI sets it to its version. Config
+	// generated_version (or a direct field assignment) can pin it explicitly.
 	GeneratorVersion string
+	// GeneratedVersionPinned is true when GeneratorVersion was pinned by the
+	// config generated_version field rather than taken from the CLI/library.
+	GeneratedVersionPinned bool
+	// CLIVersion is the running CLI binary version when set by the CLI layer,
+	// used for diagnostics that compare a pinned generated_version with the
+	// binary actually running.
+	CLIVersion string
 	// WatchInterval is the polling interval used by Watch when its interval
 	// argument is zero (default DefaultWatchInterval).
 	WatchInterval time.Duration
@@ -400,7 +407,7 @@ const generatedLineLimit = 88
 // generatedProvenanceVersion matches only the version token on the anchored
 // provenance header line, never message bodies that happen to contain
 // "version=..." text.
-var generatedProvenanceVersion = regexp.MustCompile(`(?m)^((?://|#) ai18n schema=1 seed=\S+) version=\S+$`)
+var generatedProvenanceVersion = regexp.MustCompile(`(?m)^((?://|#) ai18n schema=1 seed=.+) version=\S+$`)
 
 // normalizeGeneratedVersion ignores the generator version in provenance
 // headers when comparing freshness, so dev and tagged binaries accept the same
@@ -2025,7 +2032,7 @@ func messageSlug(source string, allowOriginal bool) string {
 
 // MessageVarName returns the generated exported Go variable name for a
 // message: <PRIMARY>_<UNID>_<meaningful_words>, for example
-// EN_DrFj_repay_shareholder_loan or CN_eH3P_美好的一天 (romanized when the
+// EN_DrFj_hello_world or CN_eH3P_美好的一天 (romanized when the
 // target cannot accept the original characters). The UNID is the stable tag
 // suffix and appears right after the primary locale code so two references on
 // the same message are easy to compare; readable words follow and are derived
@@ -2103,6 +2110,22 @@ func (m *Manager) generatorVersion() string {
 		return "dev"
 	}
 	return v
+}
+
+// GeneratorVersionInfo returns the effective provenance version written into
+// generated headers and its source: "config:generated_version" when pinned by
+// config, "cli" when supplied by the CLI layer, or "default" otherwise.
+func (m *Manager) GeneratorVersionInfo() (version, source string) {
+	version = m.generatorVersion()
+	switch {
+	case m.GeneratedVersionPinned:
+		source = "config:generated_version"
+	case strings.TrimSpace(m.CLIVersion) != "":
+		source = "cli"
+	default:
+		source = "default"
+	}
+	return version, source
 }
 
 // goOutputNeedsMessageKeyType reports whether messages_gen.go must define a
@@ -2972,6 +2995,82 @@ func (m *Manager) SetTranslationFor(locale string, sel MessageSelector, text str
 	return err
 }
 
+type updateFileSnapshot struct {
+	exists bool
+	data   []byte
+}
+
+// updateTrackedFiles snapshots the files Update may write (manifest, locale
+// files, Go output, configured codegen outputs) so the report can include a
+// changed-file count/list without relying on write call sites.
+func (m *Manager) updateTrackedFiles() map[string]updateFileSnapshot {
+	paths := map[string]bool{}
+	add := func(p string) {
+		if strings.TrimSpace(p) != "" {
+			paths[filepath.Clean(p)] = true
+		}
+	}
+	add(m.manifestPath())
+	if entries, err := os.ReadDir(m.localesDir()); err == nil {
+		for _, entry := range entries {
+			if !entry.IsDir() {
+				add(filepath.Join(m.localesDir(), entry.Name()))
+			}
+		}
+	}
+	if p := m.generatedGoPath(); p != "" {
+		add(p)
+	}
+	for _, target := range m.CodegenTargets {
+		if strings.TrimSpace(target.Output) != "" {
+			add(m.resolve(target.Output))
+		}
+	}
+	snap := make(map[string]updateFileSnapshot, len(paths))
+	for p := range paths {
+		raw, err := os.ReadFile(p)
+		if err != nil {
+			snap[p] = updateFileSnapshot{}
+			continue
+		}
+		snap[p] = updateFileSnapshot{exists: true, data: raw}
+	}
+	return snap
+}
+
+func (m *Manager) changedUpdateFiles(before map[string]updateFileSnapshot) ([]string, bool) {
+	after := m.updateTrackedFiles()
+	all := make(map[string]bool, len(before)+len(after))
+	for p := range before {
+		all[p] = true
+	}
+	for p := range after {
+		all[p] = true
+	}
+	changed := make([]string, 0)
+	provenanceOnly := true
+	for p := range all {
+		b := before[p]
+		a := after[p]
+		if b.exists == a.exists && bytes.Equal(b.data, a.data) {
+			continue
+		}
+		if !b.exists || !a.exists || normalizeGeneratedVersion(string(b.data)) != normalizeGeneratedVersion(string(a.data)) {
+			provenanceOnly = false
+		}
+		rel, err := filepath.Rel(m.Root, p)
+		if err != nil || strings.HasPrefix(rel, "..") {
+			rel = p
+		}
+		changed = append(changed, filepath.ToSlash(rel))
+	}
+	if len(changed) == 0 {
+		provenanceOnly = false
+	}
+	sort.Strings(changed)
+	return changed, provenanceOnly
+}
+
 // Update refreshes manifest usage locations, regenerates messages_gen.go and
 // all configured codegen targets, and scaffolds missing locale tags (source
 // locale auto-filled with source, other locales empty).
@@ -2999,6 +3098,7 @@ func (m *Manager) Update() (UpdateReport, error) {
 			msg.Locations = []string{}
 		}
 	}
+	before := m.updateTrackedFiles()
 	if err := writeManifest(m.manifestPath(), doc); err != nil {
 		return UpdateReport{}, err
 	}
@@ -3035,7 +3135,8 @@ func (m *Manager) Update() (UpdateReport, error) {
 	if _, err := m.generateTargets(); err != nil {
 		return UpdateReport{}, err
 	}
-	return UpdateReport{Messages: len(doc.Messages), Usages: len(usages), Vars: len(doc.Messages), Added: added}, nil
+	changed, provenanceOnly := m.changedUpdateFiles(before)
+	return UpdateReport{Messages: len(doc.Messages), Usages: len(usages), Vars: len(doc.Messages), Added: added, Changed: len(changed), ChangedFiles: changed, ProvenanceOnly: provenanceOnly}, nil
 }
 
 // Missing lists untranslated messages per locale, sorted by locale then source.
@@ -3114,6 +3215,7 @@ func (m *Manager) Check() (CheckReport, error) {
 		}
 		sort.Strings(have)
 		if strings.Join(want, ",") != strings.Join(have, ",") {
+			report.StaleLocations++
 			report.Violations = append(report.Violations, fmt.Sprintf("manifest locations stale for %s (run \"ain update\"): want %v got %v", msg.Tag, want, have))
 		}
 		if frontendUsed[msg.Tag] {
@@ -3233,6 +3335,9 @@ func (m *Manager) Check() (CheckReport, error) {
 			report.ConflictCounts["fmt_verb_mismatch"]++
 		}
 	}
+	report.GoUsages = report.Usages
+	report.GeneratorVersion = m.generatorVersion()
+	report.OK = len(report.Violations) == 0
 	return report, nil
 }
 

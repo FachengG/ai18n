@@ -31,7 +31,7 @@
 ## Key features
 
 - **Centralized** — one manifest + per-locale JSON files; neither frontend nor backend keeps a private copy.
-- **Traceable** — stable deterministic tags (DrFj), readable variables (EN_DrFj_repay_shareholder_loan), and exact file:line + byte-offset locations.
+- **Traceable** — stable deterministic tags (DrFj), readable variables (EN_DrFj_hello_world), and exact file:line + byte-offset locations.
 - **Verifiable** — fail-closed ain check; ain scan finds remaining hardcoded copy.
 - **Human-reviewable by design** — source, translations, generated interfaces, and usage lines visible together in one review.
 - **Any language, equally** — any BCP-47 locale, no default target language; readable Unicode/pinyin identifiers with locale_codes overrides.
@@ -54,8 +54,9 @@ Linux and macOS are verified; Windows binaries are published but Windows runtime
 ## Quick start
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 ain init --source-locale en-US
-ain add "Repay Shareholder Loan" --translation zh-CN="偿还股东借款"
+ain add "Hello World" --translation zh-CN="你好世界"
 ain check
 ain update      # refresh locations, SQLite index, generated files
 ain locations   # exact file:line + byte offsets
@@ -103,6 +104,7 @@ Start at [`docs/README.md`](docs/README.md). Detailed guides:
 ## Development
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 gofmt -l . && go vet ./... && go test -race ./...
 make example-check    # validate examples + run Go/Python/Node tests
 make example-matrix   # full example matrix: scan --strict, README links, backend tests

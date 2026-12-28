@@ -43,7 +43,7 @@ Precedence is:
 | Flag | Required | Meaning |
 | --- | --- | --- |
 | `--source-locale <locale>` | Yes | Primary language (primary locale). Any BCP-47 style tag is valid, for example `en-US`, `zh-CN`, `ja-JP`, `fr-FR`, `ko-KR`, `ar`. There is no default. |
-| `--seed <seed>` | No | Custom tag-generation seed stored in `manifest.json`, as a plain string used with handyid Basic mode (4–12-character tags, no checksum/readability/cryptographic/signature features). Default: the built-in stable seed `"ai18n"`. Any seed containing non-whitespace is accepted; handyid structured seed values (serialized `...HIDSEED1...` form) are rejected. For deliberate separate tag namespaces only (for example multiple projects sharing catalogs or a custom seed convention). Mutually exclusive with `--random-seed`. **Choose it once at init; changing or losing it later resets every tag** (see [Seed and its consequences](#seed-and-its-consequences)). |
+| `--seed <seed>` | No | Custom tag-generation seed stored in `manifest.json`, as a plain string used with handyid Basic mode (4–12-character tags, no checksum/readability/cryptographic/signature features). Default: the built-in stable seed `"ai18n"`. Any non-blank plain string without control characters is accepted (the CLI trims surrounding whitespace before storing; the library codec rejects surrounding whitespace verbatim); handyid structured seed values (serialized `...HIDSEED1...` form) are rejected. For deliberate separate tag namespaces only (for example multiple projects sharing catalogs or a custom seed convention). Mutually exclusive with `--random-seed`. **Choose it once at init; changing or losing it later resets every tag** (see [Seed and its consequences](#seed-and-its-consequences)). |
 | `--random-seed` | No | Generate a random plain seed string (128 random bits as 32 lowercase hexadecimal characters) used with handyid Basic mode instead of the default `"ai18n"`. The generated seed is written to both the config `seed` field and `manifest.json`, so it is preserved in version control. Mutually exclusive with `--seed`. |
 | `--manifest <path>` | No | Manifest path relative to the project root. Default `backend/i18n/manifest.json`. |
 | `--locales <dir>` | No | Locales directory relative to the project root. Default `backend/i18n/locales`. |
@@ -162,7 +162,7 @@ generate:
 | --- | --- | --- | --- |
 | `schema_version` | number | required | Must be `1`. |
 | `source_locale` | string | optional | Primary language (primary locale) chosen at `ain init --source-locale`. Any BCP-47 tag is valid. Recommended and written by `init`; if set, it must be a valid locale tag and match `manifest.source_locale` (`ain check` verifies the match). |
-| `seed` | string | optional | Catalog seed recorded in the config for provenance/persistence (written by `init`; for `--random-seed` it is a random 32-character lowercase hex plain seed). If set, it must be a valid plain seed string used with handyid Basic mode (structured seed values in serialized `...HIDSEED1...` form are rejected) and match `manifest.seed` (`ain check` verifies the match). |
+| `seed` | string | optional | Catalog seed recorded in the config for provenance/persistence (written by `init`; for `--random-seed` it is a random 32-character lowercase hex plain seed). If set, it must be a valid plain seed string without control characters used with handyid Basic mode (the CLI trims surrounding whitespace; structured seed values in serialized `...HIDSEED1...` form are rejected) and match `manifest.seed` (`ain check` verifies the match). |
 | `manifest` | string | `backend/i18n/manifest.json` | Manifest path, relative to the project root. |
 | `locales` | string | `backend/i18n/locales` | Directory containing locale sources, relative to the project root: `.i18n` bundle `all.i18n` (or `bundle.i18n`), split `<locale>.i18n`, or legacy `<locale>.json`/JSONC files. When both `.i18n` and JSON exist, `.i18n` is authoritative; split `.i18n` overrides same-named JSON. Generated locale files write tags in deterministic shuffled order (SHA-256 of the tag) consistent across locales, not lexicographic/source order; `manifest.json` keeps slot order and generated code comments include all locale translations. |
 | `go_output` | string | `backend/i18n/messages_gen.go` | Generated Go `MessageKey` file, relative to the project root. Set to `"none"` (or `"-"`) to disable it. Optional `go_output_scope` (`frontend`/`backend`/`shared`, strict; unset excluded) and `go_output_namespace` (comma-separated names/globs) filter which messages are emitted into this file. When no `go_runtime` target generates the same package directory/package and no other non-test `.go` file in that package (a handwritten runtime or an already-generated runtime file such as `runtime_gen.go`) declares `MessageKey`, the generated file includes a minimal `type MessageKey struct { source string; tag string }` so it compiles standalone; pairing with `go_runtime` (or a handwritten/generated runtime defining `MessageKey`) omits the fallback type. |
@@ -176,6 +176,7 @@ generate:
 | `scan_dirs` | array of strings | project root (`["."]`) | Directories scanned by `ain scan` for suspected hardcoded user-facing text and raw `i18n.M("literal")` calls. Configured generated output paths are skipped automatically. Relative paths resolve against the project root; entries must not be empty. |
 | `scan_allowlist` | array of strings | empty | Exact warning texts to suppress from `ain scan` (for intentional brand/technical labels such as `Acme` or `UTC`); only warnings are suppressed, so `raw_i18n_literal` errors cannot be suppressed by this option (line/file ignore markers and path ignore rules can still exclude lines/files). Entries must not be empty. |
 | `scan_ignore_kinds` | array of strings | empty | Warning kinds to suppress from `ain scan` (for example `[go_error_text, go_http_error]` to ignore advisory Go error-text warnings on backend trees). Allowed kinds: `jsx_text`, `jsx_attribute`, `js_string_assignment`, `js_dialog`, `js_toast_message`, `go_error_text`, `go_http_error`, `go_response_message`, `python_error_text`, `python_http_error`, `python_response_message`. Errors (`raw_i18n_literal`) cannot be suppressed by these options (line/file ignore markers and path ignore rules still exclude lines/files as usual); invalid/unknown kinds fail config validation. Suppressed warnings increment `ignored` in the scan report. |
+| `generated_file_patterns` | array of strings | empty | Extra generated-file name patterns skipped by `ain scan` and `frontend_source_dirs` usage scanning, in addition to built-in generated suffixes (`_pb.ts`, `_pb.js`, `.d.ts`, standard Go generated headers) and automatically excluded configured outputs. Each entry is a `path.Match` glob matched against the file base name and the project-root-relative slash path (for example `*.gen.ts`, `*_connect.ts`). Entries must be non-empty valid patterns. Use `scan_ignore`/`ignore` when path-wide ignoring is needed instead. |
 | `scan_ignore` | array of strings | empty | Additional scanner-only paths and patterns ignored by `ain scan`, applied in addition to `ignore`, directory ignore files, built-in skips, and automatic configured-output exclusion: relative paths or directory prefixes, `path.Match` globs compared with the root-relative path and with the base name, or a trailing `/**` for a directory tree. Entries must not be empty. Inner text of HTML/JSX `<code>` and `<pre>` elements is skipped for markup scanning so code samples are not reported as copy. Built-in skipped directories (dot dirs, `node_modules`, `vendor`, `dist`, `build`, `bin`, `tmp`, `testdata`, `tests`, `test`, `__tests__`, `fixtures`, `coverage`, `i18n`, `locales`, ...) and test/generated files (including Go files with the standard `// Code generated ... DO NOT EDIT.` header before the package clause and configured ai18n outputs) are always skipped. |
 | `locale_format` | string | `json` | Locale source format for newly created locale files: `json` (legacy, default for compatibility) or `i18n` (human-editable `.i18n`). Existing `.i18n` files are auto-detected regardless. |
 | `locale_layout` | string | `bundle` | `.i18n` layout: `bundle` (default aggregate `locales/all.i18n`) or `split` (per-locale `locales/<locale>.i18n`). |
@@ -184,6 +185,7 @@ generate:
 | `placeholder_order` | string | `strict` | Named `{placeholder}` validation: `strict` requires identical order; `any` requires the same count and multiset of placeholder names (allows natural-language reordering such as `{month}/{day}/{year}` → `{year}-{month}-{day}`). Counts always must match. |
 | `unused_threshold` | integer | omitted (disabled) | Optional non-negative fail threshold: `ain check` reports a violation when the unused message count exceeds this value. `0` fails if any message is unused. Omit to keep unused counts informational only. `ain check --max-unused N` overrides it for one run. |
 | `frontend_source_dirs` | array of strings | empty (disabled) | TS/JS/TSX/Vue source directories scanned by `ain check` for generated frontend identifiers (`EN_<UNID>_<slug>`), semantic `messageKeys["key"]`/`t("key")`/`te("key")`/`i18n.t("key")` lookups, and exact known semantic keys appearing as ordinary string literals (frontend-visible messages only: `frontend`, `shared`, and unset scope; explicitly `backend`-scoped messages are ignored) (dynamic metadata such as `{ key: "admin.backup.kicker" }`, ternary branches such as `cond ? 'a.b' : 'c.d'`, and Vue bound-attribute expressions); unknown generated identifiers, unknown `messageKeys["key"]` keys, and unknown namespaced `t("dotted.key")`/`te("dotted.key")`/`i18n.t("dotted.key")` calls fail with `file:line` (simple unqualified call keys are not flagged), matched/dynamic keys count as used for `unused_entries` (`frontend_usages`, `frontend_dynamic_usages`, `frontend_used`, `used` in the report), and `ai18n-ignore` markers/ignore rules apply. Unknown `EN_...` identifiers shaped like a stale generated variable include a `(did you mean EN_<new-tag>_<slug>? the catalog seed changed; generated variable names use the new tag)` candidate hint when a message with the same locale-code prefix and slug exists (for example after a tag/seed change); multiple candidates are listed sorted as `(did you mean one of A, B, C, ...? the catalog seed changed; generated variable names use the new tag)` up to three shown, then `...`. Configured generated output paths (`go_output` + every `generate[].output`) are skipped automatically even under these directories. Comments and ordinary strings are masked for identifier matching, test files/directories are skipped, and `_pb.ts`/`_pb.js` generated protocol files are skipped. Entries must not be empty; missing directories are violations. |
+| `generated_version` | string | empty (CLI/build version) | Optional pin for the version token in generated provenance headers (`// ai18n schema=1 seed=<seed> version=<value>`). Useful for local/private builds so rebuilding with a development version string does not dirty generated files; must be a single non-empty token without whitespace/control characters. `ain check` ignores the provenance version token when checking generated freshness (body changes still fail); `check --json` reports the effective value as `generator_version`, while `doctor --json`/`status --json` report `generator_version`, `generator_version_source` (`config:generated_version`/`cli`/`default`), `cli_version` (the running CLI binary version), and `generated_version_pinned`; `doctor` also adds a hint when the pinned version differs from the running CLI binary version. |
 | `watch_interval` | string | `30s` | Default polling interval for `ain watch` as a Go duration string (for example `2s`, `500ms`). Allowed range `100ms..24h`; `--interval` on the command line overrides it. Each tick compares metadata (path, size, nanosecond mtime) of scanned Go source files and runs an incremental update when it changes. Polling is used on every platform — no OS file-event API such as fsnotify/inotify is required — so it remains usable across Windows, Docker Desktop, and WSL2 `/mnt/c` (9P) boundaries where native events can be lost; see [Watch platform behavior](#watch-platform-behavior). Invalid or out-of-range values fail config validation and `ain init --watch-interval`. |
 | `generate` | array | empty | Generated interfaces. `language` and `output` are required; optional per-target options are `package`, `namespace`, `class`, `locale`, `template`, `runtime_import`, `message_namespace`, `message_scope`, `message_keys`, and `message_keys_file`. Refreshed by `ain add`/`ain set`/`ain update`/`ain generate`; verified by `ain check`. |
 
@@ -390,6 +392,7 @@ skipped along with everything beneath it.
 - `ignore` entries must not be empty (`ignore[<n>]: pattern must not be empty`).
 - `scan_ignore` entries must not be empty.
 - `scan_allowlist` entries must not be empty; `scan_ignore_kinds` entries must be known warning kinds (errors/`raw_i18n_literal` are rejected).
+- `generated_file_patterns` entries must be non-empty valid `path.Match` patterns; `generated_version`, if present, must be a non-empty single token without whitespace or control characters.
 - `locale_format` must be `json` or `i18n`; `locale_layout` must be `bundle` or `split`; `locale_order` entries must be unique valid locale tags.
 - `placeholder_order`, if present, must be `strict` or `any`.
 - `metadata_comments`, if present, must be `off`, `duplicates`, `compact`, or `all`.
@@ -440,10 +443,10 @@ A Japanese-first project:
 
 ```bash
 ain init --source-locale ja-JP
-ain add "返済が完了しました" \
-  --translation en-US="Repayment completed" \
-  --translation fr-FR="Remboursement effectué" \
-  --translation zh-CN="还款已完成"
+ain add "こんにちは世界" \
+  --translation en-US="Hello world" \
+  --translation fr-FR="Bonjour le monde" \
+  --translation zh-CN="你好世界"
 ```
 
 A Chinese-first project:
@@ -483,8 +486,8 @@ ensure every message ends up with a semantic key:
 - **Automatic derived keys:** `ain add` (including batch adds), `ain update`,
   and `ain convert` backfill a deterministic key for any message that has no
   `key`. The derived key is the romanized lowercase ASCII source slug (for
-  example `Deletion Time` → `deletion_time`, `Invoice Cancellation Time` →
-  `invoice_cancellation_time`; no scope prefix), bounded like generated
+  example `Deletion Time` → `deletion_time`, `Delivery Confirmation Time` →
+  `delivery_confirmation_time`; no scope prefix), bounded like generated
   variable slugs. If that key is already used by a *different* message
   identity (`source` + `context`), `_<8 lowercase hex>` from
   `SHA-256(source + "\x00" + context)` is appended (and a numeric counter only
@@ -524,8 +527,8 @@ copied values disagree). Tags are a deterministic function of `(seed, slot)`. Th
   for the same slots, with no date or installation-day dependency.
 - **Custom `--seed`:** `ain init --source-locale en-US --seed <custom-seed>`
   stores the explicit plain seed string you pass (surrounding whitespace is
-  trimmed). Any seed containing non-whitespace is accepted and used verbatim
-  with handyid Basic mode (4–12-character tags, no checksum, readability,
+  trimmed). Any seed containing non-whitespace and no control characters is
+  accepted and used verbatim with handyid Basic mode (4–12-character tags, no checksum, readability,
   cryptographic mode, or signatures). handyid structured seed values (serialized `...HIDSEED1...` form)
   are rejected with a clear error. Catalog tags are ordinary identifiers, not
   secrets, so a familiar memorable seed string is fine.
@@ -557,7 +560,7 @@ copied values disagree). Tags are a deterministic function of `(seed, slot)`. Th
   shortened. Full seeds remain in the config `seed` field, `manifest.json`,
   and `--json` reports; `doctor --json` and `status --json` always include
   both full `seed` and `seed_display` (even for short seeds such as `"ai18n"`),
-  plus read-only decoded seed diagnostics: `seed_kind` (`legacy`/`invalid`),
+  plus read-only decoded seed diagnostics: `seed_kind` (`plain`/`invalid`),
   `seed_profile` (`basic` for valid plain seeds; `invalid` for invalid or
   unsupported non-empty seeds), `seed_min_length` (4), `seed_max_length` (12),
   `seed_checksum`, `seed_readability`, and `seed_cryptographic` (always false

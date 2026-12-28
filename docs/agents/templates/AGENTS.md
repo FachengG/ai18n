@@ -27,8 +27,8 @@ and exact locations.
 - **Preserve placeholders and format verbs exactly**: `{name}`, `{count}` and
   `%s`, `%d`, `%v` must keep the same count, order, and spelling in every locale.
 - **Use the generated variable** printed by `ain add` (for example
-  `i18n.M(i18n.EN_DrFj_repay_shareholder_loan)` in Go, or
-  `EN_DrFj_repay_shareholder_loan` in React/Vue). Never call `i18n.M("literal")`.
+  `i18n.M(i18n.EN_DrFj_hello_world)` in Go, or
+  `EN_DrFj_hello_world` in React/Vue). Never call `i18n.M("literal")`.
 - **Respect ignore rules:** `ignore` in the project config and directory
   `.ai18nignore`/`ai18nIgnore` files exclude paths from Go source discovery,
   the SQLite index, `ain watch`, and `ain scan` (`scan_ignore` is

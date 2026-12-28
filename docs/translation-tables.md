@@ -30,9 +30,9 @@ and `zh-CN` (locale columns are sorted by locale name):
 
 ```csv
 tag,variable,source,en-US,fr-FR,it-IT,ja-JP,ko-KR,zh-CN
-DrFj,EN_DrFj_repay_shareholder_loan,Repay Shareholder Loan,Repay Shareholder Loan,Rembourser le prêt de l'actionnaire,Rimborsa il prestito dell'azionista,株主ローンを返済する,주주 대출 상환,偿还股东借款
+DrFj,EN_DrFj_hello_world,Hello World,Hello World,Bonjour le monde,Ciao mondo,こんにちは世界,안녕하세요 세계,你好世界
 JF34,EN_JF34_welcome_name,"Welcome, {name}","Welcome, {name}","Bienvenue, {name}","Benvenuto, {name}",ようこそ、{name}さん,"환영합니다, {name}님",欢迎，{name}
-JehP,EN_JehP_invoice_overdue,Invoice overdue,Invoice overdue,Facture en retard,Fattura scaduta,請求書の期限が切れています,청구서가 연체되었습니다,发票已逾期
+JehP,EN_JehP_thank_you,Thank you,Thank you,Merci,Grazie,ありがとう,감사합니다,谢谢
 ```
 
 ## Columns and rules
@@ -99,9 +99,9 @@ looks like this:
 
 ```csv
 tag,variable,source,en-US,fr-FR,it-IT,ja-JP,ko-KR,zh-CN
-DrFj,EN_DrFj_repay_shareholder_loan,Repay Shareholder Loan,Repay Shareholder Loan,Rembourser le prêt de l'actionnaire,Rimborsa il prestito dell'azionista,株主ローンを返済する,주주 대출 상환,偿还股东借款
+DrFj,EN_DrFj_hello_world,Hello World,Hello World,Bonjour le monde,Ciao mondo,こんにちは世界,안녕하세요 세계,你好世界
 JF34,EN_JF34_welcome_name,"Welcome, {name}","Welcome, {name}","Bienvenue, {name}","Benvenuto, {name}","ようこそ、{name}さん","환영합니다, {name}님","欢迎，{name}"
-JehP,EN_JehP_invoice_overdue,Invoice overdue,Invoice overdue,Facture en retard,Fattura scaduta,請求書の期限が切れています,청구서가 연체되었습니다,发票已逾期
+JehP,EN_JehP_thank_you,Thank you,Thank you,Merci,Grazie,ありがとう,감사합니다,谢谢
 ```
 
 Review the edited file, then import and validate:

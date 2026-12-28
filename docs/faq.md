@@ -199,14 +199,14 @@ source of truth:
 
   ```go
   var (
-      ErrInvoiceOverdue = i18n.M(i18n.EN_JehP_invoice_overdue)
+      ErrThankYou = i18n.M(i18n.EN_JehP_thank_you)
   )
 
-  func invoiceHandler(locale string) Result {
+  func thanksHandler(locale string) Result {
       return Result{
-          Code:    "invoice_overdue",
+          Code:    "thank_you",
           Tag:     "JehP",
-          Message: i18n.Translate(locale, ErrInvoiceOverdue),
+          Message: i18n.Translate(locale, ErrThankYou),
       }
   }
   ```
@@ -216,8 +216,8 @@ source of truth:
   fallback, accepting `Accept-Language`/account locale through `Normalize`.
 
 - **Frontend (React / Vue / Angular):** import the generated constant for the same tag
-  (for example `EN_JehP_invoice_overdue = "JehP"`) and call
-  `t(EN_JehP_invoice_overdue)` when you need client-side copy. For
+  (for example `EN_JehP_thank_you = "JehP"`) and call
+  `t(EN_JehP_thank_you)` when you need client-side copy. For
   server-provided errors, you can either display the backend's localized
   `message` directly, or have the backend return the stable `tag`/`code` and let
   the frontend translate it with the same tag (`t(error.tag as MessageTag)`).
@@ -249,7 +249,7 @@ The built-in default remains the stable deterministic seed `ai18n`. Seeds are
 plain strings used with handyid Basic mode (4–12-character tags; no
 checksum/readability profiles, cryptographic mode, or signatures). `ain init
 --seed <string>` uses a user-provided plain seed; handyid structured seed
-values (serialized `...HIDSEED1...` form) are rejected. `ain init --random-seed` generates a random plain seed string (32
+values (serialized `...HIDSEED1...` form) and seeds containing control characters are rejected. `ain init --random-seed` generates a random plain seed string (32
 lowercase hex characters) and writes it to both the config `seed` field and
 `manifest.json`, so it is not lost. `ain check` fails if config `seed` and
 manifest seed disagree.
@@ -288,7 +288,7 @@ otherwise reports them stale.
 
 Messages with no semantic key get deterministic derived keys automatically on
 `ain add`/batch, `ain update`, and `ain convert`: the romanized source slug
-(for example `invoice_cancellation_time`), or the slug plus `_<8hex>` from
+(for example `delivery_confirmation_time`), or the slug plus `_<8hex>` from
 `SHA-256(source + "\x00" + context)` when a different message identity already
 uses it. Auto-derived keys keep source-based generated variable slugs, so
 existing variable names stay stable.
@@ -381,6 +381,23 @@ errors cannot be suppressed by `scan_ignore_kinds` or `scan_allowlist`; line/fil
 `ai18n-ignore*` markers and path ignore rules still exclude lines/files as
 usual. Invalid/unknown `scan_ignore_kinds` values fail validation. Use
 `scan_dirs`/`scan_ignore` when whole backend paths should not be scanned at all.
+
+### Why does `check` pass when generated files have a different provenance version?
+
+Generated files carry a second header line `ai18n schema=1 seed=<seed> version=<version>`.
+Freshness comparison masks only the `version=` token (so local/dev binaries and
+tagged releases accept the same generated files), while every other byte of the
+generated body and the seed are compared. To keep generated headers stable
+across local/private rebuilds set config `generated_version: vX.Y.Z` (a single
+non-empty token without whitespace); `ain check --json` reports the effective
+value as `generator_version`. This is also why a git-diff freshness gate (for
+example `ain generate` followed by `git diff --exit-code`) may report
+header-only diffs while `ain check` stays green; `ain update` marks such a run
+as `changed=N (provenance version header only)` / `provenance_only: true`.
+`doctor --json` and `status --json` expose `generator_version`,
+`generator_version_source`, `cli_version`, and `generated_version_pinned` so a
+pinned version can be distinguished from the running binary version (doctor
+adds a hint when they differ).
 
 ### Why does check/update still fail after a seed or tag change, and what is the `did you mean` hint?
 

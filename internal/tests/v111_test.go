@@ -104,7 +104,7 @@ func TestV111PlainSeedBasicOnlyEndToEnd(t *testing.T) {
 		if err := json.Unmarshal([]byte(out.Stdout), &payload); err != nil {
 			t.Fatalf("%s --json parse: %v", cmd, err)
 		}
-		if payload.Seed != "user-provided-seed" || payload.SeedKind != "legacy" || payload.SeedProfile != "basic" ||
+		if payload.Seed != "user-provided-seed" || payload.SeedKind != "plain" || payload.SeedProfile != "basic" ||
 			payload.SeedMinLength != 4 || payload.SeedMaxLength != 12 ||
 			payload.SeedChecksum || payload.SeedReadability || payload.SeedCryptographic {
 			t.Fatalf("%s diagnostics = %+v", cmd, payload)

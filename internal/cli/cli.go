@@ -245,11 +245,13 @@ regenerate the Go output and all configured codegen targets.
 
 Flags:
   --json   Print the update report and generated paths as JSON
-  --quiet  Print only the update summary line (suppress per-target generated lines)
+  --quiet  Print only the update summary line (suppress per-target generated lines);
+           with --json emit the compact structured report without generated paths
 
 Examples:
   ain update --json
   ain update --quiet
+  ain update --quiet --json
 ` + globalFlagsHelp, true
 	case "check":
 		return `Usage: ai18n check [flags]
@@ -260,9 +262,11 @@ generated files. Exits 1 when any violation is found.
 Flags:
   --json            Print the CheckReport as JSON
   --max-unused <n>  Fail when unused message count exceeds n (0 fails on any unused)
+  --verbose         Show per-entry stale location details in human output
 
 Examples:
   ain check --json
+  ain check --verbose
 ` + globalFlagsHelp, true
 	case "generate":
 		return `Usage: ai18n generate [flags]
@@ -696,6 +700,7 @@ func loadManager(root, config string, configExplicit, allowMissing bool, stderr 
 	configPath, exists := resolveConfigPath(root, config, configExplicit)
 	m = ai18n.New(root)
 	m.GeneratorVersion = effectiveVersion()
+	m.CLIVersion = effectiveVersion()
 	if exists {
 		cfg, err := ai18n.LoadConfig(configPath)
 		if err != nil {
@@ -936,6 +941,10 @@ func handleInit(g globals, args []string, stdout, stderr io.Writer) int {
 	if !ok {
 		return 1
 	}
+	preservedGeneratedVersion := ""
+	if existingCfg, err := ai18n.LoadConfig(configPath); err == nil {
+		preservedGeneratedVersion = existingCfg.GeneratedVersion
+	}
 	m.SourceLocale = sourceLocale
 	if !explicit["seed"] && !randomSeed && strings.TrimSpace(seed) == "" && strings.TrimSpace(m.ConfigSeed) != "" {
 		seed = m.ConfigSeed
@@ -1009,32 +1018,34 @@ func handleInit(g globals, args []string, stdout, stderr io.Writer) int {
 		watchIntervalCfg = m.WatchInterval.String()
 	}
 	cfgOut := ai18n.Config{
-		SchemaVersion:      1,
-		SourceLocale:       sourceLocale,
-		Seed:               catalogSeed,
-		Manifest:           relToRoot(*c.root, paths.Manifest),
-		Locales:            relToRoot(*c.root, paths.Locales),
-		GoOutput:           goOutputCfg,
-		GoOutputScope:      m.GoOutputScope,
-		GoOutputNamespace:  m.GoOutputNamespace,
-		MetadataComments:   m.MetadataComments,
-		TableOutput:        m.TableOutput,
-		LocationsDB:        locationsDBCfg,
-		GoSourceDirs:       append([]string(nil), m.GoSourceDirs...),
-		FrontendSourceDirs: append([]string(nil), m.FrontendSourceDirs...),
-		GoSkipDirs:         append([]string(nil), m.GoSkipDirs...),
-		ScanDirs:           append([]string(nil), m.ScanDirs...),
-		ScanIgnore:         append([]string(nil), m.ScanIgnore...),
-		ScanAllowlist:      append([]string(nil), m.ScanAllowlist...),
-		ScanIgnoreKinds:    append([]string(nil), m.ScanIgnoreKinds...),
-		Ignore:             append([]string(nil), m.Ignore...),
-		PlaceholderOrder:   m.PlaceholderOrder,
-		UnusedThreshold:    m.UnusedThreshold,
-		LocaleFormat:       m.LocaleFormat,
-		LocaleLayout:       m.LocaleLayout,
-		LocaleOrder:        append([]string(nil), m.LocaleOrder...),
-		WatchInterval:      watchIntervalCfg,
-		Generate:           append([]ai18n.CodegenTarget(nil), m.CodegenTargets...),
+		SchemaVersion:         1,
+		SourceLocale:          sourceLocale,
+		Seed:                  catalogSeed,
+		Manifest:              relToRoot(*c.root, paths.Manifest),
+		Locales:               relToRoot(*c.root, paths.Locales),
+		GoOutput:              goOutputCfg,
+		GoOutputScope:         m.GoOutputScope,
+		GoOutputNamespace:     m.GoOutputNamespace,
+		MetadataComments:      m.MetadataComments,
+		TableOutput:           m.TableOutput,
+		LocationsDB:           locationsDBCfg,
+		GoSourceDirs:          append([]string(nil), m.GoSourceDirs...),
+		FrontendSourceDirs:    append([]string(nil), m.FrontendSourceDirs...),
+		GoSkipDirs:            append([]string(nil), m.GoSkipDirs...),
+		ScanDirs:              append([]string(nil), m.ScanDirs...),
+		ScanIgnore:            append([]string(nil), m.ScanIgnore...),
+		ScanAllowlist:         append([]string(nil), m.ScanAllowlist...),
+		ScanIgnoreKinds:       append([]string(nil), m.ScanIgnoreKinds...),
+		GeneratedFilePatterns: append([]string(nil), m.GeneratedFilePatterns...),
+		GeneratedVersion:      preservedGeneratedVersion,
+		Ignore:                append([]string(nil), m.Ignore...),
+		PlaceholderOrder:      m.PlaceholderOrder,
+		UnusedThreshold:       m.UnusedThreshold,
+		LocaleFormat:          m.LocaleFormat,
+		LocaleLayout:          m.LocaleLayout,
+		LocaleOrder:           append([]string(nil), m.LocaleOrder...),
+		WatchInterval:         watchIntervalCfg,
+		Generate:              append([]ai18n.CodegenTarget(nil), m.CodegenTargets...),
 	}
 	if err := ai18n.SaveConfig(configPath, cfgOut); err != nil {
 		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
@@ -1651,7 +1662,7 @@ func handleUpdate(g globals, args []string, stdout, stderr io.Writer) int {
 	var jsonOut, quiet bool
 	c := newCommand("update", g, func(fs *flag.FlagSet) {
 		fs.BoolVar(&jsonOut, "json", false, "print the update report and generated paths as JSON")
-		fs.BoolVar(&quiet, "quiet", false, "print only the update summary line (suppress per-target generated lines)")
+		fs.BoolVar(&quiet, "quiet", false, "print only the update summary line (with --json, emit compact JSON without generated paths)")
 	})
 	pos, code, done := c.parse(args, stdout, stderr)
 	if done {
@@ -1659,9 +1670,6 @@ func handleUpdate(g globals, args []string, stdout, stderr io.Writer) int {
 	}
 	if len(pos) > 0 {
 		return usageError("update", "update does not take positional arguments", stderr)
-	}
-	if quiet && jsonOut {
-		return usageError("update", "--quiet cannot be combined with --json", stderr)
 	}
 	m, _, ok := loadManager(*c.root, *c.config, c.configExplicit, false, stderr)
 	if !ok {
@@ -1673,18 +1681,39 @@ func handleUpdate(g globals, args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	if jsonOut {
+		if quiet {
+			if report.Added == nil {
+				report.Added = map[string]int{}
+			}
+			if err := writeJSON(stdout, report); err != nil {
+				_, _ = fmt.Fprintln(stderr, "ai18n:", err)
+				return 1
+			}
+			return 0
+		}
 		if err := writeJSON(stdout, makeUpdateCLIReport(m, report)); err != nil {
 			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
 			return 1
 		}
 		return 0
 	}
-	_, _ = fmt.Fprintf(stdout, "ai18n: updated manifest messages=%d usages=%d vars=%d new_tags=%v\n",
-		report.Messages, report.Usages, report.Vars, report.Added)
+	_, _ = fmt.Fprintln(stdout, updateSummaryLine(report))
 	if !quiet {
 		printGeneratedTargets(m, stdout)
 	}
 	return 0
+}
+
+// updateSummaryLine formats the human update summary shared by update and
+// watch, including the changed-file count and a provenance-only note when
+// every changed file differs only in its generated provenance version token.
+func updateSummaryLine(report ai18n.UpdateReport) string {
+	line := fmt.Sprintf("ai18n: updated manifest messages=%d usages=%d vars=%d new_tags=%v changed=%d",
+		report.Messages, report.Usages, report.Vars, report.Added, report.Changed)
+	if report.ProvenanceOnly {
+		line += " (provenance version header only)"
+	}
+	return line
 }
 
 // updateCLIReport is the machine-readable report emitted by `ain update --json`
@@ -1709,11 +1738,12 @@ func makeUpdateCLIReport(m *ai18n.Manager, report ai18n.UpdateReport) updateCLIR
 }
 
 func handleCheck(g globals, args []string, stdout, stderr io.Writer) int {
-	var jsonOut bool
+	var jsonOut, verbose bool
 	maxUnused := -1
 	c := newCommand("check", g, func(fs *flag.FlagSet) {
 		fs.BoolVar(&jsonOut, "json", false, "print the CheckReport as JSON")
 		fs.IntVar(&maxUnused, "max-unused", -1, "fail when unused messages exceed this count (0 fails on any unused)")
+		fs.BoolVar(&verbose, "verbose", false, "show per-entry stale location details in human output")
 	})
 	pos, code, done := c.parse(args, stdout, stderr)
 	if done {
@@ -1754,8 +1784,22 @@ func handleCheck(g globals, args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	if len(report.Violations) > 0 {
+		display := report.Violations
+		if !verbose && report.StaleLocations > 1 {
+			// Collapse large stale-location lists into one actionable summary;
+			// JSON output and --verbose retain the per-entry details.
+			display = make([]string, 0, len(report.Violations)-report.StaleLocations+1)
+			for _, violation := range report.Violations {
+				if strings.HasPrefix(violation, "manifest locations stale for ") {
+					continue
+				}
+				display = append(display, violation)
+			}
+			summary := fmt.Sprintf("manifest has %d stale location entries (run \"ain update\")", report.StaleLocations)
+			display = append([]string{summary}, display...)
+		}
 		_, _ = fmt.Fprintf(stderr, "ai18n: FAIL (%d)\n", len(report.Violations))
-		for i, line := range report.Violations {
+		for i, line := range display {
 			if i >= 80 {
 				break
 			}
@@ -2553,8 +2597,7 @@ func handleWatch(g globals, args []string, stdout, stderr io.Writer) int {
 			}
 			return
 		}
-		_, _ = fmt.Fprintf(stdout, "ai18n: updated manifest messages=%d usages=%d vars=%d new_tags=%v\n",
-			report.Messages, report.Usages, report.Vars, report.Added)
+		_, _ = fmt.Fprintln(stdout, updateSummaryLine(report))
 	}
 	if once {
 		report, err := m.Update()
@@ -2611,25 +2654,29 @@ func handleStatus(g globals, args []string, stdout, stderr io.Writer) int {
 		missingByLocale[item.Locale]++
 	}
 	type statusReport struct {
-		Root              string         `json:"root"`
-		Config            string         `json:"config,omitempty"`
-		Manifest          string         `json:"manifest"`
-		Seed              string         `json:"seed"`
-		SeedDisplay       string         `json:"seed_display"`
-		SeedKind          string         `json:"seed_kind"`
-		SeedProfile       string         `json:"seed_profile"`
-		SeedMinLength     int            `json:"seed_min_length"`
-		SeedMaxLength     int            `json:"seed_max_length"`
-		SeedChecksum      bool           `json:"seed_checksum"`
-		SeedReadability   bool           `json:"seed_readability"`
-		SeedCryptographic bool           `json:"seed_cryptographic"`
-		PrimaryLocale     string         `json:"primary_locale"`
-		Locales           []string       `json:"locales"`
-		Messages          int            `json:"messages"`
-		Missing           map[string]int `json:"missing"`
-		MissingTotal      int            `json:"missing_total"`
-		Violations        []string       `json:"violations"`
-		OK                bool           `json:"ok"`
+		Root                   string         `json:"root"`
+		Config                 string         `json:"config,omitempty"`
+		Manifest               string         `json:"manifest"`
+		Seed                   string         `json:"seed"`
+		SeedDisplay            string         `json:"seed_display"`
+		SeedKind               string         `json:"seed_kind"`
+		SeedProfile            string         `json:"seed_profile"`
+		SeedMinLength          int            `json:"seed_min_length"`
+		SeedMaxLength          int            `json:"seed_max_length"`
+		SeedChecksum           bool           `json:"seed_checksum"`
+		SeedReadability        bool           `json:"seed_readability"`
+		SeedCryptographic      bool           `json:"seed_cryptographic"`
+		GeneratorVersion       string         `json:"generator_version"`
+		GeneratorVersionSource string         `json:"generator_version_source"`
+		CLIVersion             string         `json:"cli_version,omitempty"`
+		GeneratedVersionPinned bool           `json:"generated_version_pinned"`
+		PrimaryLocale          string         `json:"primary_locale"`
+		Locales                []string       `json:"locales"`
+		Messages               int            `json:"messages"`
+		Missing                map[string]int `json:"missing"`
+		MissingTotal           int            `json:"missing_total"`
+		Violations             []string       `json:"violations"`
+		OK                     bool           `json:"ok"`
 	}
 	configShown := ""
 	if _, statErr := os.Stat(configPath); statErr == nil {
@@ -2637,26 +2684,31 @@ func handleStatus(g globals, args []string, stdout, stderr io.Writer) int {
 	}
 	statusSeed := readManifestSeed(paths.Manifest)
 	statusSeedInfo := ai18n.InspectSeed(statusSeed)
+	statusGeneratorVersion, statusVersionSource := m.GeneratorVersionInfo()
 	status := statusReport{
-		Root:              *c.root,
-		Config:            configShown,
-		Manifest:          paths.Manifest,
-		Seed:              statusSeed,
-		SeedDisplay:       ai18n.DisplaySeed(statusSeed),
-		SeedKind:          statusSeedInfo.Kind,
-		SeedProfile:       statusSeedInfo.Profile,
-		SeedMinLength:     statusSeedInfo.MinLength,
-		SeedMaxLength:     statusSeedInfo.MaxLength,
-		SeedChecksum:      statusSeedInfo.Checksum,
-		SeedReadability:   statusSeedInfo.Readability,
-		SeedCryptographic: statusSeedInfo.Cryptographic,
-		PrimaryLocale:     m.ResolveSourceLocale(),
-		Locales:           locales,
-		Messages:          report.Messages,
-		Missing:           missingByLocale,
-		MissingTotal:      len(missing),
-		Violations:        report.Violations,
-		OK:                len(report.Violations) == 0,
+		Root:                   *c.root,
+		Config:                 configShown,
+		Manifest:               paths.Manifest,
+		Seed:                   statusSeed,
+		SeedDisplay:            ai18n.DisplaySeed(statusSeed),
+		SeedKind:               statusSeedInfo.Kind,
+		SeedProfile:            statusSeedInfo.Profile,
+		SeedMinLength:          statusSeedInfo.MinLength,
+		SeedMaxLength:          statusSeedInfo.MaxLength,
+		SeedChecksum:           statusSeedInfo.Checksum,
+		SeedReadability:        statusSeedInfo.Readability,
+		SeedCryptographic:      statusSeedInfo.Cryptographic,
+		GeneratorVersion:       statusGeneratorVersion,
+		GeneratorVersionSource: statusVersionSource,
+		CLIVersion:             m.CLIVersion,
+		GeneratedVersionPinned: m.GeneratedVersionPinned,
+		PrimaryLocale:          m.ResolveSourceLocale(),
+		Locales:                locales,
+		Messages:               report.Messages,
+		Missing:                missingByLocale,
+		MissingTotal:           len(missing),
+		Violations:             report.Violations,
+		OK:                     len(report.Violations) == 0,
 	}
 	if status.Locales == nil {
 		status.Locales = []string{}

@@ -31,6 +31,7 @@ by the frontend.
 ## Run
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 # From repository root: generate Go/Vue interfaces and JSON locale artifacts
 go run ./cmd/ain --root examples/vue generate
 
@@ -58,6 +59,7 @@ locales; errors are `{ "error": "localized message" }`.
 Catalog commands (from repository root):
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 go run ./cmd/ain --root examples/vue check
 go run ./cmd/ain --root examples/vue scan
 go run ./cmd/ain --root examples/vue generate
@@ -80,6 +82,7 @@ Generated ai18n outputs (`backend/i18n/messages_gen.go`, `frontend/src/i18n/mess
 The repository keeps only source files (`package.json`/`go.mod`); remove installed/built outputs before committing:
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 rm -rf examples/vue/frontend/node_modules examples/vue/frontend/dist \
   examples/vue/frontend/package-lock.json
 ```

@@ -7,12 +7,13 @@ complete real case: the generated outputs are the actual `README.md` and
 ## What is in this folder
 
 ```text
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 examples/readme/
   ai18n.yaml                 # 5 locales; template targets write real READMEs
   template.md                # full Markdown/HTML template for ../../README.md
   template.localized.md      # full Markdown/HTML template for docs/readme/*.md
   i18n/
-    manifest.json            # 18 glossary terms + 95 README text strings
+    manifest.json            # 18 glossary terms + 96 README text strings
     locales/all.i18n         # human-editable bundle source (5 languages)
   README.md                  # this tutorial
 ```
@@ -41,11 +42,12 @@ blocks, command lines, HTML badges, list markers, bold labels, table structure,
 and links are written once in the template; only translatable text is replaced:
 
 ````markdown
+<!-- ain is the abbreviated CLI name for ai18n, for convenient and fast input. -->
 ## {{term.quick_start}}
 
 ```bash
 ain init --source-locale en-US
-ain add "Repay Shareholder Loan" --translation zh-CN="偿还股东借款"
+ain add "Hello World" --translation zh-CN="你好世界"
 ain check
 ain update      # {{readme.cmd_update}}
 ain locations   # {{readme.cmd_locations}}
@@ -63,13 +65,14 @@ block, the comparison table, the install links, and the contact links.
 Translations contain prose only: no Markdown headings, bullets, tables,
 code fences, links, or inline backticks. The catalog has two namespaces:
 
-- `namespace: readme` — 95 text strings including the language-switcher labels: headings, paragraphs, list-item
+- `namespace: readme` — 96 text strings including the language-switcher labels: headings, paragraphs, list-item
   titles/bodies, table cells, link labels, code-comment text, and similar
   phrases (for example `readme.tagline`, `readme.why_scattered_title`,
   `readme.install_releases_body`, `readme.cmd_update`).
 - `namespace: glossary` — 18 reusable terminology entries, e.g.:
 
 ```text
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 "term.catalog":
   en-US:
     "catalog"
@@ -87,6 +90,7 @@ A plain-text message can reference glossary terms with `{{term.<name>}}`; the
 renderer expands placeholders recursively (`template → message → term`):
 
 ```text
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 "readme.feature_traceable_body":
   en-US:
     "stable {{term.deterministic}} tags (DrFj), readable variables ..."
@@ -105,6 +109,7 @@ keys, explicit `  en-US:` markers, indented quoted values, `#` comments) — or
 use the CLI:
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 # from repository root
 go run ./cmd/ain --root examples/readme set zh-CN --key term.catalog --text "目录"
 go run ./cmd/ain --root examples/readme generate

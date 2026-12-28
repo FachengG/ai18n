@@ -20,7 +20,7 @@
 - **散落各处的文案无从审计。** 硬编码在 Go handler、React/Vue/Angular 组件和脚本中的字符串看起来像普通代码，很容易逃过审查。
 - **这里修了，那里忘了。** 只更新英文原文而不更新对应译文，会让各 locale 静默漂移。
 - **AI 的部分修改会带来合规与真实风险。** agent 可能只更新英文，客户却看到其他语言里过时或矛盾的说明，损失会落在程序员头上，而不是 AI 身上。集中管理与失败即拦截的校验能在发布前暴露这些缺口。
-- **不透明的 key 无法审查。** `error.msg.42` 对审查者毫无意义；`EN_DrFj_repay_shareholder_loan` 在代码和 diff 中都能自解释。
+- **不透明的 key 无法审查。** `error.msg.42` 对审查者毫无意义；`EN_DrFj_hello_world` 在代码和 diff 中都能自解释。
 
 ## 架构
 
@@ -53,8 +53,8 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON 或 
 ## 目录与标识符
 
 - **配置优先：** `ain init --source-locale <locale>` 生成配置、`manifest.json` 和主 locale 文件。配置为严格 JSON/YAML（拒绝未知字段）。任何 BCP-47 风格 locale 都可用，没有默认目标语言。默认布局为 `backend/i18n/`，`go_source_dirs` 默认为 `backend` 和 `cmd`，全部可配置。
-- **稳定 tag：** 4–12 个字符（handyid Basic 模式；无前缀），来自 `github.com/FachengG/handyid v1.0.8` 生成的 20 字符易手写字母表（打乱字母表 + 四轮 Feistel 置换，约 4.3×10¹⁵ 个槽位）。seed 保存在 `manifest.json`。内置默认 seed 为 `ai18n`；自定义纯字符串 seed（`--seed` 或随机纯字符串 `--random-seed`）只在 init 时选择，并为全部 tag 划定命名空间。不使用 handyid 结构化 seed 值、Enhanced/校验和 profile、密码学模式或签名。修改或丢失 seed 会重置所有 tag；CLI 会警告，`check` 会在漂移时失败即拦截。
-- **可读变量名：** `<PRIMARY>_<UNID>_<slug>`（例如 `EN_DrFj_repay_shareholder_loan`、`JP_5yjP_こんにちは`、`CN_eH3P_美好的一天`）。目标编译器接受时保留原始 Unicode，否则退化为 Unidecode 罗马化/拼音。内置 `localeid` 表覆盖 88 个常见语言子标签（见下文 P.S. 参考表）；未知子标签按原样大写，manifest 的 `locale_codes` 可覆盖/扩展 token。
+- **稳定 tag：** 4–12 个字符（handyid Basic 模式；无前缀），来自 `github.com/FachengG/handyid v1.0.9` 生成的 20 字符易手写字母表（打乱字母表 + 四轮 Feistel 置换，约 4.3×10¹⁵ 个槽位）。seed 保存在 `manifest.json`。内置默认 seed 为 `ai18n`；自定义纯字符串 seed（`--seed` 或随机纯字符串 `--random-seed`）只在 init 时选择，并为全部 tag 划定命名空间。不使用 handyid 结构化 seed 值、Enhanced/校验和 profile、密码学模式或签名。修改或丢失 seed 会重置所有 tag；CLI 会警告，`check` 会在漂移时失败即拦截。
+- **可读变量名：** `<PRIMARY>_<UNID>_<slug>`（例如 `EN_DrFj_hello_world`、`JP_5yjP_こんにちは`、`CN_eH3P_美好的一天`）。目标编译器接受时保留原始 Unicode，否则退化为 Unidecode 罗马化/拼音。内置 `localeid` 表覆盖 88 个常见语言子标签（见下文 P.S. 参考表）；未知子标签按原样大写，manifest 的 `locale_codes` 可覆盖/扩展 token。
 - **校验：** `ain check` 校验 manifest/seed/tag 完整性、locale 完整性、英文 locale 的 CJK 规则、Go `%` 格式动词、`{name}` 占位符数量/顺序、引用位置、生成文件新鲜度，以及 Go `i18n.EN_*` 使用（原始 `i18n.M("literal")` 直接失败）。
 
 ## 增量位置索引与 watch

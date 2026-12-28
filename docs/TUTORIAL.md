@@ -80,7 +80,7 @@ npm install -g @good4everyone/ai18n@latest
 git clone https://github.com/FachengG/ai18n.git && cd ai18n && make build
 ```
 
-The CLI depends on `github.com/FachengG/handyid v1.0.8`,
+The CLI depends on `github.com/FachengG/handyid v1.0.9`,
 `github.com/mozillazg/go-unidecode v0.2.0`, `gopkg.in/yaml.v3 v3.0.1`, and
 `modernc.org/sqlite v1.64.0` (pure-Go SQLite for the location index), and
 installs as a single static binary. The same npm package also exposes a
@@ -176,8 +176,8 @@ ain init --source-locale en-US --random-seed
 
 All catalog seeds use handyid Basic mode (4–12-character tags, no checksum,
 readability filtering, cryptographic mode, or signatures). `--seed` accepts any
-plain seed string containing non-whitespace; handyid structured seed values
-(serialized `...HIDSEED1...` form) are rejected. `--random-seed` generates a random plain seed
+plain seed string containing non-whitespace and no control characters;
+handyid structured seed values (serialized `...HIDSEED1...` form) are rejected. `--random-seed` generates a random plain seed
 string (32 lowercase hex characters) and writes it to both the config `seed`
 field and `manifest.json`. `--seed` and `--random-seed` are mutually exclusive.
 Catalog seeds are identifiers, not secrets; a familiar memorable plain seed is
@@ -337,19 +337,19 @@ failure mode.
 ### Add the first messages
 
 ```bash
-ain add "Repay Shareholder Loan" \
-  --translation zh-CN="偿还股东借款" \
-  --translation ja-JP="株主ローンを返済する" \
-  --translation fr-FR="Rembourser le prêt de l'actionnaire"
+ain add "Hello World" \
+  --translation zh-CN="你好世界" \
+  --translation ja-JP="こんにちは世界" \
+  --translation fr-FR="Bonjour le monde"
 
 ain add "Welcome, {name}" \
   --translation zh-CN="欢迎，{name}" \
   --translation ja-JP="ようこそ、{name}さん"
 
-ain add "Invoice overdue" \
-  --translation zh-CN="发票已逾期" \
-  --translation ja-JP="請求書の期限が切れています" \
-  --translation fr-FR="Facture en retard"
+ain add "Thank you" \
+  --translation zh-CN="谢谢" \
+  --translation ja-JP="ありがとう" \
+  --translation fr-FR="Merci"
 ```
 
 Each `ain add` automatically:
@@ -426,8 +426,8 @@ empty and are filled by `ain update`):
   "messages": [
     {
       "tag": "DrFj",
-      "source": "Repay Shareholder Loan",
-      "key": "repay_shareholder_loan",
+      "source": "Hello World",
+      "key": "hello_world",
       "locations": []
     },
     {
@@ -438,8 +438,8 @@ empty and are filled by `ain update`):
     },
     {
       "tag": "JehP",
-      "source": "Invoice overdue",
-      "key": "invoice_overdue",
+      "source": "Thank you",
+      "key": "thank_you",
       "locations": []
     }
   ]
@@ -499,11 +499,11 @@ ain missing
 ```
 
 ```text
-it-IT	JehP	Invoice overdue
-it-IT	DrFj	Repay Shareholder Loan
+it-IT	JehP	Thank you
+it-IT	DrFj	Hello World
 it-IT	JF34	Welcome, {name}
-ko-KR	JehP	Invoice overdue
-ko-KR	DrFj	Repay Shareholder Loan
+ko-KR	JehP	Thank you
+ko-KR	DrFj	Hello World
 ko-KR	JF34	Welcome, {name}
 ```
 
@@ -519,12 +519,12 @@ special. A Japanese-first project:
 ain init --source-locale ja-JP \
   --manifest i18n/manifest.json --locales i18n/locales --go-output none
 ain new-locale en-US
-ain add "返済が完了しました" \
-  --translation en-US="Repayment completed" \
-  --translation fr-FR="Remboursement effectué" \
-  --translation zh-CN="还款已完成"
+ain add "こんにちは世界" \
+  --translation en-US="Hello world" \
+  --translation fr-FR="Bonjour le monde" \
+  --translation zh-CN="你好世界"
 ain new-locale it-IT
-ain set it-IT --source "返済が完了しました" --text "Rimborso completato"
+ain set it-IT --source "こんにちは世界" --text "Ciao mondo"
 ain check
 ```
 
@@ -562,9 +562,9 @@ because those locales were just created:
 
 ```csv
 tag,variable,source,en-US,fr-FR,it-IT,ja-JP,ko-KR,zh-CN
-DrFj,EN_DrFj_repay_shareholder_loan,Repay Shareholder Loan,Repay Shareholder Loan,Rembourser le prêt de l'actionnaire,,株主ローンを返済する,,偿还股东借款
+DrFj,EN_DrFj_hello_world,Hello World,Hello World,Bonjour le monde,,こんにちは世界,,你好世界
 JF34,EN_JF34_welcome_name,"Welcome, {name}","Welcome, {name}","Bienvenue, {name}",,"ようこそ、{name}さん",,"欢迎，{name}"
-JehP,EN_JehP_invoice_overdue,Invoice overdue,Invoice overdue,Facture en retard,,請求書の期限が切れています,,发票已逾期
+JehP,EN_JehP_thank_you,Thank you,Thank you,Merci,,ありがとう,,谢谢
 ```
 
 - `tag` and `source` identify the message. Do not change them.
@@ -601,9 +601,9 @@ The completed table should look like this:
 
 ```csv
 tag,variable,source,en-US,fr-FR,it-IT,ja-JP,ko-KR,zh-CN
-DrFj,EN_DrFj_repay_shareholder_loan,Repay Shareholder Loan,Repay Shareholder Loan,Rembourser le prêt de l'actionnaire,Rimborsa il prestito dell'azionista,株主ローンを返済する,주주 대출 상환,偿还股东借款
+DrFj,EN_DrFj_hello_world,Hello World,Hello World,Bonjour le monde,Ciao mondo,こんにちは世界,안녕하세요 세계,你好世界
 JF34,EN_JF34_welcome_name,"Welcome, {name}","Welcome, {name}","Bienvenue, {name}","Benvenuto, {name}","ようこそ、{name}さん","환영합니다, {name}님","欢迎，{name}"
-JehP,EN_JehP_invoice_overdue,Invoice overdue,Invoice overdue,Facture en retard,Fattura scaduta,請求書の期限が切れています,청구서가 연체되었습니다,发票已逾期
+JehP,EN_JehP_thank_you,Thank you,Thank you,Merci,Grazie,ありがとう,감사합니다,谢谢
 ```
 
 Review the agent output, then import and validate:
@@ -665,7 +665,7 @@ built-in table in `internal/localeid` (`en`→`EN`, `zh`→`CN`, `ja`→`JP`,
 `ko`→`KR`, `fr`→`FR`, `it`→`IT`, ...; unknown subtags uppercase as-is; empty →
 `XX`). All targets, including Go `MessageKey` variables and constant-style modules
 (Rust/PHP/Java/C#/Ruby/Kotlin), use lowercase slug words
-(`EN_DrFj_repay_shareholder_loan`). Up to 8 source words (or semantic key
+(`EN_DrFj_hello_world`). Up to 8 source words (or semantic key
 segments) are lowercased and joined by `_` (64 runes max, fallback `message`;
 `Welcome, {name}` becomes `welcome_name`).
 
@@ -724,19 +724,19 @@ package i18n
 
 // Generated message keys (source text + stable variable-length tag suffix).
 var (
-	// EN_DrFj_repay_shareholder_loan is "Repay Shareholder Loan" (DrFj) [key=repay_shareholder_loan]. Translations: en-US="Repay Shareholder Loan"; fr-FR="Rembourser le prêt de l'actionnaire"; ja-JP="株主ローンを返済する"; zh-CN="偿还股东借款".
-	EN_DrFj_repay_shareholder_loan = MessageKey{source: "Repay Shareholder Loan", tag: "DrFj"}
+	// EN_DrFj_hello_world is "Hello World" (DrFj) [key=hello_world]. Translations: en-US="Hello World"; fr-FR="Bonjour le monde"; ja-JP="こんにちは世界"; zh-CN="你好世界".
+	EN_DrFj_hello_world = MessageKey{source: "Hello World", tag: "DrFj"}
 
 	// EN_JF34_welcome_name is "Welcome, {name}" (JF34) [key=welcome_name]. Translations: en-US="Welcome, {name}"; fr-FR=""; ja-JP="ようこそ、{name}さん"; zh-CN="欢迎，{name}".
 	EN_JF34_welcome_name = MessageKey{source: "Welcome, {name}", tag: "JF34"}
 
-	// EN_JehP_invoice_overdue is "Invoice overdue" (JehP) [key=invoice_overdue]. Translations: en-US="Invoice overdue"; fr-FR="Facture en retard"; ja-JP="請求書の期限が切れています"; zh-CN="发票已逾期".
-	EN_JehP_invoice_overdue = MessageKey{source: "Invoice overdue", tag: "JehP"}
+	// EN_JehP_thank_you is "Thank you" (JehP) [key=thank_you]. Translations: en-US="Thank you"; fr-FR="Merci"; ja-JP="ありがとう"; zh-CN="谢谢".
+	EN_JehP_thank_you = MessageKey{source: "Thank you", tag: "JehP"}
 )
 
 // Semantic message keys (key -> generated MessageKey variable).
 var MessageKeys = map[string]MessageKey{
-	"repay_shareholder_loan": EN_DrFj_repay_shareholder_loan,
+	"hello_world": EN_DrFj_hello_world,
 	"welcome_name":           EN_JF34_welcome_name,
 }
 ```
@@ -912,10 +912,10 @@ func main() {
 		c.JSON(http.StatusOK, i18n.Catalog(c.Param("locale")))
 	})
 
-	r.GET("/loans/repay", func(c *gin.Context) {
+	r.GET("/hello", func(c *gin.Context) {
 		lang := c.GetHeader("Accept-Language")
 		c.JSON(http.StatusOK, gin.H{
-			"message": i18n.Translate(lang, i18n.M(i18n.EN_DrFj_repay_shareholder_loan)),
+			"message": i18n.Translate(lang, i18n.M(i18n.EN_DrFj_hello_world)),
 		})
 	})
 
@@ -948,12 +948,12 @@ func main() {
 		_ = json.NewEncoder(w).Encode(i18n.Catalog(r.PathValue("locale")))
 	})
 
-	mux.HandleFunc("GET /loans/repay", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("GET /hello", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_ = json.NewEncoder(w).Encode(map[string]string{
 			"message": i18n.Translate(
 				r.Header.Get("Accept-Language"),
-				i18n.M(i18n.EN_DrFj_repay_shareholder_loan),
+				i18n.M(i18n.EN_DrFj_hello_world),
 			),
 		})
 	})
@@ -973,7 +973,7 @@ documented `Messages()`/`Catalog` extension hooks. With a generated
 handwritten runtime) defines it.
 
 `ain check` scans `go_source_dirs` (default `backend` and `cmd`) and rejects
-raw calls such as `i18n.M("Repay Shareholder Loan")` in files that import a
+raw calls such as `i18n.M("Hello World")` in files that import a
 package whose import path is `i18n` or ends in `/i18n`. Always reference the
 generated variable. After adding Go references, run `ain update` so manifest
 `locations` and the SQLite index reflect the new positions before `ain
@@ -1002,14 +1002,14 @@ deterministic shuffled tag order, not source-text order):
 
 package i18n
 
-// EN_JehP_invoice_overdue is "Invoice overdue" (JehP) [key=invoice_overdue]. Translations: en-US="Invoice overdue"; fr-FR="Facture en retard"; ja-JP="請求書の期限が切れています"; zh-CN="发票已逾期".
-const EN_JehP_invoice_overdue = "JehP"
+// EN_JehP_thank_you is "Thank you" (JehP) [key=thank_you]. Translations: en-US="Thank you"; fr-FR="Merci"; ja-JP="ありがとう"; zh-CN="谢谢".
+const EN_JehP_thank_you = "JehP"
 
 // EN_JF34_welcome_name is "Welcome, {name}" (JF34) [key=welcome_name]. Translations: en-US="Welcome, {name}"; fr-FR=""; ja-JP="ようこそ、{name}さん"; zh-CN="欢迎，{name}".
 const EN_JF34_welcome_name = "JF34"
 
-// EN_DrFj_repay_shareholder_loan is "Repay Shareholder Loan" (DrFj) [key=repay_shareholder_loan]. Translations: en-US="Repay Shareholder Loan"; fr-FR="Rembourser le prêt de l'actionnaire"; ja-JP="株主ローンを返済する"; zh-CN="偿还股东借款".
-const EN_DrFj_repay_shareholder_loan = "DrFj"
+// EN_DrFj_hello_world is "Hello World" (DrFj) [key=hello_world]. Translations: en-US="Hello World"; fr-FR="Bonjour le monde"; ja-JP="こんにちは世界"; zh-CN="你好世界".
+const EN_DrFj_hello_world = "DrFj"
 ```
 
 Look up the constant value (`"DrFj"`) directly in the locale map for the
@@ -1035,9 +1035,9 @@ placeholders.
 import {
   I18nProvider,
   useI18n,
-  EN_DrFj_repay_shareholder_loan,
+  EN_DrFj_hello_world,
   EN_JF34_welcome_name,
-  EN_JehP_invoice_overdue,
+  EN_JehP_thank_you,
 } from "./i18n/messages";
 import enUS from "../../backend/i18n/locales/en-US.json";
 import frFR from "../../backend/i18n/locales/fr-FR.json";
@@ -1055,13 +1055,13 @@ const catalogs = {
   "zh-CN": zhCN,
 };
 
-function Summary({ name, overdue }: { name: string; overdue: boolean }) {
+function Summary({ name, showThanks }: { name: string; showThanks: boolean }) {
   const { t } = useI18n();
   return (
     <section>
-      <h1>{t(EN_DrFj_repay_shareholder_loan)}</h1>
+      <h1>{t(EN_DrFj_hello_world)}</h1>
       <p>{t(EN_JF34_welcome_name, { name })}</p>
-      {overdue && <strong>{t(EN_JehP_invoice_overdue)}</strong>}
+      {showThanks && <strong>{t(EN_JehP_thank_you)}</strong>}
     </section>
   );
 }
@@ -1069,7 +1069,7 @@ function Summary({ name, overdue }: { name: string; overdue: boolean }) {
 export function App({ locale }: { locale: string }) {
   return (
     <I18nProvider locale={locale} catalogs={catalogs} fallbackLocale="en-US">
-      <Summary name="Alice" overdue />
+      <Summary name="Alice" showThanks />
     </I18nProvider>
   );
 }
@@ -1144,9 +1144,9 @@ defineProps<{ locale: string }>();
 <script setup lang="ts">
 import {
   useI18n,
-  EN_DrFj_repay_shareholder_loan,
+  EN_DrFj_hello_world,
   EN_JF34_welcome_name,
-  EN_JehP_invoice_overdue,
+  EN_JehP_thank_you,
 } from "./i18n/messages";
 
 defineProps<{ name: string }>();
@@ -1155,9 +1155,9 @@ const { t } = useI18n();
 
 <template>
   <section>
-    <h1>{{ t(EN_DrFj_repay_shareholder_loan) }}</h1>
+    <h1>{{ t(EN_DrFj_hello_world) }}</h1>
     <p>{{ t(EN_JF34_welcome_name, { name }) }}</p>
-    <strong>{{ t(EN_JehP_invoice_overdue) }}</strong>
+    <strong>{{ t(EN_JehP_thank_you) }}</strong>
   </section>
 </template>
 ```
@@ -1199,9 +1199,9 @@ Fallback and `{name}` interpolation match the React/Vue helpers; install
 import { Component } from "@angular/core";
 import {
   I18nService,
-  EN_DrFj_repay_shareholder_loan,
+  EN_DrFj_hello_world,
   EN_JF34_welcome_name,
-  EN_JehP_invoice_overdue,
+  EN_JehP_thank_you,
 } from "./i18n/messages";
 import enUS from "../../backend/i18n/locales/en-US.json";
 import zhCN from "../../backend/i18n/locales/zh-CN.json";
@@ -1212,20 +1212,20 @@ const catalogs = { "en-US": enUS, "zh-CN": zhCN };
   selector: "app-summary",
   template: `
     <section>
-      <h1>{{ repay() }}</h1>
+      <h1>{{ hello() }}</h1>
       <p>{{ welcome() }}</p>
-      <strong *ngIf="overdue">{{ overdueText() }}</strong>
+      <strong *ngIf="showThanks">{{ thanksText() }}</strong>
     </section>
   `,
 })
 export class SummaryComponent {
-  overdue = true;
+  showThanks = true;
   constructor(private readonly i18n: I18nService) {
     this.i18n.configure("en-US", catalogs, "en-US");
   }
-  repay() { return this.i18n.t(EN_DrFj_repay_shareholder_loan); }
+  hello() { return this.i18n.t(EN_DrFj_hello_world); }
   welcome() { return this.i18n.t(EN_JF34_welcome_name, { name: "Alice" }); }
-  overdueText() { return this.i18n.t(EN_JehP_invoice_overdue); }
+  thanksText() { return this.i18n.t(EN_JehP_thank_you); }
 }
 ```
 
@@ -1243,7 +1243,7 @@ Config target:
 { "language": "python", "output": "app/i18n/messages.py" }
 ```
 
-Generated module with `EN_DrFj_repay_shareholder_loan = "DrFj"`. Runtime
+Generated module with `EN_DrFj_hello_world = "DrFj"`. Runtime
 loader `app/i18n/runtime.py`:
 
 ```python
@@ -1289,7 +1289,7 @@ app = Flask(__name__)
 @app.get("/summary")
 def summary():
     locale = request.accept_languages.best_match(["en-US", "fr-FR", "it-IT", "ja-JP", "ko-KR", "zh-CN"])
-    return jsonify(message=translate(locale, messages.EN_DrFj_repay_shareholder_loan))
+    return jsonify(message=translate(locale, messages.EN_DrFj_hello_world))
 ```
 
 For placeholders in Python, keep them as `{name}` and format with
@@ -1329,13 +1329,13 @@ Express handler (`src/server.ts`):
 
 ```ts
 import express from "express";
-import { EN_DrFj_repay_shareholder_loan } from "./i18n/messages";
+import { EN_DrFj_hello_world } from "./i18n/messages";
 import { translate } from "./i18n/runtime";
 
 const app = express();
 app.get("/summary", (req, res) => {
   const locale = String(req.acceptsLanguages("en-US", "fr-FR", "it-IT", "ja-JP", "ko-KR", "zh-CN") || "en-US");
-  res.json({ message: translate(locale, EN_DrFj_repay_shareholder_loan) });
+  res.json({ message: translate(locale, EN_DrFj_hello_world) });
 });
 ```
 
@@ -1343,7 +1343,7 @@ app.get("/summary", (req, res) => {
 
 Config target `{ "language": "rust", "output": "src/i18n/messages.rs" }`
 generates constants such as
-`pub const EN_DrFj_repay_shareholder_loan: &str = "DrFj";`. Load the locale
+`pub const EN_DrFj_hello_world: &str = "DrFj";`. Load the locale
 JSON into `HashMap<String, HashMap<String, String>>` (for example with
 `serde_json`) and look up the constant value as the tag, falling back to the
 primary locale from the manifest.
@@ -1362,7 +1362,7 @@ Config target:
 ```
 
 Generated class `App\I18n\Messages` exposes
-`Messages::EN_DrFj_repay_shareholder_loan` (`<PRIMARY>_<UNID>_<slug>`). Load the locale JSON with
+`Messages::EN_DrFj_hello_world` (`<PRIMARY>_<UNID>_<slug>`). Load the locale JSON with
 `json_decode(..., true)` and use the constant value as the tag, falling back to
 the primary locale.
 
@@ -1379,7 +1379,7 @@ Config target:
 }
 ```
 
-Generated final class exposes `Messages.EN_DrFj_repay_shareholder_loan`.
+Generated final class exposes `Messages.EN_DrFj_hello_world`.
 Load locale JSON with your JSON library and resolve the constant value as the
 tag, falling back to the primary locale.
 
@@ -1407,14 +1407,14 @@ namespace App.I18n
 {
     public static class Messages
     {
-        // Invoice overdue
-        public const string EN_JehP_invoice_overdue = "JehP";
+        // Thank you
+        public const string EN_JehP_thank_you = "JehP";
 
         // Welcome, {name}
         public const string EN_JF34_welcome_name = "JF34";
 
-        // Repay Shareholder Loan
-        public const string EN_DrFj_repay_shareholder_loan = "DrFj";
+        // Hello World
+        public const string EN_DrFj_hello_world = "DrFj";
 
     }
 }
@@ -1437,19 +1437,19 @@ Generated `messages.rb`:
 ```ruby
 # Code generated by ai18n for ruby. DO NOT EDIT.
 
-# Invoice overdue
-EN_JehP_invoice_overdue = "JehP"
+# Thank you
+EN_JehP_thank_you = "JehP"
 
 # Welcome, {name}
 EN_JF34_welcome_name = "JF34"
 
-# Repay Shareholder Loan
-EN_DrFj_repay_shareholder_loan = "DrFj"
+# Hello World
+EN_DrFj_hello_world = "DrFj"
 
 ```
 
 Load locale JSON with `JSON.parse(File.read(...))` and use
-`EN_DrFj_repay_shareholder_loan` (the tag `"DrFj"`) as the key in the
+`EN_DrFj_hello_world` (the tag `"DrFj"`) as the key in the
 active locale hash, falling back to the primary locale.
 
 ### Kotlin (`kotlin`, alias `kt`)
@@ -1473,20 +1473,20 @@ package com.example.i18n
 // Code generated by ai18n for kotlin. DO NOT EDIT.
 
 object Messages {
-    // Invoice overdue
-    const val EN_JehP_invoice_overdue = "JehP"
+    // Thank you
+    const val EN_JehP_thank_you = "JehP"
 
     // Welcome, {name}
     const val EN_JF34_welcome_name = "JF34"
 
-    // Repay Shareholder Loan
-    const val EN_DrFj_repay_shareholder_loan = "DrFj"
+    // Hello World
+    const val EN_DrFj_hello_world = "DrFj"
 
 }
 ```
 
 `package` and `class` are optional (`Messages` is the default object name).
-Parse locale JSON and look up `Messages.EN_DrFj_repay_shareholder_loan` (the
+Parse locale JSON and look up `Messages.EN_DrFj_hello_world` (the
 tag value) in the active locale map, falling back to the primary locale.
 
 ### One-off generation
@@ -1591,16 +1591,16 @@ cp -R examples/vue /tmp/ai18n-vue
 
 # 4. Add a message with translations for every existing example locale;
 # Go and Vue outputs refresh automatically.
-go run ./cmd/ain --root /tmp/ai18n-vue add "Invoice overdue" \
-  --translation zh-CN="发票已逾期" \
+go run ./cmd/ain --root /tmp/ai18n-vue add "Thank you" \
+  --translation zh-CN="谢谢" \
   --translation es-ES="Factura vencida" \
-  --translation ja-JP="請求書の期限が切れています"
-# -> next slot (88): tag H5JP, variable EN_H5JP_invoice_overdue; generated Go and Vue refresh
+  --translation ja-JP="ありがとう"
+# -> next slot (88): tag H5JP, variable EN_H5JP_thank_you; generated Go and Vue refresh
 go run ./cmd/ain --root /tmp/ai18n-vue check
 
 # 5. Modify a translation, or batch-edit through a CSV/TSV table.
 go run ./cmd/ain --root /tmp/ai18n-vue set zh-CN \
-  --source "Invoice overdue" --text "发票已逾期。"
+  --source "Thank you" --text "谢谢。"
 go run ./cmd/ain --root /tmp/ai18n-vue export translations.csv
 # edit translations.csv in the current directory, then:
 go run ./cmd/ain --root /tmp/ai18n-vue import translations.csv
@@ -1625,8 +1625,8 @@ for the cross-platform and WSL2 notes.
 
 | Goal | Command |
 | --- | --- |
-| Add a message + translations in any languages + regenerate every configured frontend/backend interface in one step | `ain add "Invoice overdue" --translation zh-CN="发票已逾期" --translation ja-JP="請求書の期限が切れています" --translation ko-KR="청구서가 연체되었습니다"` |
-| Modify one translation by source text | `ain set fr-FR --source "Invoice overdue" --text "Facture en retard."` |
+| Add a message + translations in any languages + regenerate every configured frontend/backend interface in one step | `ain add "Thank you" --translation zh-CN="谢谢" --translation ja-JP="ありがとう" --translation ko-KR="감사합니다"` |
+| Modify one translation by source text | `ain set fr-FR --source "Thank you" --text "Merci."` |
 | Modify many translations (spreadsheet or AI agent) | `ain export translations.csv` → edit → `ain import translations.csv` |
 | Refresh reference locations, incrementally refresh the SQLite location index, refresh locale scaffolds, and regenerate all generated files | `ain update` |
 | Watch Go sources and run the incremental refresh automatically when metadata changes | `ain watch` (`--interval <duration>`, default `watch_interval`/`30s`, allowed `100ms..24h`; `--once` for one update) |
@@ -1758,8 +1758,8 @@ rendering the response, choosing the locale from `Accept-Language` or the
 account/user preference and falling back to the primary locale:
 
 ```go
-func LoanNotice(locale string) string {
-    return i18n.Translate(locale, i18n.M(i18n.EN_DrFj_repay_shareholder_loan))
+func HelloNotice(locale string) string {
+    return i18n.Translate(locale, i18n.M(i18n.EN_DrFj_hello_world))
 }
 ```
 

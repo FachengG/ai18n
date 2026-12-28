@@ -1,6 +1,7 @@
 package core
 
 import (
+	"fmt"
 	"os"
 	"sort"
 	"strings"
@@ -27,7 +28,7 @@ func DisplaySeed(seed string) string {
 // catalog seed for read-only diagnostics. ai18n supports plain string seeds
 // with handyid Basic format v1 (4..12 characters, no checksum, readability
 // filtering, cryptographic mode, or signatures), so Checksum, Readability and
-// Cryptographic are always false. Kind is "legacy" or "invalid" (both Kind and
+// Cryptographic are always false. Kind is "plain" or "invalid" (both Kind and
 // Profile are empty for an empty seed).
 type SeedInfo struct {
 	Kind          string `json:"seed_kind"`
@@ -46,19 +47,22 @@ func InspectSeed(seed string) SeedInfo {
 	if seed == "" {
 		return SeedInfo{}
 	}
-	if strings.TrimSpace(seed) == "" || handyid.IsStructuredSeed(seed) {
+	info, err := handyid.InspectSeed(seed)
+	if err != nil || !info.PlainReady {
 		return SeedInfo{Kind: "invalid", Profile: "invalid"}
 	}
-	generator, err := handyid.NewChecked(seed)
-	if err != nil {
-		return SeedInfo{Kind: "invalid", Profile: "invalid"}
+	kind := string(info.Kind)
+	if info.Kind == handyid.SeedKindLegacy {
+		kind = "plain"
 	}
-	format := generator.Format()
 	return SeedInfo{
-		Kind:      "legacy",
-		Profile:   "basic",
-		MinLength: format.MinLength,
-		MaxLength: format.MaxLength,
+		Kind:          kind,
+		Profile:       info.Profile,
+		MinLength:     info.MinLength,
+		MaxLength:     info.MaxLength,
+		Checksum:      info.Checksum,
+		Readability:   info.Readability,
+		Cryptographic: info.Cryptographic,
 	}
 }
 
@@ -66,45 +70,54 @@ func InspectSeed(seed string) SeedInfo {
 // command. It extends the fail-closed Check report with human-oriented layout
 // and location-index details.
 type DoctorReport struct {
-	OK                    bool     `json:"ok"`
-	Version               string   `json:"version"`
-	Manifest              string   `json:"manifest"`
-	SchemaVersion         int      `json:"schema_version,omitempty"`
-	Seed                  string   `json:"seed"`
-	SeedDisplay           string   `json:"seed_display"`
-	SeedKind              string   `json:"seed_kind"`
-	SeedProfile           string   `json:"seed_profile"`
-	SeedMinLength         int      `json:"seed_min_length"`
-	SeedMaxLength         int      `json:"seed_max_length"`
-	SeedChecksum          bool     `json:"seed_checksum"`
-	SeedReadability       bool     `json:"seed_readability"`
-	SeedCryptographic     bool     `json:"seed_cryptographic"`
-	SourceLocale          string   `json:"source_locale,omitempty"`
-	Messages              int      `json:"messages"`
-	Vars                  int      `json:"vars"`
-	Usages                int      `json:"usages"`
-	Used                  int      `json:"used"`
-	FrontendUsages        int      `json:"frontend_usages,omitempty"`
-	FrontendDynamicUsages int      `json:"frontend_dynamic_usages,omitempty"`
-	FrontendUsed          int      `json:"frontend_used,omitempty"`
-	Unused                int      `json:"unused"`
-	Locales               []string `json:"locales"`
-	Violations            []string `json:"violations"`
-	LocationsDB           string   `json:"locations_db"`
-	LocationsDBExists     bool     `json:"locations_db_exists"`
-	Hints                 []string `json:"hints,omitempty"`
+	OK                     bool     `json:"ok"`
+	Version                string   `json:"version"`
+	GeneratorVersion       string   `json:"generator_version"`
+	GeneratorVersionSource string   `json:"generator_version_source"`
+	CLIVersion             string   `json:"cli_version,omitempty"`
+	GeneratedVersionPinned bool     `json:"generated_version_pinned"`
+	Manifest               string   `json:"manifest"`
+	SchemaVersion          int      `json:"schema_version,omitempty"`
+	Seed                   string   `json:"seed"`
+	SeedDisplay            string   `json:"seed_display"`
+	SeedKind               string   `json:"seed_kind"`
+	SeedProfile            string   `json:"seed_profile"`
+	SeedMinLength          int      `json:"seed_min_length"`
+	SeedMaxLength          int      `json:"seed_max_length"`
+	SeedChecksum           bool     `json:"seed_checksum"`
+	SeedReadability        bool     `json:"seed_readability"`
+	SeedCryptographic      bool     `json:"seed_cryptographic"`
+	SourceLocale           string   `json:"source_locale,omitempty"`
+	Messages               int      `json:"messages"`
+	Vars                   int      `json:"vars"`
+	Usages                 int      `json:"usages"`
+	Used                   int      `json:"used"`
+	FrontendUsages         int      `json:"frontend_usages,omitempty"`
+	FrontendDynamicUsages  int      `json:"frontend_dynamic_usages,omitempty"`
+	FrontendUsed           int      `json:"frontend_used,omitempty"`
+	Unused                 int      `json:"unused"`
+	Locales                []string `json:"locales"`
+	Violations             []string `json:"violations"`
+	LocationsDB            string   `json:"locations_db"`
+	LocationsDBExists      bool     `json:"locations_db_exists"`
+	Hints                  []string `json:"hints,omitempty"`
 }
 
 // Doctor performs read-only catalog diagnostics without modifying any file.
 // It reports manifest metadata, check violations, locale/index status, and
 // actionable hints for common human workflow issues.
 func (m *Manager) Doctor() DoctorReport {
+	generatorVersion, versionSource := m.GeneratorVersionInfo()
 	report := DoctorReport{
-		Version:     m.generatorVersion(),
-		Manifest:    m.manifestPath(),
-		Locales:     []string{},
-		Violations:  []string{},
-		LocationsDB: m.locationsDBPath(),
+		Version:                generatorVersion,
+		GeneratorVersion:       generatorVersion,
+		GeneratorVersionSource: versionSource,
+		CLIVersion:             m.CLIVersion,
+		GeneratedVersionPinned: m.GeneratedVersionPinned,
+		Manifest:               m.manifestPath(),
+		Locales:                []string{},
+		Violations:             []string{},
+		LocationsDB:            m.locationsDBPath(),
 	}
 	if strings.TrimSpace(report.LocationsDB) != "" {
 		if _, err := os.Stat(report.LocationsDB); err == nil {
@@ -152,6 +165,9 @@ func (m *Manager) Doctor() DoctorReport {
 			seenHint[h] = true
 			report.Hints = append(report.Hints, h)
 		}
+	}
+	if report.GeneratedVersionPinned && strings.TrimSpace(report.CLIVersion) != "" && report.CLIVersion != report.Version {
+		addHint(fmt.Sprintf("config generated_version pins generated headers to %s while this CLI binary is %s; bump generated_version when upgrading releases.", report.Version, report.CLIVersion))
 	}
 	joined := strings.Join(report.Violations, "\n")
 	if strings.Contains(joined, "duplicate manifest message") {

@@ -64,7 +64,7 @@ Two supported patterns:
    `TranslateForScope`, `Catalog`, `CatalogForScope`, `CatalogKeyed`,
    `CatalogSHA256`, `CatalogForScopeSHA256`,
    `ServerContractVersion`/`ContractVersion`, `Interpolate`, and `T`. Use
-   `i18n.Translate(locale, i18n.M(i18n.EN_DrFj_repay_shareholder_loan))` or
+   `i18n.Translate(locale, i18n.M(i18n.EN_DrFj_hello_world))` or
    `TranslateKey` / `TKey`; `M(...)` returns the exact stable tag so duplicate
    source texts never collide, while `Text(...)` and its alias `Source(...)`
    return the primary-language canonical source text.
@@ -407,10 +407,10 @@ func main() {
 		c.JSON(http.StatusOK, i18n.Catalog(c.Param("locale")))
 	})
 
-	r.GET("/loans/repay", func(c *gin.Context) {
+	r.GET("/hello", func(c *gin.Context) {
 		lang := c.GetHeader("Accept-Language")
 		c.JSON(http.StatusOK, gin.H{
-			"message": i18n.Translate(lang, i18n.M(i18n.EN_DrFj_repay_shareholder_loan)),
+			"message": i18n.Translate(lang, i18n.M(i18n.EN_DrFj_hello_world)),
 		})
 	})
 
@@ -445,11 +445,11 @@ func main() {
 		_ = json.NewEncoder(w).Encode(i18n.Catalog(locale))
 	})
 
-	http.HandleFunc("/loans/repay", func(w http.ResponseWriter, r *http.Request) {
+	http.HandleFunc("/hello", func(w http.ResponseWriter, r *http.Request) {
 		lang := r.Header.Get("Accept-Language")
 		w.Header().Set("Content-Type", "application/json; charset=utf-8")
 		_ = json.NewEncoder(w).Encode(map[string]string{
-			"message": i18n.Translate(lang, i18n.M(i18n.EN_DrFj_repay_shareholder_loan)),
+			"message": i18n.Translate(lang, i18n.M(i18n.EN_DrFj_hello_world)),
 		})
 	})
 
@@ -458,7 +458,7 @@ func main() {
 ```
 
 `ain check` scans `go_source_dirs` (default `backend` and `cmd`) and rejects
-raw calls such as `i18n.M("Repay Shareholder Loan")` in files that import a
+raw calls such as `i18n.M("Hello World")` in files that import a
 package whose import path is `i18n` or ends in `/i18n`. Always reference the
 generated variable. Do not embed translations in Go code; edit locale JSON
 through `ain set` or table import and the next build picks them up.
@@ -475,7 +475,7 @@ from `GET /api/i18n/{locale}` at runtime.
 import {
   I18nProvider,
   useI18n,
-  EN_DrFj_repay_shareholder_loan,
+  EN_DrFj_hello_world,
   EN_JF34_welcome_name,
 } from "./i18n/messages";
 import enUS from "../../backend/i18n/locales/en-US.json";
@@ -485,11 +485,11 @@ import zhCN from "../../backend/i18n/locales/zh-CN.json";
 
 const catalogs = { "en-US": enUS, "ja-JP": jaJP, "ko-KR": koKR, "zh-CN": zhCN };
 
-function RepayButton({ name }: { name: string }) {
+function HelloButton({ name }: { name: string }) {
   const { t } = useI18n();
   return (
     <button title={t(EN_JF34_welcome_name, { name })}>
-      {t(EN_DrFj_repay_shareholder_loan)}
+      {t(EN_DrFj_hello_world)}
     </button>
   );
 }
@@ -497,7 +497,7 @@ function RepayButton({ name }: { name: string }) {
 export function App({ locale }: { locale: string }) {
   return (
     <I18nProvider locale={locale} catalogs={catalogs} fallbackLocale="en-US">
-      <RepayButton name="Alice" />
+      <HelloButton name="Alice" />
     </I18nProvider>
   );
 }
@@ -552,22 +552,22 @@ provideI18n(createI18n(props.locale, catalogs, "en-US"));
 <!-- frontend/src/App.vue -->
 <script setup lang="ts">
 import AdminI18nProvider from "./AdminI18nProvider.vue";
-import RepayButton from "./RepayButton.vue";
+import HelloButton from "./HelloButton.vue";
 
 defineProps<{ locale: string }>();
 </script>
 
 <template>
   <AdminI18nProvider :key="locale" :locale="locale">
-    <RepayButton name="Alice" />
+    <HelloButton name="Alice" />
   </AdminI18nProvider>
 </template>
 ```
 
 ```vue
-<!-- frontend/src/RepayButton.vue -->
+<!-- frontend/src/HelloButton.vue -->
 <script setup lang="ts">
-import { useI18n, EN_DrFj_repay_shareholder_loan, EN_JF34_welcome_name } from "./i18n/messages";
+import { useI18n, EN_DrFj_hello_world, EN_JF34_welcome_name } from "./i18n/messages";
 
 defineProps<{ name: string }>();
 const { t } = useI18n();
@@ -575,7 +575,7 @@ const { t } = useI18n();
 
 <template>
   <button :title="t(EN_JF34_welcome_name, { name })">
-    {{ t(EN_DrFj_repay_shareholder_loan) }}
+    {{ t(EN_DrFj_hello_world) }}
   </button>
 </template>
 ```
@@ -835,8 +835,8 @@ code and translate when rendering the response, choosing the locale from
 primary locale:
 
 ```go
-func LoanNotice(locale string) string {
-    return i18n.Translate(locale, i18n.M(i18n.EN_DrFj_repay_shareholder_loan))
+func HelloNotice(locale string) string {
+    return i18n.Translate(locale, i18n.M(i18n.EN_DrFj_hello_world))
 }
 ```
 
@@ -929,8 +929,8 @@ export default defineConfig({
 Keep generation in one repository script invoked by developers, agents, and
 CI. `ain update --quiet` prints only the summary line and suppresses the
 per-target `generated ...` listing, keeping logs compact; use plain
-`ain update` when the target list is useful. `--quiet` cannot be combined with
-`--json` (passing both is a usage error, exit `2`).
+`ain update` when the target list is useful. `--quiet --json` prints the
+compact structured update report without the `generated` path array.
 
 ```bash
 #!/usr/bin/env bash
@@ -972,8 +972,8 @@ and re-run `update`.
 
 | Goal | Command |
 | --- | --- |
-| Add a canonical message + translations + regenerate every configured interface | `ain add "Invoice overdue" --translation zh-CN="发票已逾期" --translation ja-JP="請求書の期限が切れています" --translation ko-KR="청구서가 연체되었습니다"` |
-| Modify one translation by source text (refreshes configured codegen targets) | `ain set fr-FR --source "Invoice overdue" --text "Facture en retard."` |
+| Add a canonical message + translations + regenerate every configured interface | `ain add "Thank you" --translation zh-CN="谢谢" --translation ja-JP="ありがとう" --translation ko-KR="감사합니다"` |
+| Modify one translation by source text (refreshes configured codegen targets) | `ain set fr-FR --source "Thank you" --text "Merci."` |
 | Modify many translations (spreadsheet or AI agent) | `ain export translations.csv` → edit → `ain import translations.csv` |
 | Refresh reference locations, incrementally refresh the SQLite location index, scaffold missing tags in existing locales, and regenerate all configured interfaces | `ain update` (add `--quiet` to print only the summary line) |
 | Watch Go sources and run the incremental refresh automatically when metadata changes | `ain watch` (`--interval <duration>`, `--once`) |

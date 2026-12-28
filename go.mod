@@ -3,7 +3,7 @@ module github.com/FachengG/ai18n
 go 1.27.0
 
 require (
-	github.com/FachengG/handyid v1.0.8
+	github.com/FachengG/handyid v1.0.9
 	github.com/mozillazg/go-unidecode v0.2.0
 	gopkg.in/yaml.v3 v3.0.1
 	modernc.org/sqlite v1.64.0

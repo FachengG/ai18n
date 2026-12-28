@@ -84,9 +84,9 @@ Windows binaries are published but Windows runtime behavior (including
 
 ```bash
 ain init --source-locale en-US
-ain add "Repay Shareholder Loan" \
-  --translation zh-CN="偿还股东借款" \
-  --translation ja-JP="株主ローンを返済する"
+ain add "Hello World" \
+  --translation zh-CN="你好世界" \
+  --translation ja-JP="こんにちは世界"
 ain check
 ain update
 ain locations

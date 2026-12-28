@@ -40,7 +40,9 @@ except that `check --json`, `scan --json`, and `doctor --json` still print their
 JSON report on stdout when they exit `1` due to findings.
 
 `update --json` and `watch --json` include a `generated` array of resolved
-output paths. `watch --once --json` prints one JSON object; watching without
+output paths plus `changed`, `changed_files`, and `provenance_only` for changed
+outputs; `update --quiet --json` omits `generated` for a compact structured
+summary. `watch --once --json` prints one JSON object; watching without
 `--once` prints one JSON object per update event (NDJSON, one object per line).
 `help --json` prints a command catalog (name, version, usage, command list,
 global flags, examples), and `help <command> --json` returns the selected
@@ -52,18 +54,18 @@ when an absolute `--root` is used).
 
 | Command | Purpose |
 | --- | --- |
-| `ain init --source-locale <locale> [--seed <seed> \| --random-seed] [--manifest path] [--locales dir] [--go-output path\|none] [--go-output-scope scope] [--go-output-namespace list] [--locations-db path] [--watch-interval <duration>] [--locale-format json\|i18n] [--locale-layout bundle\|split] [--locale-order a,b] [--metadata-comments mode] [--json]` | Create the config file (`.ai18n.json` by default, or YAML when `--config ai18n.yaml` / `--config .ai18n.yml` is given), the manifest (with the seed and primary locale), and the primary locale file. `--source-locale` is required; any BCP-47 locale tag is accepted. Default seed is the built-in stable `"ai18n"`; `--seed` sets an explicit plain seed string used with handyid Basic mode (4–12-character tags; handyid structured seed values (serialized `...HIDSEED1...` form) are rejected) and `--random-seed` generates a random plain seed string (32 lowercase hex characters) for handyid Basic mode; it is written to both the config `seed` field and `manifest.json` (mutually exclusive with `--seed`; custom seeds warn that changing or losing them resets all tags; the warning is omitted on stderr with `--json`, where `custom_seed` and the seed metadata are reported instead). `--metadata-comments` selects `off`/`compact` (default: single-line comment for every entry with metadata), `duplicates` (legacy alias for `compact`), or `all` (multi-line) `.i18n` metadata comments; `--go-output-scope`/`--go-output-namespace` optionally filter the default Go output. `--watch-interval` stores the default `watch` polling interval (`100ms..24h`). `--locale-format` selects `json` (legacy default) or `i18n`; `--locale-layout` selects `bundle` (default `all.i18n`) or `split`; `--locale-order` sets the non-primary locale order. `--json` prints the init report (paths, seed diagnostics, `custom_seed`). The configured Go `MessageKey` file is scaffolded immediately by `init` when enabled (so `init` then `check` passes for JSON/split layouts and an initialized empty `.i18n` bundle), and refreshed by `ain add`, `ain update`, or `ain generate`. Fails if the manifest already exists. |
+| `ain init --source-locale <locale> [--seed <seed> \| --random-seed] [--manifest path] [--locales dir] [--go-output path\|none] [--go-output-scope scope] [--go-output-namespace list] [--locations-db path] [--watch-interval <duration>] [--locale-format json\|i18n] [--locale-layout bundle\|split] [--locale-order a,b] [--metadata-comments mode] [--json]` | Create the config file (`.ai18n.json` by default, or YAML when `--config ai18n.yaml` / `--config .ai18n.yml` is given), the manifest (with the seed and primary locale), and the primary locale file. `--source-locale` is required; any BCP-47 locale tag is accepted. Default seed is the built-in stable `"ai18n"`; `--seed` sets an explicit plain seed string used with handyid Basic mode (4–12-character tags; surrounding whitespace is trimmed; control characters and handyid structured seed values (serialized `...HIDSEED1...` form) are rejected) and `--random-seed` generates a random plain seed string (32 lowercase hex characters) for handyid Basic mode; it is written to both the config `seed` field and `manifest.json` (mutually exclusive with `--seed`; custom seeds warn that changing or losing them resets all tags; the warning is omitted on stderr with `--json`, where `custom_seed` and the seed metadata are reported instead). `--metadata-comments` selects `off`/`compact` (default: single-line comment for every entry with metadata), `duplicates` (legacy alias for `compact`), or `all` (multi-line) `.i18n` metadata comments; `--go-output-scope`/`--go-output-namespace` optionally filter the default Go output. `--watch-interval` stores the default `watch` polling interval (`100ms..24h`). `--locale-format` selects `json` (legacy default) or `i18n`; `--locale-layout` selects `bundle` (default `all.i18n`) or `split`; `--locale-order` sets the non-primary locale order. `--json` prints the init report (paths, seed diagnostics, `custom_seed`). The configured Go `MessageKey` file is scaffolded immediately by `init` when enabled (so `init` then `check` passes for JSON/split layouts and an initialized empty `.i18n` bundle), and refreshed by `ain add`, `ain update`, or `ain generate`. Fails if the manifest already exists. |
 | `ain new-locale <locale> [--json]` | Create an empty locale file containing every manifest tag. Accepts any valid BCP-47 style additional locale. Fails if the locale file already exists. A bundle `.i18n` file cannot represent a locale with zero messages, so when the manifest has no messages and the project uses bundle layout, `new-locale` fails with a clear error instead of reporting a locale that would not persist; add a message first or use split layout. `--json` prints `{locale, path, format, layout}`. When messages exist, creating a locale refreshes `go_output` and configured `generate` targets so hover comments with all translations stay fresh. |
 | `ain add [source] [--translation <locale>=<text>]... [--file path] [--stdin] [--interactive]` | Add a primary-language source message (or return the existing tag). Assigns the next slot/tag, writes the manifest and primary locale entry, scaffolds empty entries in other locales, applies `--translation` values, and refreshes the Go output and all `generate` targets. `--translation` is repeatable; any additional locale named there is auto-created if missing; passing the primary locale is an error. Source input: positional `"Text"`, `-` or `--stdin`, `--file <path>`, or `--interactive` (prompts for the source message). On an interactive terminal, when no `--translation` is given (and not `--interactive`), `add` prompts for missing translations of existing locales; blank skips. Pass `--no-prompt` for scripts/CI; prompts are also skipped when stdin is not a terminal, with `--json`, or with `--dry-run`. Source whitespace is preserved (file/stdin/`-` drop one final line ending unless `--exact`). Optional metadata: `--key`, `--context`, `--description`, `--namespace`, `--scope`; `--batch-file <json|ndjson>`, `--dry-run`, `--no-generate`, `--no-prompt`, `--json`. When `--key` is omitted, a deterministic semantic key is derived from the source slug (collision-suffixed when needed) and written to the manifest; existing unkeyed messages in the manifest are also backfilled on add/update. |
 | `ain set <locale> (--source "Source" [--context <text>] \| --key <key> \| --tag <UNID>) --text "translation" [--json]` | Set one translation by exact source text (with optional context disambiguation), semantic key, or tag; refreshes `go_output` (whose hover comments embed all locale translations) and configured codegen targets so generated outputs stay fresh. The locale must already exist. Ambiguous duplicate sources fail with the candidate keys/contexts. `--json` prints the locale, selector fields, text, and `updated: true`. |
 | `ain search <query> [--locale <locale>] [--limit <n>] [--json]` | Search catalog messages by tag/UNID, generated variable, semantic key, source text or translations (case-insensitive); `--locale` restricts translation matching; `--limit` caps results. JSON rows include `match_kind` (`manifest` or `translation`). |
-| `ain update [--quiet] [--json]` | Backfill missing semantic keys for unkeyed manifest messages (deterministic source-slug keys with collision suffix), refresh manifest reference locations, regenerate the Go output and all configured `generate` targets, scaffold missing tags in existing locale files, and incrementally refresh the SQLite variable-location index (`backend/i18n/locations.sqlite` or `locations_db`): when the semantic-key/tag/source fingerprint matches, files whose `size` and nanosecond `mtime_ns` match `indexed_files` reuse stored rows without reading content; otherwise SHA-256 distinguishes metadata-only changes (rows kept) from changed/new content (re-parsed, replacing that file's rows). A missing/changed semantic-key fingerprint forces a full reparse of scanned files; deleted files are removed. `ignore` patterns and `.ai18nignore`/`ai18nIgnore` files are honored. Does not change the seed or existing tags. `--quiet` prints only the summary line and suppresses the per-target `generated ...` listing; it cannot be combined with `--json`. `--json` prints `{messages, usages, vars, added, generated}` where `generated` lists the resolved Go/codegen output paths. |
-| `ain check [--json] [--max-unused <n>]` | Validate everything and exit non-zero on any violation (manifest/seed/tag integrity, `locale_codes`, locale completeness, format verbs and `{placeholders}`, reference locations, generated freshness, frontend references/dynamic keys, raw literal calls). `--json` prints a machine-readable report. `--max-unused <n>` fails when unused messages exceed `n` (`0` fails on any unused); config `unused_threshold` provides the same gate. |
+| `ain update [--quiet] [--json]` | Backfill missing semantic keys for unkeyed manifest messages (deterministic source-slug keys with collision suffix), refresh manifest reference locations, regenerate the Go output and all configured `generate` targets, scaffold missing tags in existing locale files, and incrementally refresh the SQLite variable-location index (`backend/i18n/locations.sqlite` or `locations_db`): when the semantic-key/tag/source fingerprint matches, files whose `size` and nanosecond `mtime_ns` match `indexed_files` reuse stored rows without reading content; otherwise SHA-256 distinguishes metadata-only changes (rows kept) from changed/new content (re-parsed, replacing that file's rows). A missing/changed semantic-key fingerprint forces a full reparse of scanned files; deleted files are removed. `ignore` patterns and `.ai18nignore`/`ai18nIgnore` files are honored. Does not change the seed or existing tags. `--quiet` prints only the summary line and suppresses the per-target `generated ...` listing; combined with `--json` it emits a compact structured report (`{messages, usages, vars, added, changed, changed_files, provenance_only}`) without the `generated` path list. `--json` alone prints `{messages, usages, vars, added, changed, changed_files, provenance_only, generated}` where `generated` lists the resolved Go/codegen output paths, `changed`/`changed_files` report how many tracked outputs changed (manifest, locale files, Go output, configured targets), and `provenance_only` is true when every changed file differs only in its provenance version header (human summary appends `(provenance version header only)`). `added` is always a JSON object (`{}` when none). |
+| `ain check [--json] [--verbose] [--max-unused <n>]` | Validate everything and exit non-zero on any violation (manifest/seed/tag integrity, `locale_codes`, locale completeness, format verbs and `{placeholders}`, reference locations, generated freshness, frontend references/dynamic keys, raw literal calls). `--json` prints a machine-readable report (including all per-entry violations). When more than one stale manifest location exists, human output collapses them into one `manifest has N stale location entries (run "ain update")` summary; `--verbose` prints each per-entry stale line instead. `--max-unused <n>` fails when unused messages exceed `n` (`0` fails on any unused); config `unused_threshold` provides the same gate. |
 | `ain generate [--language <lang> --out <path> [--package pkg] [--namespace ns] [--class Name] [--locale locale] [--template path] [--runtime-import specifier] [--message-namespace list] [--message-scope scope] [--message-keys list \| --message-keys-file path]] [--json]` | With no `--language`: refresh `go_output` (when enabled) and every configured `generate` target (fails if neither is configured). With `--language <lang> --out <path>` (or `--output <path>`): generate one interface. Supported languages: `go`, `go_runtime`, `namespace_manifest`, `key_map`, `locale_json`, `locale_json_keyed`, `markdown`/`template`, `python`, `javascript` (`js`), `typescript` (`ts`), `react`, `vue`, `vue_runtime`, `angular`, `rust`, `php`, `java`, `csharp` (`cs`, `c#`), `ruby` (`rb`), `kotlin` (`kt`). Options: `--package` for Go/Java/Kotlin, `--namespace` for PHP/C#, `--class` for PHP/Java/C#/Kotlin, `--locale` for locale_json/locale_json_keyed/markdown, `--template` for markdown/template, `--runtime-import` for a `vue` target to re-export a shared `vue_runtime` module, and `--message-namespace` / `--message-scope` / `--message-keys` / `--message-keys-file` to filter messages before rendering (also supported as config target fields `message_namespace`, `message_scope`, `message_keys`, `message_keys_file`). `--message-keys` accepts comma-separated semantic-key/tag exact values or `path.Match` globs (`*` selects all); config `message_keys` also accepts a YAML/JSON list, and `message_keys_file` (or `--message-keys-file <path>`, relative to the project root) reads one or more comma-separated patterns per line, ignoring blank lines and `#` comments. A pattern matches when it matches a message's semantic key or stable tag. `--message-keys` and `--message-keys-file` are mutually exclusive. All filters combine with AND. `--json` prints `{generated:[...]}` (plus `language` for a single-language run). |
 | `ain missing [--json]` | List untranslated or empty entries as `locale<TAB>tag<TAB>source`. `--json` prints a machine-readable list. |
 | `ain scan [--json] [--strict]` | Scan configured source directories for definite raw `i18n.M("literal")` calls (**errors**) and suspected hardcoded user-facing text (**warnings**). Reported errors exit `1` (they cannot be suppressed by `scan_ignore_kinds` or `scan_allowlist`; line/file ignore markers and path ignore rules still exclude lines/files); warnings exit `0` unless `--strict` is passed. `--json` prints the `ScanReport`. Scans honor config `ignore`, directory `.ai18nignore`/`ai18nIgnore` files, scanner-only `scan_ignore`, exact-warning `scan_allowlist`, warning-kind suppression `scan_ignore_kinds` (for example `[go_error_text, go_http_error]`; neither option suppresses errors), and built-in skips. |
 | `ain locations [--tag <tag>] [--variable <name>] [--source <text>] [--file <path>] [--json]` | Query the SQLite variable-location index maintained incrementally by `ain update` (disabled with `locations_db: none`). Prints `file:line<TAB>start-end<TAB>tag<TAB>variable<TAB>source` rows (`variable` is the generated variable name or `key:<semantic-key>` for a semantic-key literal row) (or a JSON array with 1-based `line` and 0-based `start_byte`/`end_byte` offsets of the `i18n.VarName` selector or key string literal). Fails with `locations database not found ... (run "ain update" first)` until `update` has created it, or with `locations index is disabled (locations_db: none)` when the index is disabled. |
-| `ain watch [--interval <duration>] [--once] [--json]` | Run an initial `update`, then poll scanned Go source files' metadata (path, size, nanosecond mtime) at the interval (default `watch_interval` or `30s`; allowed `100ms..24h`) and run `update` incrementally whenever it changes; `update` reads/hashes/parses only changed files through the incremental index. Prints the update summary per run; stops cleanly on SIGINT/SIGTERM. `--once` runs one update and exits. `--json` emits the same `{messages, usages, vars, added, generated}` report as `update --json` (NDJSON, one object per event while watching). Watch uses portable metadata polling (no OS event API), verified on macOS/Linux; Windows binaries are published but Windows watch is not yet tested. |
+| `ain watch [--interval <duration>] [--once] [--json]` | Run an initial `update`, then poll scanned Go source files' metadata (path, size, nanosecond mtime) at the interval (default `watch_interval` or `30s`; allowed `100ms..24h`) and run `update` incrementally whenever it changes; `update` reads/hashes/parses only changed files through the incremental index. Prints the update summary per run; stops cleanly on SIGINT/SIGTERM. `--once` runs one update and exits. `--json` emits the same `{messages, usages, vars, added, changed, changed_files, provenance_only, generated}` report as `update --json` (NDJSON, one object per event while watching). Watch uses portable metadata polling (no OS event API), verified on macOS/Linux; Windows binaries are published but Windows watch is not yet tested. |
 | `ain status [--json]` | Summarize the manifest path, seed, primary locale, locales, message count, missing counts per locale, and check violations. Informational only: exits `0` even when violations exist (use `ain check` as a CI gate). |
 | `ain doctor [--json]` | Read-only diagnostics: manifest/seed/tag/order integrity, duplicate keys/sources/contexts, locale gaps, placeholder/format-verb issues, generated freshness, SQLite index status, and actionable workflow hints. Exits `0` when healthy and `1` when issues are found. |
 | `ain migrate <legacy.json> [--dry-run] [--no-generate] [--namespace <name>] [--namespace-from <map.json>] [--scope <scope>] [--mapping-out <path>] [--json]` | Import a legacy nested JSON catalog (`{"ui":{"login":{"submit":"Sign in"}}}` → key `ui.login.submit`). Leaf objects may carry `source`, `translations`, `key`, `context`, `description`, `namespace`, and `scope`. `--namespace-from` maps semantic keys/globs to namespaces, `--scope` supplies a default scope, and `--mapping-out` writes `key -> tag/variable` JSON. Atomic; existing messages with the same key and source are reused. The report includes `mappings` and `source_collisions` (duplicate-source groups with aligned `tags`/`keys`/`contexts`/`namespaces`/`scopes` arrays and differing translations by locale). |
@@ -87,7 +89,7 @@ Separate config file options (also see the field table in
 - `--seed` and `--random-seed` are mutually exclusive; both are for deliberate
   separate tag namespaces and print a reset-all-tags warning in human mode
   (`--json` reports `custom_seed` and seed metadata instead). `--seed`
-  accepts any non-blank plain seed string used with handyid Basic mode;
+  accepts any non-blank plain seed string without control characters used with handyid Basic mode (surrounding whitespace is trimmed);
   handyid structured seed values (serialized `...HIDSEED1...` form) are rejected. `--random-seed`
   generates a random plain seed string (32 lowercase hex characters) for
   handyid Basic mode. The resolved seed (default, custom, or generated) is
@@ -146,10 +148,10 @@ never prompt.
 Print output:
 
 ```text
-$ ain add "Repay Shareholder Loan" --translation zh-CN="偿还股东借款"
-ai18n: added message DrFj "Repay Shareholder Loan" variable=EN_DrFj_repay_shareholder_loan
-  Go usage: i18n.M(i18n.EN_DrFj_repay_shareholder_loan)
-  metadata: key="repay_shareholder_loan"
+$ ain add "Hello World" --translation zh-CN="你好世界"
+ai18n: added message DrFj "Hello World" variable=EN_DrFj_hello_world
+  Go usage: i18n.M(i18n.EN_DrFj_hello_world)
+  metadata: key="hello_world"
 ai18n: set zh-CN translation for DrFj
 ```
 
@@ -164,18 +166,18 @@ ai18n: set zh-CN translation for JF34
 Adding an existing source prints:
 
 ```text
-ai18n: existing message DrFj "Repay Shareholder Loan" variable=EN_DrFj_repay_shareholder_loan
+ai18n: existing message DrFj "Hello World" variable=EN_DrFj_hello_world
 ```
 
 Examples:
 
 ```bash
 # Positional source plus repeated translations
-ain add "Invoice overdue" \
-  --translation ja-JP="請求書の期限が切れています" \
-  --translation fr-FR="Facture en retard" \
-  --translation it-IT="Fattura scaduta" \
-  --translation de-DE="Rechnung überfällig"
+ain add "Thank you" \
+  --translation ja-JP="ありがとう" \
+  --translation fr-FR="Merci" \
+  --translation it-IT="Grazie" \
+  --translation de-DE="Danke"
 
 # Source text from a file or stdin
 ain add --file messages/error-copy.txt --translation es-ES="Error al guardar los cambios"
@@ -258,7 +260,7 @@ source; other locales get empty strings), regenerates `go_output` plus every
 configured `generate` target, and incrementally refreshes the SQLite
 variable-location index (default `backend/i18n/locations.sqlite`; override
 with `locations_db` or `init --locations-db`). `--json` reports
-`{messages, usages, vars, added, generated}`; `generated` lists the resolved
+`{messages, usages, vars, added, changed, changed_files, provenance_only, generated}`; `generated` lists the resolved
 output paths written by this update. The refresh compares each
 scanned Go file's `size` and nanosecond `mtime_ns` with `indexed_files`: when
 both match, the stored `message_locations` rows are reused without reading the
@@ -277,7 +279,7 @@ the SQLite index; run `update` before `ain locations`. Output summary
 (followed by one line per generated `generate` target):
 
 ```text
-ai18n: updated manifest messages=2 usages=2 vars=2 new_tags=map[]
+ai18n: updated manifest messages=2 usages=2 vars=2 new_tags=map[] changed=1
 ai18n: generated react interface -> /path/to/frontend/src/i18n/messages.ts
 ai18n: generated vue interface -> /path/to/frontend/src/i18n/messages.ts
 ```
@@ -286,12 +288,15 @@ Pass `--quiet` to print only the summary line (useful when many per-namespace
 targets would otherwise produce a long target listing):
 
 ```text
-ai18n: updated manifest messages=2 usages=2 vars=2 new_tags=map[]
+ai18n: updated manifest messages=2 usages=2 vars=2 new_tags=map[] changed=1
 ```
 
-`--quiet` cannot be combined with `--json` and exits `2` as a usage error when
-both are passed. `--json` output is unchanged:
-`{messages, usages, vars, added, generated}`.
+`--quiet --json` is supported and emits the compact structured report
+(`messages`, `usages`, `vars`, `added`, `changed`, `changed_files`,
+`provenance_only`) without the `generated` array. `--json` alone emits
+`{messages, usages, vars, added, changed, changed_files, provenance_only, generated}`.
+When every changed file differs only in its provenance version header, the
+human summary appends ` (provenance version header only)`.
 
 ### `check`
 
@@ -307,7 +312,7 @@ On failure it prints up to 80 violations to standard error:
 
 ```text
 ai18n: FAIL (2)
-  - locale zh-CN missing tag DrFj ("Repay Shareholder Loan")
+  - locale zh-CN missing tag DrFj ("Hello World")
   - messages_gen.go is stale or missing (run "ain update")
 hint: run 'ain missing' to list untranslated sources, then 'ain set <locale> --source "<Source>" --text "<translation>"'
 ```
@@ -384,7 +389,7 @@ summary. `--json` prints:
 
 ```json
 [
-  { "locale": "zh-CN", "tag": "DrFj", "source": "Repay Shareholder Loan" }
+  { "locale": "zh-CN", "tag": "DrFj", "source": "Hello World" }
 ]
 ```
 
@@ -460,7 +465,9 @@ ai18n` in the first 2 KiB, `_pb.ts`/`_pb.js` generated protocol files, Go files
 with the standard `// Code generated ... DO NOT EDIT.` header before the
 package clause (for example protobuf, Connect, or sqlc outputs), and configured
 generated output paths (`go_output` plus every `generate[].output`) are
-skipped. Date/time placeholder tokens (`YYYY-MM-DD`, `MM/YY`, `HH:mm`,
+skipped. Config `generated_file_patterns` adds `path.Match` globs (base name or
+root-relative path) skipped by both `ain scan` and `frontend_source_dirs`
+scanning for other generated outputs. Date/time placeholder tokens (`YYYY-MM-DD`, `MM/YY`, `HH:mm`,
 `YYYY年MM月`, and similar) in JSX/Vue text or string attributes are not
 reported as hardcoded copy. Directories named with a leading dot plus
 `node_modules`, `vendor`, `dist`, `build`, `bin`, `tmp`, `testdata`, `tests`,
@@ -509,7 +516,7 @@ error:
 
 ```text
 $ ain locations
-backend/server/handler.go:13	374-412	DrFj	EN_DrFj_repay_shareholder_loan	Repay Shareholder Loan
+backend/server/handler.go:13	374-412	DrFj	EN_DrFj_hello_world	Hello World
 backend/server/handler.go:18	583-611	JF34	EN_JF34_welcome_name	Welcome, {name}
 ai18n: 2 location(s)
 ```
@@ -550,7 +557,7 @@ SQLite index for changed files, manifest locations, and all generated files)
 and prints:
 
 ```text
-ai18n: updated manifest messages=2 usages=2 vars=2 new_tags=map[]
+ai18n: updated manifest messages=2 usages=2 vars=2 new_tags=map[] changed=1
 ```
 
 - `--interval <duration>` overrides the polling interval (default: config
@@ -567,7 +574,7 @@ report any issues and use `ain update`/`ain check` as fallbacks. On WSL2,
 prefer a native ext4 directory such as `~/project` when possible.
 
 The command stops cleanly on SIGINT/SIGTERM. `--json` emits the
-`{messages, usages, vars, added, generated}` object for `--once`, or one JSON
+`{messages, usages, vars, added, changed, changed_files, provenance_only, generated}` object for `--once`, or one JSON
 object per update line (NDJSON) while watching. Inside `update`, unchanged files
 (same size and nanosecond mtime) reuse stored rows without reading content
 when the semantic-key/tag/source fingerprint matches; a missing/changed
@@ -590,13 +597,17 @@ informational and exits `0` even with violations. `--json` emits:
   "manifest": "backend/i18n/manifest.json",
   "seed": "ai18n",
   "seed_display": "ai18n",
-  "seed_kind": "legacy",
+  "seed_kind": "plain",
   "seed_profile": "basic",
   "seed_min_length": 4,
   "seed_max_length": 12,
   "seed_checksum": false,
   "seed_readability": false,
   "seed_cryptographic": false,
+  "generator_version": "v1.1.1",
+  "generator_version_source": "cli",
+  "cli_version": "v1.1.1",
+  "generated_version_pinned": false,
   "primary_locale": "en-US",
   "locales": ["en-US", "zh-CN"],
   "messages": 2,
@@ -608,7 +619,11 @@ informational and exits `0` even with violations. `--json` emits:
 ```
 
 `config` is omitted when the config file does not exist; `missing` maps each
-locale with missing entries to its count.
+locale with missing entries to its count. `generator_version` is the effective
+provenance version written to generated headers, `generator_version_source` is
+`config:generated_version`, `cli`, or `default`, `cli_version` is the running
+CLI binary version, and `generated_version_pinned` is true when the version is
+pinned by config.
 
 ### `export` and `import`
 
@@ -685,7 +700,7 @@ prompt, and error conventions):
 - `ain add --json` / `add --batch-file ... --json`: `MessageInfo` or
   `AddBatchReport`.
 - `ain set --json`: `{locale, key?, tag?, source?, context?, text, updated}`.
-- `ain update --json`: `{messages, usages, vars, added, generated}`.
+- `ain update --json`: `{messages, usages, vars, added, changed, changed_files, provenance_only, generated}`; with `--quiet --json`, the same object without `generated`.
 
 - `ain generate --json`: `{generated: [...], language?}`.
 
@@ -693,20 +708,30 @@ prompt, and error conventions):
 
   ```json
   {
+    "ok": true,
     "locales": ["en-US", "zh-CN"],
     "messages": 2,
     "vars": 2,
     "usages": 0,
+    "go_usages": 0,
     "used": 0,
-    "frontend_usages": 0,
-    "frontend_dynamic_usages": 0,
-    "frontend_used": 0,
     "unused": 2,
+    "stale_locations": 0,
+    "generator_version": "v1.1.1",
     "violations": []
   }
   ```
 
-  `violations` is always an array (`[]` when valid). `used` counts messages
+  `ok` is `true` exactly when `violations` is empty; `violations` is always an
+  array (`[]` when valid). `usages` is the legacy name for Go usage locations
+  and equals `go_usages` (frontend counts are reported separately as
+  `frontend_usages`/`frontend_dynamic_usages`/`frontend_used`; do not treat
+  `usages` as total frontend+backend usage). `stale_locations` is always present and counts stale
+  manifest location violations (`0` when none). `generator_version` reports the
+  effective provenance version used for generated headers. Freshness checking
+  intentionally compares generated files after masking the provenance
+  `version=` token, so generated files carrying a different generator version
+  pass `check` while any body change still fails. `used` counts messages
   referenced by Go locations or frontend scanning; `frontend_usages`,
   `frontend_dynamic_usages`, and `frontend_used` are omitted when zero
   (`omitempty`). `frontend_used` counts distinct frontend-visible messages
@@ -735,13 +760,17 @@ prompt, and error conventions):
   `len(violations) == 0`); always includes full `seed`, short `seed_display`,
   and decoded `seed_kind`/`seed_profile`/`seed_min_length`/`seed_max_length`/
   `seed_checksum`/`seed_readability`/`seed_cryptographic` (always false in
-  Basic mode; default short seed `"ai18n"`: legacy/basic/4–12). Human
+  Basic mode; default short seed `"ai18n"`: plain/basic/4–12). Human
   `status` shows `profile=<profile>` (`basic` for valid seeds; `invalid` when
   the seed is invalid) on its manifest/seed line.
 - `ain doctor --json`: the `DoctorReport` object (`ok`, metadata counts,
-  locale list, violations, hints, full `seed`, short `seed_display`, and the
-  same decoded seed diagnostics; fields are always present, even for short
-  seeds). Human `doctor` shows `profile=<profile>` on its schema line.
+  locale list, violations, hints, full `seed`, short `seed_display`, the same
+  decoded seed diagnostics, and version provenance fields `generator_version`,
+  `generator_version_source`, `cli_version`, `generated_version_pinned`; fields
+  are always present, even for short seeds). When `generated_version` is pinned
+  to a value differing from the running CLI binary version, `hints` includes a
+  reminder to bump the pin on release upgrades. Human `doctor` shows
+  `profile=<profile>` on its schema line.
 - `ain init` human output includes `profile=basic` after the concise seed
   display; all catalog seeds use handyid Basic mode.
 
@@ -758,7 +787,7 @@ prompt, and error conventions):
   `ain import --json`: `{path, rows, changed, locales, ignored_columns}`.
 
 - `ain watch --json` (and `--once --json`): update report
-  `{messages, usages, vars, added, generated}` per event (NDJSON while
+  `{messages, usages, vars, added, changed, changed_files, provenance_only, generated}` per event (NDJSON while
   watching).
 
 - `ain version --json`: `{name, version, os, arch}`;
@@ -866,7 +895,6 @@ ain status --json | jq '.missing_total'
 | `message_keys and message_keys_file cannot be used together` / `--message-keys and --message-keys-file cannot be used together` | A target or one-off `generate` sets both inline keys and a key file. Pick one (config: `generate[<n>]:` prefix; CLI is a usage error, exit `2`). |
 | `message_keys must not be an empty list` / `message_keys must be a string or list of strings` | A config `message_keys` value is an explicit empty YAML/JSON list (`[]`) or has the wrong type. Use a comma-separated string, a non-empty list of semantic-key/tag strings/globs, or omit the field for no filter. |
 | `message_keys_file <path> contains no patterns` / `message_keys_file <path>: ...` | The key allowlist file has no non-comment patterns, or cannot be read. Add at least one pattern or fix the path relative to the project root. |
-| `--quiet cannot be combined with --json` | `ain update --quiet` is for human-readable summary output; drop `--json` or omit `--quiet`. |
 
 ## Related documentation
 

@@ -19,6 +19,7 @@ balances and activity logs live in memory and reset when the server restarts.
 Locale source is the default aggregate `backend/i18n/locales/all.i18n` (human-editable `.i18n` format):
 
 ```text
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 "3FjP":
   en-US:
     "Coffee"
@@ -45,6 +46,7 @@ and rendered by the frontend.
 ## Run
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 # From repository root: generate JavaScript/Angular interfaces and JSON locale artifacts
 go run ./cmd/ain --root examples/angular generate
 
@@ -75,6 +77,7 @@ unit-testable without Express); HTTP routes live in
 `backend/server/app.mjs`. Catalog commands from repository root:
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 go run ./cmd/ain --root examples/angular check
 go run ./cmd/ain --root examples/angular scan
 go run ./cmd/ain --root examples/angular generate
@@ -95,6 +98,7 @@ Generated ai18n outputs (`backend/server/messages.mjs`, `frontend/src/i18n/messa
 ## Cleanup after testing
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 rm -rf examples/angular/backend/node_modules examples/angular/backend/package-lock.json \
   examples/angular/frontend/node_modules examples/angular/frontend/dist \
   examples/angular/frontend/package-lock.json examples/angular/frontend/.angular \

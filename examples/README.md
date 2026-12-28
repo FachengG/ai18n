@@ -29,6 +29,7 @@ Exact tested library versions are recorded in each example README and in
 ## Checks and tests
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 # from the repository root
 make example-check          # generate/check + backend unit tests
 make example-matrix         # + scan --strict, README links

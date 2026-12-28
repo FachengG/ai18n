@@ -20,6 +20,7 @@ restarts.
 Locale source is the default aggregate `backend/i18n/locales/all.i18n` (human-editable `.i18n` format):
 
 ```text
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 "3FjP":
   en-US:
     "Coffee"
@@ -46,6 +47,7 @@ and rendered by the frontend.
 ## Run
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 # From repository root: generate Python/React interfaces and JSON locale artifacts
 go run ./cmd/ain --root examples/react generate
 
@@ -76,6 +78,7 @@ without Flask); HTTP routes live in `backend/app/server.py`. Catalog commands
 from repository root:
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 go run ./cmd/ain --root examples/react check
 go run ./cmd/ain --root examples/react scan
 go run ./cmd/ain --root examples/react generate
@@ -95,6 +98,7 @@ Generated ai18n outputs (`backend/app/i18n/messages.py`, `frontend/src/i18n/mess
 ## Cleanup after testing
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 rm -rf examples/react/backend/.venv examples/react/backend/__pycache__ \
   examples/react/backend/app/__pycache__ examples/react/backend/app/i18n/__pycache__ \
   examples/react/backend/tests/__pycache__ \

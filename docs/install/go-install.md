@@ -36,7 +36,7 @@ go install -ldflags "-s -w -X main.Version=$(git describe --tags --always)" ./cm
 
 ```bash
 ain init --source-locale en-US
-ain add "Repay Shareholder Loan" --translation zh-CN="偿还股东借款"
+ain add "Hello World" --translation zh-CN="你好世界"
 ain update
 ain check
 ain export translations.csv

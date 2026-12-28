@@ -9,6 +9,7 @@ agents inside the catalog instead of scattering hardcoded strings.
 ## The core loop
 
 ```text
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 agent edits code
   ├─ needs new copy  -> ain add "Source" --translation xx-YY="..."
   ├─ changes copy    -> ain set <locale> --source "Source" --text "..."
@@ -157,6 +158,7 @@ than weakening the rule globally.
 ## Suggested agent prompt
 
 ```text
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 You are working in an ai18n project.
 - Never hardcode user-facing text. Find it with `ain scan`.
 - Add new copy with `ain add "<primary text>" --translation <locale>="<text>" ...`.

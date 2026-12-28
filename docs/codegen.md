@@ -31,20 +31,20 @@ for complete runtime examples per stack.
 
 | Language | Aliases | `package` | `namespace` | `class` | Generated shape |
 | --- | --- | --- | --- | --- | --- |
-| `go` | — | Yes (default `i18n`) | — | — | `const EN_DrFj_repay_shareholder_loan = "DrFj"` |
-| `python` | — | — | — | — | `EN_DrFj_repay_shareholder_loan = "DrFj"` |
-| `javascript` | `js` | — | — | — | `export const EN_DrFj_repay_shareholder_loan = "DrFj";` |
-| `typescript` | `ts` | — | — | — | `export const EN_DrFj_repay_shareholder_loan = "DrFj";` |
+| `go` | — | Yes (default `i18n`) | — | — | `const EN_DrFj_hello_world = "DrFj"` |
+| `python` | — | — | — | — | `EN_DrFj_hello_world = "DrFj"` |
+| `javascript` | `js` | — | — | — | `export const EN_DrFj_hello_world = "DrFj";` |
+| `typescript` | `ts` | — | — | — | `export const EN_DrFj_hello_world = "DrFj";` |
 | `react` | — | — | — | — | Lowercase constants + `I18nProvider`, `useI18n`, `LocaleCatalogs` |
 | `vue` | — | — | — | — | Lowercase constants + `createI18n`, `provideI18n`, `useI18n`, `I18nInjectionKey` |
 | `vue_runtime` | — | — | — | — | Vue runtime helpers only (no constants/messageKeys), for shared per-namespace runtime modules |
 | `angular` | — | — | — | — | Lowercase constants + `@Injectable` `I18nService` (`configure` + `t`), `LocaleCatalogs` |
-| `rust` | — | — | — | — | `pub const EN_DrFj_repay_shareholder_loan: &str = "DrFj";` |
-| `php` | — | — | Yes | Yes (default `Messages`) | `public const EN_DrFj_repay_shareholder_loan = "DrFj";` in a final class |
-| `java` | — | Yes | — | Yes (default `Messages`) | `public static final String EN_DrFj_repay_shareholder_loan = "DrFj";` |
-| `csharp` | `cs`, `c#` | — | Yes | Yes (default `Messages`) | `public const string EN_DrFj_repay_shareholder_loan = "DrFj";` in `public static class` |
-| `ruby` | `rb` | — | — | — | `EN_DrFj_repay_shareholder_loan = "DrFj"` (top-level) |
-| `kotlin` | `kt` | Yes | — | Yes (default `Messages`) | `const val EN_DrFj_repay_shareholder_loan = "DrFj"` in `object` |
+| `rust` | — | — | — | — | `pub const EN_DrFj_hello_world: &str = "DrFj";` |
+| `php` | — | — | Yes | Yes (default `Messages`) | `public const EN_DrFj_hello_world = "DrFj";` in a final class |
+| `java` | — | Yes | — | Yes (default `Messages`) | `public static final String EN_DrFj_hello_world = "DrFj";` |
+| `csharp` | `cs`, `c#` | — | Yes | Yes (default `Messages`) | `public const string EN_DrFj_hello_world = "DrFj";` in `public static class` |
+| `ruby` | `rb` | — | — | — | `EN_DrFj_hello_world = "DrFj"` (top-level) |
+| `kotlin` | `kt` | Yes | — | Yes (default `Messages`) | `const val EN_DrFj_hello_world = "DrFj"` in `object` |
 | `go_runtime` | — | Yes (default `i18n`) | — | — | Self-contained Go runtime with inline manifest/locale data (`Translate`, `TranslateForScope`, `Catalog`, `CatalogForScope`, `CatalogKeyed`, `CatalogSHA256`, `ServerContractVersion`, `MessageKey`) |
 | `namespace_manifest` | — | — | — | — | JSON `{schema_version, source_locale, namespaces: [{name, messages, locales, locale_hashes}]}` grouped by namespace |
 | `key_map` | — | — | — | — | TS `export const messageKeys` (semantic key -> tag) plus `resolveMessageKey` for shared lazy chunks |
@@ -102,7 +102,8 @@ keys visually:
   order remain manifest/slot order; tags themselves are seeded PRP values.
 
 `ain update --quiet` prints only the summary line and suppresses the per-target
-`generated ...` listing (it cannot be combined with `--json`).
+`generated ...` listing; combined with `--json` it emits the compact structured
+report without `generated` paths.
 
 ## Generated file shapes
 
@@ -119,8 +120,8 @@ package i18n
 
 // Generated message keys (source text + stable variable-length tag suffix).
 var (
-	// EN_DrFj_repay_shareholder_loan is "Repay Shareholder Loan" (DrFj). Translations: en-US="Repay Shareholder Loan"; zh-CN="偿还股东借款".
-	EN_DrFj_repay_shareholder_loan = MessageKey{source: "Repay Shareholder Loan", tag: "DrFj"}
+	// EN_DrFj_hello_world is "Hello World" (DrFj). Translations: en-US="Hello World"; zh-CN="你好世界".
+	EN_DrFj_hello_world = MessageKey{source: "Hello World", tag: "DrFj"}
 
 	// EN_JF34_welcome_name is "Welcome, {name}" (JF34). Translations: en-US="Welcome, {name}"; zh-CN="欢迎，{name}".
 	EN_JF34_welcome_name = MessageKey{source: "Welcome, {name}", tag: "JF34"}
@@ -175,11 +176,11 @@ show only the source/tag portion; real generated comments append the
 
 package i18n
 
-// EN_JehP_invoice_overdue is "Invoice overdue" (JehP). Translations: en-US="Invoice overdue"; zh-CN="发票已逾期".
-const EN_JehP_invoice_overdue = "JehP"
+// EN_JehP_thank_you is "Thank you" (JehP). Translations: en-US="Thank you"; zh-CN="谢谢".
+const EN_JehP_thank_you = "JehP"
 
-// EN_DrFj_repay_shareholder_loan is "Repay Shareholder Loan" (DrFj). Translations: en-US="Repay Shareholder Loan"; zh-CN="偿还股东借款".
-const EN_DrFj_repay_shareholder_loan = "DrFj"
+// EN_DrFj_hello_world is "Hello World" (DrFj). Translations: en-US="Hello World"; zh-CN="你好世界".
+const EN_DrFj_hello_world = "DrFj"
 ```
 
 If you use a generic `go` target, set `go_output` to `"none"` so both
@@ -190,14 +191,14 @@ generators do not write the same file.
 ```python
 # Code generated by ai18n for python. DO NOT EDIT.
 
-# Invoice overdue. Translations: en-US="Invoice overdue"; zh-CN="发票已逾期".
-EN_JehP_invoice_overdue = "JehP"
+# Thank you. Translations: en-US="Thank you"; zh-CN="谢谢".
+EN_JehP_thank_you = "JehP"
 
 # Welcome, {name}
 EN_JF34_welcome_name = "JF34"
 
-# Repay Shareholder Loan
-EN_DrFj_repay_shareholder_loan = "DrFj"
+# Hello World
+EN_DrFj_hello_world = "DrFj"
 ```
 
 ### JavaScript / TypeScript
@@ -205,14 +206,14 @@ EN_DrFj_repay_shareholder_loan = "DrFj"
 ```ts
 // Code generated by ai18n. DO NOT EDIT.
 
-/** Invoice overdue */
-export const EN_JehP_invoice_overdue = "JehP";
+/** Thank you */
+export const EN_JehP_thank_you = "JehP";
 
 /** Welcome, {name} */
 export const EN_JF34_welcome_name = "JF34";
 
-/** Repay Shareholder Loan */
-export const EN_DrFj_repay_shareholder_loan = "DrFj";
+/** Hello World */
+export const EN_DrFj_hello_world = "DrFj";
 ```
 
 ### Rust
@@ -222,11 +223,11 @@ export const EN_DrFj_repay_shareholder_loan = "DrFj";
 
 #![allow(non_upper_case_globals)]
 
-/// Invoice overdue
-pub const EN_JehP_invoice_overdue: &str = "JehP";
+/// Thank you
+pub const EN_JehP_thank_you: &str = "JehP";
 
-/// Repay Shareholder Loan
-pub const EN_DrFj_repay_shareholder_loan: &str = "DrFj";
+/// Hello World
+pub const EN_DrFj_hello_world: &str = "DrFj";
 ```
 
 ### PHP
@@ -243,11 +244,11 @@ namespace App\I18n;
 
 final class Messages
 {
-    // Invoice overdue
-    public const EN_JehP_invoice_overdue = "JehP";
+    // Thank you
+    public const EN_JehP_thank_you = "JehP";
 
-    // Repay Shareholder Loan
-    public const EN_DrFj_repay_shareholder_loan = "DrFj";
+    // Hello World
+    public const EN_DrFj_hello_world = "DrFj";
 
 }
 ```
@@ -264,11 +265,11 @@ package com.example.i18n;
 public final class Messages {
     private Messages() {}
 
-    // Invoice overdue
-    public static final String EN_JehP_invoice_overdue = "JehP";
+    // Thank you
+    public static final String EN_JehP_thank_you = "JehP";
 
-    // Repay Shareholder Loan
-    public static final String EN_DrFj_repay_shareholder_loan = "DrFj";
+    // Hello World
+    public static final String EN_DrFj_hello_world = "DrFj";
 
 }
 ```
@@ -286,11 +287,11 @@ namespace App.I18n
 {
     public static class Messages
     {
-        // Invoice overdue
-        public const string EN_JehP_invoice_overdue = "JehP";
+        // Thank you
+        public const string EN_JehP_thank_you = "JehP";
 
-        // Repay Shareholder Loan
-        public const string EN_DrFj_repay_shareholder_loan = "DrFj";
+        // Hello World
+        public const string EN_DrFj_hello_world = "DrFj";
 
     }
 }
@@ -303,14 +304,14 @@ namespace App.I18n
 ```ruby
 # Code generated by ai18n for ruby. DO NOT EDIT.
 
-# Invoice overdue. Translations: en-US="Invoice overdue"; zh-CN="发票已逾期".
-EN_JehP_invoice_overdue = "JehP"
+# Thank you. Translations: en-US="Thank you"; zh-CN="谢谢".
+EN_JehP_thank_you = "JehP"
 
 # Welcome, {name}
 EN_JF34_welcome_name = "JF34"
 
-# Repay Shareholder Loan
-EN_DrFj_repay_shareholder_loan = "DrFj"
+# Hello World
+EN_DrFj_hello_world = "DrFj"
 ```
 
 ### Kotlin (`kotlin`, `kt`)
@@ -321,11 +322,11 @@ package com.example.i18n
 // Code generated by ai18n for kotlin. DO NOT EDIT.
 
 object Messages {
-    // Invoice overdue
-    const val EN_JehP_invoice_overdue = "JehP"
+    // Thank you
+    const val EN_JehP_thank_you = "JehP"
 
-    // Repay Shareholder Loan
-    const val EN_DrFj_repay_shareholder_loan = "DrFj"
+    // Hello World
+    const val EN_DrFj_hello_world = "DrFj"
 
 }
 ```
@@ -371,17 +372,17 @@ document.documentElement.dir = rtl.has(locale.split("-")[0]) ? "rtl" : "ltr";
 Consumer example:
 
 ```tsx
-import { I18nProvider, useI18n, EN_DrFj_repay_shareholder_loan, EN_JF34_welcome_name } from "./i18n/messages";
+import { I18nProvider, useI18n, EN_DrFj_hello_world, EN_JF34_welcome_name } from "./i18n/messages";
 import enUS from "../../backend/i18n/locales/en-US.json";
 import zhCN from "../../backend/i18n/locales/zh-CN.json";
 
 const catalogs = { "en-US": enUS, "zh-CN": zhCN };
 
-function RepayButton({ name }: { name: string }) {
+function HelloButton({ name }: { name: string }) {
   const { t } = useI18n();
   return (
     <button title={t(EN_JF34_welcome_name, { name })}>
-      {t(EN_DrFj_repay_shareholder_loan)}
+      {t(EN_DrFj_hello_world)}
     </button>
   );
 }
@@ -389,7 +390,7 @@ function RepayButton({ name }: { name: string }) {
 export function App({ locale }: { locale: string }) {
   return (
     <I18nProvider locale={locale} catalogs={catalogs} fallbackLocale="en-US">
-      <RepayButton name="Alice" />
+      <HelloButton name="Alice" />
     </I18nProvider>
   );
 }
@@ -533,14 +534,14 @@ Call `setLocale(newLocale)` on the context returned by `createReactiveI18n`
 (or wrap it in `createVueI18nCompat`) to switch languages reactively. Consumer:
 
 ```vue
-<!-- frontend/src/RepayButton.vue -->
+<!-- frontend/src/HelloButton.vue -->
 <script setup lang="ts">
-import { useReactiveI18n, EN_DrFj_repay_shareholder_loan, I18nT } from "./i18n/messages";
+import { useReactiveI18n, EN_DrFj_hello_world, I18nT } from "./i18n/messages";
 const { t } = useReactiveI18n();
 </script>
 
 <template>
-  <button :title="t(EN_DrFj_repay_shareholder_loan)">{{ t("views.expr.lineSuffix", { p0: 7 }) }}</button>
+  <button :title="t(EN_DrFj_hello_world)">{{ t("views.expr.lineSuffix", { p0: 7 }) }}</button>
   <I18nT keypath="views.expr.lineSuffix" :params="{ p0: 7 }" />
 </template>
 ```
@@ -686,25 +687,25 @@ backend. Example component:
 import { Component } from "@angular/core";
 import {
   I18nService,
-  EN_DrFj_repay_shareholder_loan,
+  EN_DrFj_hello_world,
   EN_JF34_welcome_name,
 } from "./i18n/messages";
 import enUS from "../../backend/i18n/locales/en-US.json";
 import zhCN from "../../backend/i18n/locales/zh-CN.json";
 
 @Component({
-  selector: "app-repay",
+  selector: "app-hello",
   template: `
-    <button [title]="welcome('Alice')">{{ repay() }}</button>
+    <button [title]="welcome('Alice')">{{ hello() }}</button>
   `,
 })
-export class RepayComponent {
+export class HelloComponent {
   constructor(private readonly i18n: I18nService) {
     this.i18n.configure("en-US", { "en-US": enUS, "zh-CN": zhCN }, "en-US");
   }
 
-  repay(): string {
-    return this.i18n.t(EN_DrFj_repay_shareholder_loan);
+  hello(): string {
+    return this.i18n.t(EN_DrFj_hello_world);
   }
 
   welcome(name: string): string {
@@ -893,6 +894,6 @@ canonical string escaping above (or an equivalent helper in your language) when 
 - **`markdown` / `template`** renders a template file by recursively replacing `{{semantic.key}}` or `{{UNID}}` placeholders with localized values (and terms referenced inside other values), with cycle/unknown-key errors; per-target `template` and `locale` select the source and output language. `examples/readme` generates the repository README files.
 - **Semantic key maps** are emitted for every message now that all messages carry a semantic key: Go `MessageKeys`, Python `MESSAGE_KEYS`, JS/TS/React/Vue/Angular `messageKeys`; generated frontend runtimes resolve either a tag or a semantic key. Messages added without `--key` (and existing unkeyed messages on `ain add`/`ain update`/`ain convert`) receive a deterministic derived key automatically — see [`configuration.md`](configuration.md#message-metadata-and-automatic-keys).
 - **Frontend runtime parity**: Vue includes `resolveLocale`/`normalizeLocale`, `setLocale`, `te`, Intl `formatDate`/`formatNumber`/`formatRelativeTime`, reactive `createReactiveI18n`/`provideReactiveI18n`/`useReactiveI18n`, `I18nT` with `keypath` alias, `createVueI18nCompat`, global fallback `setGlobalI18n`/`clearGlobalI18n`, `createI18nPlugin`, and optional `I18nOptions.resolveKey`. All frontend runtimes accept both tag-keyed and key-keyed catalogs (fallback to the raw key).
-- **Provenance header**: generated code files (all targets carrying a `Code generated` header) include a second header line `ai18n schema=1 seed=<seed> version=<version>` (CLI injects its version; library default is `dev`, configurable via `Manager.GeneratorVersion`). Freshness checks ignore only that version token so dev/tagged binaries accept the same generated files while body changes are still caught.
+- **Provenance header**: generated code files (all targets carrying a `Code generated` header) include a second header line `ai18n schema=1 seed=<seed> version=<version>` (CLI injects its version; library default is `dev`, configurable via `Manager.GeneratorVersion`). Freshness checks ignore only that version token so dev/tagged binaries accept the same generated files while body changes are still caught; set config `generated_version` (a single non-empty token) to pin the header version and keep local/private rebuilds from dirtying generated files. `ain check --json` reports the effective version as `generator_version`; `doctor --json` reports it as `version` (plus `generator_version`, `generator_version_source`, `cli_version`, `generated_version_pinned`) and `status --json` reports the same provenance fields. When every file changed by `update` differs only in its provenance version token, the human summary appends `(provenance version header only)` and JSON reports `provenance_only: true`.
 - **Stale generated identifiers:** when a manifest tag changes (for example after changing the seed), `ain check` and `ain update` stay fail-closed on stale Go `EN_<old-tag>_<slug>` variables and `frontend_source_dirs` unknown `EN_...` identifiers, and append a candidate hint `(did you mean EN_<new-tag>_<slug>? the catalog seed changed; generated variable names use the new tag)` when the manifest contains a message with the same locale-code prefix and slug. Multiple candidates are listed in sorted order (up to three; extra matches are
 shown as `...`); unrelated unknown identifiers get no hint.

@@ -31,7 +31,7 @@
 ## Funciones clave
 
 - **Centralizado** — un manifiesto + archivos JSON por locale; ni frontend ni backend guardan una copia privada.
-- **Trazable** — etiquetas deterministas estables (DrFj), variables legibles (EN_DrFj_repay_shareholder_loan) y ubicaciones exactas file:line + desplazamientos de byte.
+- **Trazable** — etiquetas deterministas estables (DrFj), variables legibles (EN_DrFj_hello_world) y ubicaciones exactas file:line + desplazamientos de byte.
 - **Verificable** — ain check falla cerrado; ain scan encuentra el texto hardcodeado restante.
 - **Revisable por humanos** — texto original, traducciones, interfaces generadas y líneas de uso visibles juntos en una revisión.
 - **Todos los idiomas por igual** — cualquier locale BCP-47, sin idioma destino por defecto; identificadores legibles Unicode/pinyin con sobrescritura locale_codes.
@@ -54,8 +54,9 @@ Linux y macOS están verificados; los binarios de Windows se publican, pero el c
 ## Inicio rápido
 
 ```bash
+# ain es la abreviatura de ai18n para escribir el comando de forma rápida y sencilla.
 ain init --source-locale en-US
-ain add "Repay Shareholder Loan" --translation zh-CN="偿还股东借款"
+ain add "Hello World" --translation zh-CN="你好世界"
 ain check
 ain update      # actualizar ubicaciones, índice SQLite y archivos generados
 ain locations   # file:line exacto + desplazamientos de byte
@@ -103,6 +104,7 @@ Empieza en [`docs/README.md`](../README.md) (las guías detalladas están en ing
 ## Desarrollo
 
 ```bash
+# ain es la abreviatura de ai18n para escribir el comando de forma rápida y sencilla.
 gofmt -l . && go vet ./... && go test -race ./...
 make example-check    # validar ejemplos + pruebas Go/Python/Node
 make example-matrix   # matriz completa: scan --strict, enlaces README, pruebas backend

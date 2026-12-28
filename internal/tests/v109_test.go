@@ -39,7 +39,7 @@ func TestV109CLIJSONInitAndNewLocale(t *testing.T) {
 	if report["source_locale"] != "en-US" {
 		t.Fatalf("source_locale = %v", report["source_locale"])
 	}
-	if report["seed_kind"] != "legacy" || report["seed_profile"] != "basic" || report["custom_seed"] != false {
+	if report["seed_kind"] != "plain" || report["seed_profile"] != "basic" || report["custom_seed"] != false {
 		t.Fatalf("seed metadata = %v", report)
 	}
 	if report["seed"] == "" || report["seed_display"] == "" {

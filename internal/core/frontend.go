@@ -324,7 +324,7 @@ func (m *Manager) scanFrontendUsages(doc Manifest) (frontendScanResult, error) {
 				}
 				return nil
 			}
-			if !frontendSourceFile(path) || skipOutputs[filepath.Clean(path)] || ignore.ignored(path, false) {
+			if !frontendSourceFile(path) || skipOutputs[filepath.Clean(path)] || m.matchesGeneratedFilePattern(path) || ignore.ignored(path, false) {
 				return nil
 			}
 			if !seenFiles[path] {

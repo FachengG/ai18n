@@ -16,7 +16,7 @@ mind when changing behavior, messages, or examples.
 ## Development environment
 
 The repository is a single Go module (`github.com/FachengG/ai18n`) with a small
-set of dependencies: `github.com/FachengG/handyid v1.0.8`,
+set of dependencies: `github.com/FachengG/handyid v1.0.9`,
 `github.com/mozillazg/go-unidecode v0.2.0`, `gopkg.in/yaml.v3 v3.0.1`, and
 `modernc.org/sqlite v1.64.0` (pure-Go SQLite for the variable-location index).
 
@@ -124,7 +124,7 @@ These rules protect persisted catalogs and generated code references.
   do not add structured-seed support, Enhanced/readability profiles,
   cryptographic modes, or signatures.
 - Users may choose a custom seed only at `ain init`: `--seed <plain-string>`
-  (any non-blank plain string; handyid structured seed values are rejected) or
+  (any non-blank plain string without control characters; handyid structured seed values are rejected) or
   `--random-seed` (`RandomSeed()` → a random 32-character lowercase hex plain
   string, written to both config `seed` and `manifest.json`). All seeds use
   handyid Basic mode only (no Enhanced/Cryptographic/signature features).
@@ -154,7 +154,7 @@ These rules protect persisted catalogs and generated code references.
 
 - Generated identifiers follow `<PRIMARY>_<UNID>_<slug>`: Go exported
   `MessageKey` variables and lowercase targets (JS/TS/React/Vue/Angular/Python)
-  use lowercase slug words (`EN_DrFj_repay_shareholder_loan`); uppercase
+  use lowercase slug words (`EN_DrFj_hello_world`); uppercase
   constant targets (Rust/PHP/Java/C#/Ruby/Kotlin) use uppercase slugs. There is
   no `M_`/`m_` prefix.
 - Primary locale codes come from the built-in table in
@@ -279,8 +279,8 @@ Rules for docs:
   the four `examples/` projects to verify exact outputs, flags, paths, default values,
   generated file contents, and error text before documenting them.
 - Keep default-seed fixtures consistent: `DrFj`, `JF34`, `JehP`,
-  `eH3P`; variables `EN_DrFj_repay_shareholder_loan`,
-  `EN_JF34_welcome_name`, `EN_JehP_invoice_overdue`; alphabet
+  `eH3P`; variables `EN_DrFj_hello_world`,
+  `EN_JF34_welcome_name`, `EN_JehP_thank_you`; alphabet
   `5DP7fe4JRTFyn3trHajh`. Random examples may only use the neutral 32-character
   lowercase hex plain-seed shape; no custom-seed tag fixtures.
 - Document configuration fields completely (including `table_output`,
@@ -317,7 +317,7 @@ Rules for docs:
 - Keep dependencies minimal and current: use the latest published versions of
   the Go toolchain and direct dependencies when updating (`go get -u ./... &&
   go mod tidy`); update `go.mod`, docs, and CI mentions together
-  (`handyid v1.0.8`, `go-unidecode v0.2.0`, `yaml.v3 v3.0.1`,
+  (`handyid v1.0.9`, `go-unidecode v0.2.0`, `yaml.v3 v3.0.1`,
   `modernc.org/sqlite v1.64.0`).
 - Do not commit build outputs (`bin/`, `dist/`), temporary files, editor state,
   or local assistant instruction files (`CLAUDE.md`, `AGENTS.md`, `.claude/`

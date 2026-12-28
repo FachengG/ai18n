@@ -52,6 +52,7 @@ Other channels: [GitHub Releases](https://github.com/FachengG/ai18n/blob/main/do
 ### Install
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 npm install -g @good4everyone/ai18n@latest
 ain version
 # ai18n v<version>
@@ -60,6 +61,7 @@ ain version
 Without installing:
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 npx @good4everyone/ai18n@latest --help
 ```
 
@@ -70,6 +72,7 @@ For local/private builds that are not published to GitHub Releases, point the
 launcher at the locally built binary first; it then skips all network access:
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 make build   # builds bin/ain
 AI18N_BINARY="$PWD/bin/ain" npm exec --package=@good4everyone/ai18n -- ain version
 # or build directly with go build:
@@ -115,12 +118,13 @@ Windows binaries are built and published, but Windows runtime behavior
 ## CLI quick start
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 ain --help
 ain init --source-locale en-US
-ain add "Repay Shareholder Loan" \
-  --translation zh-CN="偿还股东借款" \
-  --translation ja-JP="株主ローンを返済する" \
-  --translation fr-FR="Rembourser le prêt de l'actionnaire"
+ain add "Hello World" \
+  --translation zh-CN="你好世界" \
+  --translation ja-JP="こんにちは世界" \
+  --translation fr-FR="Bonjour le monde"
 ain check
 ```
 
@@ -133,10 +137,11 @@ stdout, diagnostics on stderr, never prompts); run `ain help --json` for
 machine-readable command metadata. Continuing the example above:
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 ain update
 ain check
 ain scan
-ain locations --source "Repay Shareholder Loan"
+ain locations --source "Hello World"
 ain status
 ```
 
@@ -155,6 +160,7 @@ files are excluded from source discovery, the index, `watch`, and `scan`
 If your CPU/OS is not covered, build from source with Go 1.27+:
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 git clone https://github.com/FachengG/ai18n.git && cd ai18n && make build
 # or: go install github.com/FachengG/ai18n/cmd/ain@latest
 ```
@@ -162,6 +168,7 @@ git clone https://github.com/FachengG/ai18n.git && cd ai18n && make build
 ## Upgrade
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 npm install -g @good4everyone/ai18n@latest
 ```
 
@@ -176,6 +183,7 @@ Node.js 18+ (ESM) is supported; browsers can serve the bundled
 `wasm/ai18n.wasm` and `wasm/wasm_exec.js` and pass `wasmURL` / `wasmExecURL`.
 
 ```js
+// ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 import { loadAi18n, Ai18nError } from "@good4everyone/ai18n";
 
 const ai18n = await loadAi18n();
@@ -213,7 +221,7 @@ ai18n.randomSeed();                      // 32 lowercase hex chars (random plain
 | `constants` | `version`, `defaultSeed`, `tagPrefix`, `minLength`, `maxLength`, `totalSlots` (`bigint`), `alphabet`. |
 | `tagForSlot(seed, slot)` | Stable bare tag for a 1-based slot (for example `DrFj`). `slot` accepts `bigint`, a safe integer `number`, or a decimal string; unsafe numbers throw `RangeError`. |
 | `slotForTag(seed, tag)` | Reverses `tagForSlot` and returns a `bigint` slot; malformed tags throw `Ai18nError` with code `invalid_tag`. |
-| `messageVarName(locale, source, tag)` | Readable generated variable name (`EN_DrFj_repay_shareholder_loan`), preserving original Unicode words; `tag` is the bare stable tag (for example `DrFj`). |
+| `messageVarName(locale, source, tag)` | Readable generated variable name (`EN_DrFj_hello_world`), preserving original Unicode words; `tag` is the bare stable tag (for example `DrFj`). |
 | `localeCode(locale)` | Built-in identifier language token (`en-US` → `EN`, `zh-CN` → `CN`, `ja-JP` → `JP`; common world-language subtags are mapped, unknown subtags uppercase as-is, empty → `XX`). Manifest `locale_codes` overrides apply to the project's CLI/codegen output, not to this standalone WASM helper. |
 | `randomSeed()` | Random plain seed string for handyid Basic mode (128 random bits as 32 lowercase hex characters, 4–12-char tags). Takes no arguments; pass a seed to `tagForSlot`/`slotForTag` to use your own plain seed string. handyid structured seed values (serialized `...HIDSEED1...` form) are rejected. |
 
@@ -237,6 +245,7 @@ automatically.
 ### Development
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 # from the repository root
 make wasm       # build npm/wasm/ai18n.wasm + copy wasm_exec.js
 make npm-test   # build wasm and run node --test npm/test/*.test.mjs
@@ -257,6 +266,7 @@ For CPU/OS targets not covered by prebuilt binaries, build from source with Go
 1.27+:
 
 ```bash
+# ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 git clone https://github.com/FachengG/ai18n.git && cd ai18n && make build
 ```
 

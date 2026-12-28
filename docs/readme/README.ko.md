@@ -31,7 +31,7 @@
 ## 핵심 기능
 
 - **중앙 관리** — 하나의 manifest + locale별 JSON 파일; 프런트엔드와 백엔드 어느 쪽도 별도 사본을 두지 않습니다.
-- **추적 가능** — 안정적인 결정적 태그(DrFj), 읽기 쉬운 변수(EN_DrFj_repay_shareholder_loan), 정확한 file:line 및 바이트 오프셋 위치.
+- **추적 가능** — 안정적인 결정적 태그(DrFj), 읽기 쉬운 변수(EN_DrFj_hello_world), 정확한 file:line 및 바이트 오프셋 위치.
 - **검증 가능** — 실패 시 차단하는 ain check; 남은 하드코딩을 찾는 ain scan.
 - **사람이 검토하도록 설계** — 원문, 번역, 생성 인터페이스, 사용 위치를 한곳에서 확인.
 - **모든 언어를 동등하게** — 모든 BCP-47 locale, 기본 대상 언어 없음; 가독성 있는 Unicode/병음 식별자와 locale_codes 재정의.
@@ -54,8 +54,9 @@ Linux와 macOS는 검증되었습니다. Windows 바이너리는 게시되지만
 ## 빠른 시작
 
 ```bash
+# ain은 ai18n의 약어로, 빠르고 편하게 입력하기 위한 명칭입니다.
 ain init --source-locale en-US
-ain add "Repay Shareholder Loan" --translation zh-CN="偿还股东借款"
+ain add "Hello World" --translation zh-CN="你好世界"
 ain check
 ain update      # 참조 위치, SQLite 인덱스, 생성 파일 갱신
 ain locations   # 정확한 file:line + 바이트 오프셋
@@ -103,6 +104,7 @@ ain export translations.csv   # 선택: 테이블 왕복
 ## 개발
 
 ```bash
+# ain은 ai18n의 약어로, 빠르고 편하게 입력하기 위한 명칭입니다.
 gofmt -l . && go vet ./... && go test -race ./...
 make example-check    # 예제 검증 + Go/Python/Node 테스트
 make example-matrix   # 전체 예제 매트릭스: scan --strict, README 링크, 백엔드 테스트

@@ -31,7 +31,7 @@
 ## 核心特性
 
 - **集中管理** — 一份 manifest + 各语言 JSON；前后端都不保留私有副本。
-- **可追踪** — 稳定确定性 tag（DrFj）、可读变量（EN_DrFj_repay_shareholder_loan），以及精确的 file:line 与字节偏移位置。
+- **可追踪** — 稳定确定性 tag（DrFj）、可读变量（EN_DrFj_hello_world），以及精确的 file:line 与字节偏移位置。
 - **可验证** — ain check 失败即拦截；ain scan 找出剩余硬编码文案。
 - **面向人工审查** — 原文、译文、生成接口与调用行在同一处可见。
 - **语言平等** — 支持任意 BCP-47 locale，无默认目标语言；可读的 Unicode/拼音标识符，可用 locale_codes 覆盖。
@@ -54,8 +54,9 @@ Linux 和 macOS 已验证；Windows 二进制会发布，但 Windows 运行时�
 ## 快速开始
 
 ```bash
+# ain 是 ai18n 的缩写，方便快速输入。
 ain init --source-locale en-US
-ain add "Repay Shareholder Loan" --translation zh-CN="偿还股东借款"
+ain add "Hello World" --translation zh-CN="你好世界"
 ain check
 ain update      # 刷新引用位置、SQLite 索引、生成文件
 ain locations   # 精确 file:line 与字节偏移
@@ -103,6 +104,7 @@ ain export translations.csv   # 可选：表格往返
 ## 开发
 
 ```bash
+# ain 是 ai18n 的缩写，方便快速输入。
 gofmt -l . && go vet ./... && go test -race ./...
 make example-check    # 校验示例并运行 Go/Python/Node 测试
 make example-matrix   # 完整示例矩阵：严格扫描、README 链接、后端测试

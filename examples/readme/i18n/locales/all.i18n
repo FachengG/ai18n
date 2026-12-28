@@ -297,6 +297,18 @@
   es-ES:
     "Linux y macOS están verificados; los binarios de Windows se publican, pero el comportamiento en Windows (incluido watch) aún no se ha probado."
 
+# ai18n key="readme.stacks_agent_migration" namespace="readme" scope="shared" description="README template phrase: readme.stacks_agent_migration"
+"TrPP":
+  en-US:
+    "Legacy catalog migration is well suited to AI-agent-assisted workflows: ai18n's deterministic catalog, validation, and fail-closed checks make agent-driven migration fast and reliable. Vue 3 + Go has been migrated end to end with good efficiency (two real projects); other stack combinations still need more real-world data points before being marked validated."
+  zh-CN:
+    "遗留目录（legacy catalog）迁移非常适合由 AI agent 协助完成：ai18n 的确定性目录、校验与 fail-closed 检查使 agent 驱动的迁移快速且可靠。Vue 3 + Go 已完成端到端迁移且效率良好（两个真实项目）；其他技术栈组合仍需更多真实项目数据点，才能标记为已验证。"
+  ja-JP:
+    "レガシーカタログの移行は AI エージェント支援と相性が良く、ai18n の決定的なカタログ・検証・fail-closed チェックにより、エージェント主導の移行を迅速かつ確実に進められます。Vue 3 + Go は効率よくエンドツーエンドで移行済みです（実プロジェクト 2 件）。その他のスタック組み合わせは、検証済みとしてマークする前に、より多くの実プロジェクトのデータポイントが必要です。"
+  ko-KR:
+    "레거시 카탈로그 마이그레이션은 AI 에이전트 지원 워크플로와 잘 맞습니다. ai18n의 결정적 카탈로그, 검증, fail-closed 검사 덕분에 에이전트 주도 마이그레이션을 빠르고 안정적으로 진행할 수 있습니다. Vue 3 + Go는 효율적으로 엔드투엔드 마이그레이션을 완료했습니다(실제 프로젝트 2곳). 다른 스택 조합은 검증 완료로 표시하기 전에 더 많은 실제 프로젝트 데이터 포인트가 필요합니다."
+  es-ES:
+    "La migración de catálogos heredados encaja bien con flujos asistidos por agentes de IA: el catálogo determinista, la validación y las comprobaciones fail-closed de ai18n hacen que la migración dirigida por agentes sea rápida y fiable. Vue 3 + Go se ha migrado de extremo a extremo con buena eficiencia (dos proyectos reales); otras combinaciones de pilas aún necesitan más datos de proyectos reales antes de marcarse como validadas."
 
 # ai18n key="term.key_features" namespace="glossary" scope="shared" description="README terminology: key features"
 "r5H4":
@@ -376,18 +388,18 @@
   es-ES:
     "Inglés"
 
-# ai18n key="readme.stacks_agent_migration" namespace="readme" scope="shared" description="README template phrase: readme.stacks_agent_migration"
-"TrPP":
+# ai18n key="readme.ain_note" namespace="readme" scope="shared" description="README template phrase: readme.ain_note"
+"54jP":
   en-US:
-    "Legacy catalog migration is well suited to AI-agent-assisted workflows: ai18n's deterministic catalog, validation, and fail-closed checks make agent-driven migration fast and reliable. Vue 3 + Go has been migrated end to end with good efficiency (two real projects); other stack combinations still need more real-world data points before being marked validated."
+    "ain is the abbreviated CLI name for ai18n, for convenient and fast input."
   zh-CN:
-    "遗留目录（legacy catalog）迁移非常适合由 AI agent 协助完成：ai18n 的确定性目录、校验与 fail-closed 检查使 agent 驱动的迁移快速且可靠。Vue 3 + Go 已完成端到端迁移且效率良好（两个真实项目）；其他技术栈组合仍需更多真实项目数据点，才能标记为已验证。"
+    "ain 是 ai18n 的缩写，方便快速输入。"
   ja-JP:
-    "レガシーカタログの移行は AI エージェント支援と相性が良く、ai18n の決定的なカタログ・検証・fail-closed チェックにより、エージェント主導の移行を迅速かつ確実に進められます。Vue 3 + Go は効率よくエンドツーエンドで移行済みです（実プロジェクト 2 件）。その他のスタック組み合わせは、検証済みとしてマークする前に、より多くの実プロジェクトのデータポイントが必要です。"
+    "ain は ai18n の略称で、すばやく入力するためのものです。"
   ko-KR:
-    "레거시 카탈로그 마이그레이션은 AI 에이전트 지원 워크플로와 잘 맞습니다. ai18n의 결정적 카탈로그, 검증, fail-closed 검사 덕분에 에이전트 주도 마이그레이션을 빠르고 안정적으로 진행할 수 있습니다. Vue 3 + Go는 효율적으로 엔드투엔드 마이그레이션을 완료했습니다(실제 프로젝트 2곳). 다른 스택 조합은 검증 완료로 표시하기 전에 더 많은 실제 프로젝트 데이터 포인트가 필요합니다."
+    "ain은 ai18n의 약어로, 빠르고 편하게 입력하기 위한 명칭입니다."
   es-ES:
-    "La migración de catálogos heredados encaja bien con flujos asistidos por agentes de IA: el catálogo determinista, la validación y las comprobaciones fail-closed de ai18n hacen que la migración dirigida por agentes sea rápida y fiable. Vue 3 + Go se ha migrado de extremo a extremo con buena eficiencia (dos proyectos reales); otras combinaciones de pilas aún necesitan más datos de proyectos reales antes de marcarse como validadas."
+    "ain es la abreviatura de ai18n para escribir el comando de forma rápida y sencilla."
 
 # ai18n key="readme.language_ja" namespace="readme" scope="shared" description="README template phrase: readme.language_ja"
 "y53P":
@@ -431,15 +443,15 @@
 # ai18n key="readme.feature_traceable_body" namespace="readme" scope="shared" description="README template phrase: readme.feature_traceable_body"
 "T37j":
   en-US:
-    "stable {{term.deterministic}} tags (DrFj), readable variables (EN_DrFj_repay_shareholder_loan), and exact file:line + byte-offset locations."
+    "stable {{term.deterministic}} tags (DrFj), readable variables (EN_DrFj_hello_world), and exact file:line + byte-offset locations."
   zh-CN:
-    "稳定{{term.deterministic}} tag（DrFj）、可读变量（EN_DrFj_repay_shareholder_loan），以及精确的 file:line 与字节偏移位置。"
+    "稳定{{term.deterministic}} tag（DrFj）、可读变量（EN_DrFj_hello_world），以及精确的 file:line 与字节偏移位置。"
   ja-JP:
-    "安定した{{term.deterministic}}タグ（DrFj）、可読な変数（EN_DrFj_repay_shareholder_loan）、正確な file:line とバイトオフセット位置。"
+    "安定した{{term.deterministic}}タグ（DrFj）、可読な変数（EN_DrFj_hello_world）、正確な file:line とバイトオフセット位置。"
   ko-KR:
-    "안정적인 {{term.deterministic}} 태그(DrFj), 읽기 쉬운 변수(EN_DrFj_repay_shareholder_loan), 정확한 file:line 및 바이트 오프셋 위치."
+    "안정적인 {{term.deterministic}} 태그(DrFj), 읽기 쉬운 변수(EN_DrFj_hello_world), 정확한 file:line 및 바이트 오프셋 위치."
   es-ES:
-    "etiquetas {{term.deterministic}}s estables (DrFj), variables legibles (EN_DrFj_repay_shareholder_loan) y ubicaciones exactas file:line + desplazamientos de byte."
+    "etiquetas {{term.deterministic}}s estables (DrFj), variables legibles (EN_DrFj_hello_world) y ubicaciones exactas file:line + desplazamientos de byte."
 
 # ai18n key="readme.why_opaque_title" namespace="readme" scope="shared" description="README template phrase: readme.why_opaque_title"
 "y5TP":

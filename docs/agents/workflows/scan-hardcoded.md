@@ -15,7 +15,7 @@
    SQLite index, and `watch`); ignore files themselves are never scanned.
 2. Triage by severity:
    - **error** (`raw_i18n_literal`): replace `i18n.M("literal")` with a generated
-     `i18n.EN_DrFj_repay_shareholder_loan`-style variable (`EN_<UNID>_<slug>`; run `ain add` if missing).
+     `i18n.EN_DrFj_hello_world`-style variable (`EN_<UNID>_<slug>`; run `ain add` if missing).
    - **warning** (`jsx_text`, `jsx_attribute`, `js_string_assignment`,
      `js_dialog`, `js_toast_message`, `go_error_text`, `go_http_error`,
      `go_response_message`, `python_error_text`, `python_http_error`,

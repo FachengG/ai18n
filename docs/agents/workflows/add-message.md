@@ -3,23 +3,23 @@
 1. **Check if it exists**
    ```bash
    ain scan                      # see if a hardcoded string is reported
-   ain locations --source "Invoice overdue"   # file:line + byte offsets after update
+   ain locations --source "Thank you"   # file:line + byte offsets after update
    ```
 2. **Add canonical text + translations** (repeat `--translation` for every
    locale you can fill; unknown ones stay scaffolded until `check` fails):
    ```bash
-   ain add "Invoice overdue" \
-     --translation zh-CN="发票已逾期" \
-     --translation ja-JP="請求書の期限が切れています" \
-     --translation fr-FR="Facture en retard"
+   ain add "Thank you" \
+     --translation zh-CN="谢谢" \
+     --translation ja-JP="ありがとう" \
+     --translation fr-FR="Merci"
    ```
    The output prints the tag and variable, e.g. for the third message under the
    default seed `ai18n`:
-   `ai18n: added message JehP "Invoice overdue" variable=EN_JehP_invoice_overdue`.
+   `ai18n: added message JehP "Thank you" variable=EN_JehP_thank_you`.
 3. **Use the generated variable** instead of a literal:
-   - Go: `i18n.M(i18n.EN_JehP_invoice_overdue)` (then translate at the response
+   - Go: `i18n.M(i18n.EN_JehP_thank_you)` (then translate at the response
      boundary with the shared locale catalog).
-   - React/Vue: import `EN_JehP_invoice_overdue` from the generated module and
+   - React/Vue: import `EN_JehP_thank_you` from the generated module and
      pass the tag to `t(tag)`.
 4. **Refresh and verify**
    ```bash

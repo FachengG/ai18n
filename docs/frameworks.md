@@ -30,7 +30,7 @@ generate:
 ```
 
 Every target emits the same stable tag constants (for example
-`EN_JehP_invoice_overdue = "JehP"` / Go `EN_JehP_invoice_overdue`),
+`EN_JehP_thank_you = "JehP"` / Go `EN_JehP_thank_you`),
 so every framework resolves the same tag against the same `locales/*.json`.
 The repo ships runnable frontend examples:
 
@@ -82,7 +82,7 @@ func RegisterRoutes(r *gin.Engine) {
     r.GET("/summary", func(c *gin.Context) {
         locale := c.GetHeader("Accept-Language")
         c.JSON(http.StatusOK, gin.H{
-            "message": i18n.Translate(locale, i18n.M(i18n.EN_JehP_invoice_overdue)),
+            "message": i18n.Translate(locale, i18n.M(i18n.EN_JehP_thank_you)),
         })
     })
 }
@@ -106,7 +106,7 @@ func summaryHandler(w http.ResponseWriter, r *http.Request) {
     locale := r.Header.Get("Accept-Language")
     w.Header().Set("Content-Type", "application/json; charset=utf-8")
     _ = json.NewEncoder(w).Encode(map[string]string{
-        "message": i18n.Translate(locale, i18n.M(i18n.EN_JehP_invoice_overdue)),
+        "message": i18n.Translate(locale, i18n.M(i18n.EN_JehP_thank_you)),
     })
 }
 ```
@@ -120,7 +120,7 @@ func register(e *echo.Echo) {
     e.GET("/summary", func(c echo.Context) error {
         locale := c.Request().Header.Get("Accept-Language")
         return c.JSON(http.StatusOK, map[string]string{
-            "message": i18n.Translate(locale, i18n.M(i18n.EN_JehP_invoice_overdue)),
+            "message": i18n.Translate(locale, i18n.M(i18n.EN_JehP_thank_you)),
         })
     })
 }
@@ -135,7 +135,7 @@ func register(app *fiber.App) {
     app.Get("/summary", func(c *fiber.Ctx) error {
         locale := c.Get("Accept-Language")
         return c.JSON(fiber.Map{
-            "message": i18n.Translate(locale, i18n.M(i18n.EN_JehP_invoice_overdue)),
+            "message": i18n.Translate(locale, i18n.M(i18n.EN_JehP_thank_you)),
         })
     })
 }
@@ -218,7 +218,7 @@ app = Flask(__name__)
 @app.get("/summary")
 def summary():
     locale = request.accept_languages.best_match(["en-US", "ja-JP", "zh-CN"])
-    return jsonify(message=translate(locale, messages.EN_JehP_invoice_overdue))
+    return jsonify(message=translate(locale, messages.EN_JehP_thank_you))
 ```
 
 For Flask-Babel style apps, resolve the request locale with your existing
@@ -237,7 +237,7 @@ app = FastAPI()
 
 @app.get("/summary")
 def summary(accept_language: str | None = Header(default=None)):
-    return {"message": translate(accept_language, messages.EN_JehP_invoice_overdue)}
+    return {"message": translate(accept_language, messages.EN_JehP_thank_you)}
 ```
 
 You can also wrap locale resolution in a `Depends` provider shared by all
@@ -256,7 +256,7 @@ from app.i18n.runtime import translate
 
 def summary(request):
     locale = request.headers.get("Accept-Language") or get_language()
-    return JsonResponse({"message": translate(locale, messages.EN_JehP_invoice_overdue)})
+    return JsonResponse({"message": translate(locale, messages.EN_JehP_thank_you)})
 ```
 
 Django projects can use `LocaleMiddleware` for language detection, then pass
@@ -276,13 +276,13 @@ reads `backend/i18n/locales/*.json` once, then:
 
 ```ts
 import express from "express";
-import { EN_JehP_invoice_overdue } from "./i18n/messages";
+import { EN_JehP_thank_you } from "./i18n/messages";
 import { translate } from "./i18n/runtime";
 
 const app = express();
 app.get("/summary", (req, res) => {
   const locale = String(req.acceptsLanguages("en-US", "ja-JP", "zh-CN") || "en-US");
-  res.json({ message: translate(locale, EN_JehP_invoice_overdue) });
+  res.json({ message: translate(locale, EN_JehP_thank_you) });
 });
 ```
 
@@ -290,13 +290,13 @@ app.get("/summary", (req, res) => {
 
 ```ts
 import Fastify from "fastify";
-import { EN_JehP_invoice_overdue } from "./i18n/messages";
+import { EN_JehP_thank_you } from "./i18n/messages";
 import { translate } from "./i18n/runtime";
 
 const app = Fastify();
 app.get("/summary", async (request) => {
   const locale = String(request.headers["accept-language"] || "en-US");
-  return { message: translate(locale, EN_JehP_invoice_overdue) };
+  return { message: translate(locale, EN_JehP_thank_you) };
 });
 ```
 
@@ -304,14 +304,14 @@ app.get("/summary", async (request) => {
 
 ```ts
 import { Controller, Get, Headers } from "@nestjs/common";
-import { EN_JehP_invoice_overdue } from "./i18n/messages";
+import { EN_JehP_thank_you } from "./i18n/messages";
 import { translate } from "./i18n/runtime";
 
 @Controller("summary")
 export class SummaryController {
   @Get()
   get(@Headers("accept-language") acceptLanguage?: string) {
-    return { message: translate(acceptLanguage ?? "en-US", EN_JehP_invoice_overdue) };
+    return { message: translate(acceptLanguage ?? "en-US", EN_JehP_thank_you) };
   }
 }
 ```
@@ -327,13 +327,13 @@ in [faq.md](faq.md).
 ### React
 
 ```tsx
-import { I18nProvider, useI18n, EN_JehP_invoice_overdue } from "./i18n/messages";
+import { I18nProvider, useI18n, EN_JehP_thank_you } from "./i18n/messages";
 import en from "./locales/en-US.json";
 import zh from "./locales/zh-CN.json";
 
 function Notice() {
   const { t } = useI18n();
-  return <p>{t(EN_JehP_invoice_overdue)}</p>;
+  return <p>{t(EN_JehP_thank_you)}</p>;
 }
 
 export function App({ locale }: { locale: string }) {
@@ -367,10 +367,10 @@ provideI18n(createI18n(props.locale, { "en-US": en, "zh-CN": zh }, "en-US"));
 ```vue
 <!-- Content.vue (consumer) -->
 <script setup lang="ts">
-import { useI18n, EN_JehP_invoice_overdue } from "./i18n/messages";
+import { useI18n, EN_JehP_thank_you } from "./i18n/messages";
 const { t } = useI18n();
 </script>
-<template><p>{{ t(EN_JehP_invoice_overdue) }}</p></template>
+<template><p>{{ t(EN_JehP_thank_you) }}</p></template>
 ```
 
 Nuxt/Vite SSR: key the provider by locale and use the same locale on server and
@@ -388,7 +388,7 @@ The `angular` target emits lowercase constants plus an injectable service:
 
 ```ts
 import { Component } from "@angular/core";
-import { I18nService, EN_JehP_invoice_overdue } from "./i18n/messages";
+import { I18nService, EN_JehP_thank_you } from "./i18n/messages";
 import en from "./locales/en-US.json";
 import zh from "./locales/zh-CN.json";
 
@@ -398,7 +398,7 @@ import zh from "./locales/zh-CN.json";
   template: `<p>{{ i18n.t(Tag) }}</p>`,
 })
 export class NoticeComponent {
-  readonly Tag = EN_JehP_invoice_overdue;
+  readonly Tag = EN_JehP_thank_you;
   constructor(readonly i18n: I18nService) {
     i18n.configure("zh-CN", { "en-US": en, "zh-CN": zh }, "en-US");
   }

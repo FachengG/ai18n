@@ -54,8 +54,9 @@
 ## {{term.quick_start}}
 
 ```bash
+# {{readme.ain_note}}
 ain init --source-locale en-US
-ain add "Repay Shareholder Loan" --translation zh-CN="偿还股东借款"
+ain add "Hello World" --translation zh-CN="你好世界"
 ain check
 ain update      # {{readme.cmd_update}}
 ain locations   # {{readme.cmd_locations}}
@@ -103,6 +104,7 @@ ain export translations.csv   # {{readme.cmd_export}}
 ## {{term.development}}
 
 ```bash
+# {{readme.ain_note}}
 gofmt -l . && go vet ./... && go test -race ./...
 make example-check    # {{readme.dev_cmd_check}}
 make example-matrix   # {{readme.dev_cmd_matrix}}

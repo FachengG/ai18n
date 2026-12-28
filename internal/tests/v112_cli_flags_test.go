@@ -1,6 +1,7 @@
 package tests
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -98,14 +99,30 @@ func TestV112CLIUpdateQuiet(t *testing.T) {
 		t.Fatalf("update --quiet changed generated output contents")
 	}
 
-	// --quiet + --json is a usage error before any update work.
-	combined := cliRun(t, work, "", "--root", root, "update", "--quiet", "--json")
-	if combined.Code != 2 || combined.Stdout != "" || !strings.Contains(combined.Stderr, "--quiet cannot be combined with --json") {
-		t.Fatalf("update --quiet --json code=%d stdout=%q stderr=%q", combined.Code, combined.Stdout, combined.Stderr)
-	}
-	combined = cliRun(t, work, "", "--root", root, "update", "--json", "--quiet")
-	if combined.Code != 2 || combined.Stdout != "" || !strings.Contains(combined.Stderr, "--quiet cannot be combined with --json") {
-		t.Fatalf("update --json --quiet code=%d stdout=%q stderr=%q", combined.Code, combined.Stdout, combined.Stderr)
+	// --quiet + --json emits the compact structured report without generated paths.
+	for _, args := range [][]string{
+		{"update", "--quiet", "--json"},
+		{"update", "--json", "--quiet"},
+	} {
+		combined := cliRunOK(t, work, "", append([]string{"--root", root}, args...)...)
+		if combined.Stderr != "" {
+			t.Fatalf("%v stderr = %q", args, combined.Stderr)
+		}
+		var payload map[string]json.RawMessage
+		if err := json.Unmarshal([]byte(combined.Stdout), &payload); err != nil {
+			t.Fatalf("%v stdout parse: %v\n%s", args, err, combined.Stdout)
+		}
+		for _, key := range []string{"messages", "usages", "vars", "added", "changed", "changed_files", "provenance_only"} {
+			if _, ok := payload[key]; !ok {
+				t.Fatalf("%v output missing %q: %s", args, key, combined.Stdout)
+			}
+		}
+		if string(payload["added"]) != "{}" {
+			t.Fatalf("%v added must be a JSON object: %s", args, combined.Stdout)
+		}
+		if _, ok := payload["generated"]; ok {
+			t.Fatalf("%v quiet JSON must omit generated paths: %s", args, combined.Stdout)
+		}
 	}
 
 	// Quiet still fails closed on missing catalog.

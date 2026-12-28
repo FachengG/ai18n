@@ -20,7 +20,7 @@
 - **흩어진 문구는 감사할 수 없습니다.** Go 핸들러, React/Vue/Angular 컴포넌트, 스크립트에 하드코딩된 문자열은 평범한 코드처럼 보여 리뷰를 통과합니다.
 - **한곳을 고치고 다른 곳을 잊습니다.** 영어 원문만 갱신하고 다른 언어 번역을 갱신하지 않으면 locale 간 문구가 조용히 어긋납니다.
 - **AI의 부분 수정은 컴플라이언스와 실제 위험을 만듭니다.** 에이전트가 영어만 갱신하면 고객은 다른 언어에서 오래되거나 모순된 안내를 보게 됩니다. 손실은 AI가 아니라 프로그래머에게 돌아갑니다. 중앙 관리와 fail-closed 검사가 이런 누락을 출시 전에 드러냅니다.
-- **불투명한 키는 리뷰할 수 없습니다.** `error.msg.42`는 검토자에게 아무 의미가 없지만 `EN_DrFj_repay_shareholder_loan`는 코드와 diff에서 스스로 설명됩니다.
+- **불투명한 키는 리뷰할 수 없습니다.** `error.msg.42`는 검토자에게 아무 의미가 없지만 `EN_DrFj_hello_world`는 코드와 diff에서 스스로 설명됩니다.
 
 ## 아키텍처
 
@@ -53,8 +53,8 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON 또�
 ## 카탈로그와 식별자
 
 - **설정 우선:** `ain init --source-locale <locale>`이 설정, `manifest.json`, 기본 locale 파일을 생성합니다. 설정은 엄격한 JSON/YAML(알 수 없는 필드 거부)입니다. 모든 BCP-47 스타일 locale을 사용할 수 있으며 기본 대상 언어는 없습니다. 기본 레이아웃은 `backend/i18n/`, `go_source_dirs` 기본값은 `backend`와 `cmd`이며 모두 설정 가능합니다.
-- **안정적인 태그:** 4–12자(handyid Basic 모드, 접두사 없음). `github.com/FachengG/handyid v1.0.8`이 생성하는 필기 친화적 20자 알파벳(셔플 알파벳 + 4라운드 Feistel 치환, 약 4.3×10¹⁵ 슬롯)을 사용합니다. seed는 `manifest.json`에 저장됩니다. 내장 기본 seed는 `ai18n`이며, 사용자 지정 평문 문자열 seed(`--seed` 또는 랜덤 평문 `--random-seed`)는 init 시에만 선택해 모든 태그의 네임스페이스를 분리합니다. handyid 구조화 seed 값, Enhanced/체크섬 프로필, 암호 모드, 서명은 사용하지 않습니다. seed를 변경하거나 잃으면 모든 태그가 재설정됩니다. CLI가 경고하고 `check`가 표류 시 차단합니다.
-- **읽기 쉬운 변수명:** `<PRIMARY>_<UNID>_<slug>`(예: `EN_DrFj_repay_shareholder_loan`, `JP_5yjP_こんにちは`, `CN_eH3P_美好的一天`). 대상 컴파일러가 허용하면 원래 Unicode를 유지하고, 그렇지 않으면 Unidecode 로마자화/병음으로 폴백합니다. 내장 `localeid` 표는 88개 언어 하위 태그를 다루며(아래 P.S. 참고 표 참조), 알 수 없는 하위 태그는 대문자화하고 manifest `locale_codes`로 재정의/확장할 수 있습니다.
+- **안정적인 태그:** 4–12자(handyid Basic 모드, 접두사 없음). `github.com/FachengG/handyid v1.0.9`이 생성하는 필기 친화적 20자 알파벳(셔플 알파벳 + 4라운드 Feistel 치환, 약 4.3×10¹⁵ 슬롯)을 사용합니다. seed는 `manifest.json`에 저장됩니다. 내장 기본 seed는 `ai18n`이며, 사용자 지정 평문 문자열 seed(`--seed` 또는 랜덤 평문 `--random-seed`)는 init 시에만 선택해 모든 태그의 네임스페이스를 분리합니다. handyid 구조화 seed 값, Enhanced/체크섬 프로필, 암호 모드, 서명은 사용하지 않습니다. seed를 변경하거나 잃으면 모든 태그가 재설정됩니다. CLI가 경고하고 `check`가 표류 시 차단합니다.
+- **읽기 쉬운 변수명:** `<PRIMARY>_<UNID>_<slug>`(예: `EN_DrFj_hello_world`, `JP_5yjP_こんにちは`, `CN_eH3P_美好的一天`). 대상 컴파일러가 허용하면 원래 Unicode를 유지하고, 그렇지 않으면 Unidecode 로마자화/병음으로 폴백합니다. 내장 `localeid` 표는 88개 언어 하위 태그를 다루며(아래 P.S. 참고 표 참조), 알 수 없는 하위 태그는 대문자화하고 manifest `locale_codes`로 재정의/확장할 수 있습니다.
 - **검증:** `ain check`는 매니페스트/seed/태그 무결성, locale 완전성, 영어 locale의 CJK 규칙, Go `%` 포맷 동사, `{name}` 플레이스홀더 개수/순서, 참조 위치, 생성 파일 최신성, Go `i18n.EN_*` 사용(원시 `i18n.M("literal")`은 실패)을 검증합니다.
 
 ## 증분 위치 인덱스와 watch

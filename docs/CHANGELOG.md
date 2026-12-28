@@ -5,6 +5,82 @@ All notable changes to `ai18n` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-28
+
+### Added
+
+- **Check JSON contract fields and diagnostics:** `ain check --json` now
+  includes `ok` (`true` exactly when `violations` is empty), `go_usages`
+  (same value as the legacy `usages` field, clarifying that it counts Go usage
+  locations only), `stale_locations` (always present, `0` when clean), and `generator_version`
+  (the effective provenance version used for generated headers). `ain check`
+  also accepts `--verbose` to print individual stale-location lines in human
+  output. Freshness comparison continues to ignore only the provenance
+  `version=` token, now documented in both CLI docs and the FAQ.
+- **Compact stale-location reporting:** human `ain check` output collapses
+  multiple stale manifest location violations into one
+  `manifest has N stale location entries (run "ain update")` summary line;
+  `--verbose` restores per-entry details and `--json` keeps the complete
+  `violations` array. Single stale entries keep their detailed line.
+- **Provenance version pinning diagnostics:** new optional `generated_version`
+  config field pins the version token in generated file provenance headers for
+  local or private rebuilds (validated as a single non-empty token without
+  whitespace or control characters). `doctor --json` and `status --json`
+  expose `generator_version`, `generator_version_source`
+  (`config:generated_version`/`cli`/`default`), `cli_version`, and
+  `generated_version_pinned`, and `doctor` adds a hint when the pinned version
+  differs from the running CLI binary version; `doctor --json` continues to
+  report the effective provenance version as `version`.
+- **Configurable generated-file patterns:** new optional
+  `generated_file_patterns` config array accepts `path.Match` globs matched
+  against base names and project-root-relative paths (for example `*.gen.ts`,
+  `*_connect.ts`). Matching files are skipped by `ain scan` and
+  `frontend_source_dirs` usage scanning in addition to built-in generated
+  suffixes and configured ai18n outputs.
+- **Update changed-file report:** `ain update` summary output now includes
+  `changed=N` (and `--quiet` keeps showing that summary line); `--json` and
+  `watch --json` reports include `changed`, always-present `changed_files`,
+  and `provenance_only` (true when every changed file differs only in its
+  provenance version header; the human summary then appends
+  `(provenance version header only)`). `added` is always emitted as a JSON
+  object (`{}` when none), and `stale_locations` is always emitted in
+  `check --json` (`0` when clean) for a stable schema.
+- **Compact structured `update --quiet --json`:** `--quiet` can now be combined
+  with `--json`; it emits the compact structured update report (`messages`,
+  `usages`, `vars`, `added`, `changed`, `changed_files`, `provenance_only`)
+  without the full `generated` path array.
+
+### Changed
+
+- **handyid v1.0.9 upgrade:** dependency upgraded from handyid v1.0.8 to
+  v1.0.9. ai18n now uses `NewPlainChecked`, `GeneratePlainSeed`,
+  `BasicMinLength`/`BasicTotalSlots`, and `InspectSeed`/`SeedInfo`; plain Basic
+  seed and tag outputs are unchanged (existing catalogs keep the same tags).
+  `NewTagCodec` now rejects seeds with leading or trailing whitespace
+  (`ErrSeedWhitespace`) and rejects control characters (for example newlines)
+  in seeds; plain seeds are otherwise accepted verbatim (interior spaces remain
+  valid).
+- **Plain seed diagnostics terminology:** `init --json`, `doctor --json`, and
+  `status --json` now report `seed_kind: "plain"` (previously `"legacy"`) for valid plain Basic
+  seeds; `seed_profile` remains `"basic"` and invalid or unsupported seeds
+  remain `"invalid"`.
+- **README and example refresh:** added a License section to all five generated
+  READMEs (short MIT line), added a first-line `ain` abbreviation comment to
+  every fenced code block in every README containing code blocks (localized in
+  translated READMEs), and refreshed example copy to positive text
+  (`Hello World`, `Thank you`, `/hello`, `HelloButton`, `HelloNotice`, etc.)
+  replacing loan-repayment and overdue-invoice examples across docs, tests,
+  and examples. The supported-stack section records real-world adoption by two
+  private Vue 3 + Go projects (full catalog migration completed efficiently) and
+  notes that legacy migration suits AI-agent-assisted workflows, that Vue 3 +
+  Go has been migrated end to end with good efficiency, and that other stack
+  combinations still need more real-world data points before being marked
+  validated.
+- **Documentation alignment:** updated current handyid version references to
+  v1.0.9, documented the new config/report fields and provenance-version
+  behavior, and documented `generated_file_patterns` in scanner and frontend
+  scanning docs.
+
 ## [1.1.0] - 2026-12-28
 
 ### Added

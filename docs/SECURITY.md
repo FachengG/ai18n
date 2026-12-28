@@ -178,7 +178,7 @@ limited and documented.
 
 ### Dependencies
 
-- Direct Go dependencies are `github.com/FachengG/handyid v1.0.8`,
+- Direct Go dependencies are `github.com/FachengG/handyid v1.0.9`,
   `github.com/mozillazg/go-unidecode v0.2.0`, `gopkg.in/yaml.v3 v3.0.1`, and
   `modernc.org/sqlite v1.64.0` (`go 1.27+` in `go.mod`); there are no runtime
   services or plugins.
@@ -191,7 +191,7 @@ limited and documented.
 
 ### Human-factors and accessibility
 
-Readable variable names (`EN_DrFj_repay_shareholder_loan`) and short
+Readable variable names (`EN_DrFj_hello_world`) and short
 unambiguous tags are usability features for humans and AI agents (code review,
 IDE hover/jump, manual transcription), not security controls. The default
 alphabet excludes look-alike glyphs; that reduces human error, not adversarial

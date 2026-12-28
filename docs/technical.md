@@ -71,11 +71,11 @@ Repository layout:
 | --- | --- |
 | **Primary language / primary locale** | The canonical source language chosen for this project with `ain init --source-locale <locale>`. Every other locale is an additional language. |
 | **Additional language / locale** | Any other BCP-47 locale tag you translate into (`zh-CN`, `ja-JP`, `ko-KR`, `fr-FR`, `it-IT`, `ar`, ...). Locale files are created with `ain new-locale` or automatically by `ain add --translation`. |
-| **Message** | One human-readable text in the primary language with a canonical source string, for example `"Repay Shareholder Loan"` or `"Welcome, {name}"`. |
+| **Message** | One human-readable text in the primary language with a canonical source string, for example `"Hello World"` or `"Welcome, {name}"`. |
 | **Seed** | The string stored as `manifest.json` `"seed"` that drives tag generation. Built-in stable default: `"ai18n"`. Every tag depends on the seed and slot. |
 | **Slot** | The 1-based sequential catalog index. Slots fill 4-character tags first, then 5 through 12 characters as each width segment fills. The first message added is slot 1, the second slot 2, and so on. |
 | **Tag** | A short stable ID of the form `<UNID>` (4–12 characters, handyid Basic mode), for example `DrFj`. Assigned once from the next sequential slot and never recomputed from the text. |
-| **Variable** | A readable, locale-aware generated identifier of the form `<PRIMARY>_<UNID>_<slug>`, for example `EN_DrFj_repay_shareholder_loan` (all targets; the slug is lowercase everywhere). Used in code instead of raw strings. |
+| **Variable** | A readable, locale-aware generated identifier of the form `<PRIMARY>_<UNID>_<slug>`, for example `EN_DrFj_hello_world` (all targets; the slug is lowercase everywhere). Used in code instead of raw strings. |
 | **Manifest** | `manifest.json`: the catalog metadata (`schema_version`, `seed`, `source_locale`, `tag_prefix`, `tag_length`, optional `locale_codes`) and messages with tag, canonical source, and reference locations. |
 | **Locale file** | `locales/<locale>.json`: a JSON object mapping every tag to its text in that locale. The primary locale file maps tags to the canonical source strings. |
 | **Locale identifier code** | The uppercase token used as `<PRIMARY>` in variable names. Derived from the language subtag via `manifest.json` `locale_codes` or the built-in table in `internal/localeid` (`en`→`EN`, `zh`→`CN`, `ja`→`JP`, ...; unknown subtags uppercased; empty → `XX`). |
@@ -120,8 +120,8 @@ Manifest message entry:
   "messages": [
     {
       "tag": "DrFj",
-      "source": "Repay Shareholder Loan",
-      "locations": ["backend/handlers/loans.go"]
+      "source": "Hello World",
+      "locations": ["backend/handlers/hello.go"]
     }
   ]
 }
@@ -131,7 +131,7 @@ A locale file maps the same tags to text:
 
 ```json
 {
-  "DrFj": "Rembourser le prêt de l'actionnaire"
+  "DrFj": "Bonjour le monde"
 }
 ```
 
@@ -158,8 +158,8 @@ package i18n
 
 // Generated message keys (source text + stable variable-length tag suffix).
 var (
-	// EN_DrFj_repay_shareholder_loan is "Repay Shareholder Loan" (DrFj).
-	EN_DrFj_repay_shareholder_loan = MessageKey{source: "Repay Shareholder Loan", tag: "DrFj"}
+	// EN_DrFj_hello_world is "Hello World" (DrFj).
+	EN_DrFj_hello_world = MessageKey{source: "Hello World", tag: "DrFj"}
 
 	// EN_JF34_welcome_name is "Welcome, {name}" (JF34).
 	EN_JF34_welcome_name = MessageKey{source: "Welcome, {name}", tag: "JF34"}
@@ -168,14 +168,14 @@ var (
 
 ## Seed and tag algorithm
 
-Tags are computed by `github.com/FachengG/handyid v1.0.8` (frozen format v1)
+Tags are computed by `github.com/FachengG/handyid v1.0.9` (frozen format v1)
 from the seed and a 1-based slot. The built-in default is the stable constant
 `ai18n.DefaultSeed = "ai18n"`, which `ain init` and `Manager.Init` store in
 `manifest.json`. The seed can be customized only at init:
 
 - `ain init --source-locale en-US --seed <seed>` stores an explicit plain seed
-  string. Any seed containing non-whitespace is accepted (surrounding
-  whitespace is trimmed and the stored seed is used verbatim as bytes);
+  string without control characters. Any seed containing non-whitespace is
+  accepted (surrounding whitespace is trimmed and the stored seed is used verbatim as bytes);
   handyid structured seed values (serialized in the `...HIDSEED1...` form) are rejected with an
   `unsupported catalog seed` error because ai18n uses handyid Basic mode only.
 - `ain init --source-locale en-US --random-seed` generates a random plain seed
@@ -185,10 +185,12 @@ from the seed and a 1-based slot. The built-in default is the stable constant
   and `manifest.json`, so it is preserved in version control. It exists for
   projects that intentionally want a separate tag namespace. `--seed` and
   `--random-seed` are mutually exclusive.
-- `NewTagCodec` accepts any non-blank plain seed and builds a handyid Basic
-  format-v1 generator (`TagCodec.MinLength`/`MaxLength` are 4/12;
-  `TotalSlotsBig` exposes exact capacity). Catalog tags are not secrets; plain
-  user-provided seeds are ideal.
+- `NewTagCodec` accepts plain seed strings without leading or trailing
+  whitespace or control characters (blank, whitespace-padded, control-char,
+  and handyid structured-seed shapes are rejected; interior spaces remain valid) and builds a handyid Basic format-v1
+  generator (`TagCodec.MinLength`/`MaxLength` are 4/12; `TotalSlotsBig` exposes
+  exact capacity). Catalog tags are not secrets; plain user-provided seeds are
+  ideal.
 - The resolved seed (default, explicit, or generated) is written to the config
   `seed` field; `Check` fails if config `seed` and `manifest.seed` disagree.
 
@@ -207,7 +209,7 @@ sequences may split between code points while remaining valid UTF-8.
 `seed_display` keys (even for short seeds, where both equal the seed value
 such as `"ai18n"`; both are empty strings when no manifest seed is
 available). They also always include decoded diagnostics from
-`InspectSeed(seed)`: `seed_kind` (`legacy`/`invalid`, empty for no seed),
+`InspectSeed(seed)`: `seed_kind` (`plain`/`invalid`, empty for no seed),
 `seed_profile` (`basic` for valid plain seeds; `invalid` for invalid or
 unsupported non-empty seeds), `seed_min_length` (4), `seed_max_length` (12),
 `seed_checksum`, `seed_readability`, and `seed_cryptographic` (all false in
@@ -300,15 +302,15 @@ Generated identifiers follow the locale-aware pattern:
 
 - **Prefix and case:** every target uses `<PRIMARY>_<UNID>_<slug>` with the
   UNID immediately after the locale token and lowercase slug words
-  (`EN_DrFj_repay_shareholder_loan`), including constant-style targets
+  (`EN_DrFj_hello_world`), including constant-style targets
   (`rust`, `php`, `java`, `csharp`, `ruby`, `kotlin`). The UNID keeps names
   unique even when two messages share the same readable slug. Slugs come from
   the message's explicit semantic `key` when present, otherwise from the source
   text.
 - **Meaningful words:** up to 8 words from the source text, extracted as
   Unicode letters/digits runs and joined by `_`, lowercased, at most 64 runes
-  (otherwise the slug is `message`). For example `"Repay Shareholder Loan"`
-  becomes `repay_shareholder_loan`; `"Welcome, {name}"` becomes
+  (otherwise the slug is `message`). For example `"Hello World"`
+  becomes `hello_world`; `"Welcome, {name}"` becomes
   `welcome_name` (braces and punctuation split words).
 - **Primary locale code:** the uppercase token is resolved by
   `Manifest.LocaleIdentifierCode(locale)`: first a matching entry in the
@@ -432,18 +434,22 @@ directly.
 
 ```json
 {
+  "ok": true,
   "locales": ["en-US", "zh-CN"],
   "messages": 2,
   "vars": 2,
   "usages": 0,
+  "go_usages": 0,
   "used": 0,
-  "frontend_usages": 0,
-  "frontend_dynamic_usages": 0,
-  "frontend_used": 0,
   "unused": 2,
-  "violations": []
+  "generator_version": "v1.1.1",
+  "violations": [],
+  "stale_locations": 0
 }
 ```
+
+`frontend_usages`, `frontend_dynamic_usages`, and `frontend_used` are
+`omitempty`; `conflict_counts` is included only when conflicts exist.
 
 `used` counts messages referenced by Go locations or frontend scanning;
 `frontend_usages` counts static frontend identifier/key-call matches;
@@ -508,7 +514,7 @@ reads the index.
 - **Byte offsets:** `line` is 1-based (human-friendly) and `start_byte` /
   `end_byte` are 0-based byte offsets in the UTF-8 file covering the full
   `i18n.VarName` selector expression (for example the bytes of
-  `i18n.EN_DrFj_repay_shareholder_loan`) or the full quoted semantic-key
+  `i18n.EN_DrFj_hello_world`) or the full quoted semantic-key
   string literal, so agents can edit the exact reference without searching.
   Invalid ranges cannot be produced by the AST positions.
 - **Rows:** one row per generated variable usage (`variable` is the generated
@@ -609,7 +615,9 @@ skipping dot-directories and built-in generated/vendor/test directories
 (`node_modules`, `vendor`, `dist`, `build`, `bin`, `tmp`, `testdata`, `tests`,
 `test`, `__tests__`, `fixtures`, `coverage`, `i18n`, `locales`, `__pycache__`,
 `.next`, `.nuxt`), and recognizes `.go`, `.js`, `.jsx`, `.ts`, `.tsx`, `.mjs`,
-`.cjs`, `.vue`, and `.py` files. Test files (`*_test.go`, `*.test.*`,
+`.cjs`, `.vue`, and `.py` files. Config `generated_file_patterns` adds
+base-name/relative-path globs skipped by both `ain scan` and
+`frontend_source_dirs` scanning. Test files (`*_test.go`, `*.test.*`,
 `*.spec.*`), minified files (`*.min.js`, `*.min.css`), `*.d.ts`, files
 containing `Code generated by ai18n` in the first 2 KiB, `_pb.ts`/`_pb.js`
 protocol files, Go files with the standard
@@ -697,13 +705,13 @@ cfg := ai18n.Config{
 err = ai18n.SaveConfig(".ai18n.json", cfg)
 cfg, err = ai18n.LoadConfig(".ai18n.json")
 err = m.ApplyConfig(cfg)
-info, err := m.Add("返済が完了しました", map[string]string{
-	"en-US": "Repayment completed",
-	"fr-FR": "Remboursement effectué",
-	"ko-KR": "상환이 완료되었습니다",
-	"zh-CN": "还款已完成",
+info, err := m.Add("こんにちは世界", map[string]string{
+	"en-US": "Hello world",
+	"fr-FR": "Bonjour le monde",
+	"ko-KR": "안녕하세요 세계",
+	"zh-CN": "你好世界",
 })
-err = m.SetTranslation("ko-KR", "返済が完了しました", "상환이 완료되었습니다")
+err = m.SetTranslation("ko-KR", "こんにちは世界", "안녕하세요 세계")
 report, err := m.Update()        // incremental SQLite index refresh + manifest + codegen
 rows, err := m.Locations(ai18n.LocationFilter{Tag: info.Tag})
 // rows[i].Line is 1-based; rows[i].StartByte/EndByte are 0-based offsets of the i18n.VarName selector or key literal.
@@ -758,7 +766,7 @@ and written as strict YAML (2-space indent), all other paths as strict JSON.
 uses `DefaultSeed`; use `InitWithSeed(sourceLocale, seed)` for a custom seed.
 `MessageVarName(sourceLocale, source, tag)` returns the exported Go
 `MessageKey` variable name (for example
-`EN_DrFj_repay_shareholder_loan`) using the built-in `internal/localeid`
+`EN_DrFj_hello_world`) using the built-in `internal/localeid`
 table; `ai18n.LocaleIdentifierCode(locale)` exposes the same built-in lookup,
 while `Manifest.LocaleIdentifierCode(locale)` first checks the manifest's
 optional `locale_codes` map (exact normalized locale, then language subtag).
@@ -827,11 +835,13 @@ targets so generated JSON/runtime/template outputs stay fresh.
 Types:
 
 - `MissingTranslation` (`locale`, `tag`, `source`); `UpdateReport`
-  (`messages`, `usages`, `vars`, `added`); `TableReport` (`path`, `rows`,
+  (`messages`, `usages`, `vars`, `added`, `changed`, `changed_files`,
+  `provenance_only`); `TableReport` (`path`, `rows`,
   `locales`); `ImportTableReport` (`path`, `rows`, `changed`, `locales`,
-  `ignored_columns`); `CheckReport` (`locales`, `messages`, `vars`, `usages`,
-  `used`, `frontend_usages`, `frontend_dynamic_usages`, `frontend_used`,
-  `unused`, `violations`, `conflict_counts`); `MessageInfo` (`tag`, `source`,
+  `ignored_columns`); `CheckReport` (`ok`, `locales`, `messages`, `vars`,
+  `usages`, `go_usages`, `used`, `frontend_usages`, `frontend_dynamic_usages`,
+  `frontend_used`, `unused`, `generator_version`, `violations`,
+  `stale_locations`, `conflict_counts`); `MessageInfo` (`tag`, `source`,
   `key`, `context`, `description`, `namespace`, `scope`, `var_name`,
   `existed`); `CodegenOptions` (`language`, `output`, `package`, `namespace`,
   `class`, `locale`, `template`, `runtime_import`, `message_namespace`,
@@ -862,7 +872,7 @@ Types:
 ## Code generation architecture
 
 `go_output` renders Go `MessageKey{source: "...", tag: "..."}` variables named
-`<PRIMARY>_<UNID>_<slug>` (for example `EN_DrFj_repay_shareholder_loan`).
+`<PRIMARY>_<UNID>_<slug>` (for example `EN_DrFj_hello_world`).
 `messages_gen.go` is self-contained when needed: it emits a minimal
 `type MessageKey struct { source string; tag string }` automatically if no
 `go_runtime` target generates the same package directory/package and no other
@@ -926,7 +936,7 @@ required; `package`, `namespace`, and `class` are optional per-target options:
   providedIn: "root" })` `I18nService` with `configure(locale, catalogs,
   fallbackLocale?)` and `t(key, params?)` (backed by `@angular/core`'s
   `Injectable`).
-- `rust`, `php`, `java`, `csharp`, `ruby`, `kotlin`: constant names keep the lowercase slug (for example `EN_DrFj_repay_shareholder_loan`);
+- `rust`, `php`, `java`, `csharp`, `ruby`, `kotlin`: constant names keep the lowercase slug (for example `EN_DrFj_hello_world`);
   PHP/Java/C#/Kotlin wrap constants in a class/object (default `Messages`,
   configurable via `class`); `namespace` supports PHP/C#; `package` supports
   Java/Kotlin.
@@ -1079,7 +1089,8 @@ for missing translations only happens when stdin is a terminal, no
 errors (lines or files excluded by ignore markers/path rules are not reported)
 and, with `--strict`, on warnings; `locations` queries the SQLite index;
 `update` accepts `--quiet` to print only the summary line and suppress the
-per-target `generated ...` lines (incompatible with `--json`, exit `2`);
+per-target `generated ...` lines (`--quiet --json` emits the compact structured
+report without `generated`);
 `watch` runs an initial update then refreshes incrementally when scanned Go
 source metadata changes (with `--interval` and `--once`); `generate` accepts
 `--message-keys` or `--message-keys-file` (mutually exclusive) alongside
@@ -1218,7 +1229,7 @@ validates the version, runs the same lint/test/example/npm checks,
 cross-builds all 21 targets into `dist/`, verifies the 42 artifact checksums,
 publishes the GitHub Release, and publishes the staged npm package.
 
-Dependencies are `github.com/FachengG/handyid v1.0.8`,
+Dependencies are `github.com/FachengG/handyid v1.0.9`,
 `github.com/mozillazg/go-unidecode v0.2.0`, `gopkg.in/yaml.v3 v3.0.1`, and
 `modernc.org/sqlite v1.64.0` (pure-Go SQLite for the location index); the CLI
 still installs and runs as a single static binary.

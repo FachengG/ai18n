@@ -17,6 +17,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"gopkg.in/yaml.v3"
 )
@@ -291,6 +292,10 @@ type Config struct {
 	// (for example go_error_text, go_http_error). Errors (raw_i18n_literal)
 	// cannot be suppressed.
 	ScanIgnoreKinds []string `json:"scan_ignore_kinds,omitempty" yaml:"scan_ignore_kinds,omitempty"`
+	// GeneratedFilePatterns optionally lists path.Match globs matched against
+	// the base name and root-relative path of extra generated source files
+	// skipped by "ain scan" and frontend_source_dirs usage scanning.
+	GeneratedFilePatterns []string `json:"generated_file_patterns,omitempty" yaml:"generated_file_patterns,omitempty"`
 	// LocaleFormat selects the locale source format for new locale files:
 	// "json" (legacy default) or "i18n" (human-editable .i18n format).
 	LocaleFormat string `json:"locale_format,omitempty" yaml:"locale_format,omitempty"`
@@ -315,6 +320,11 @@ type Config struct {
 	// WatchInterval sets the polling interval for "ain watch" as a Go
 	// duration string (default 30s; allowed 100ms..24h).
 	WatchInterval string `json:"watch_interval,omitempty" yaml:"watch_interval,omitempty"`
+	// GeneratedVersion optionally pins the version written into generated
+	// file provenance headers (for example "v1.1.1"), so local/private builds
+	// do not dirty generated files with development version strings. Empty
+	// uses the CLI/manager generator version.
+	GeneratedVersion string `json:"generated_version,omitempty" yaml:"generated_version,omitempty"`
 	// Ignore lists project-relative paths, directory prefixes, or glob patterns
 	// (gitignore-like: *, **, ?, [...], trailing /, ! negation) ignored by Go
 	// source scanning, the SQLite location index, watch, and the
@@ -371,6 +381,26 @@ func validateConfig(cfg Config) error {
 		}
 		if !scanWarningKinds[k] {
 			return fmt.Errorf("scan_ignore_kinds[%d]: unknown warning kind %q", i, kind)
+		}
+	}
+	for i, pattern := range cfg.GeneratedFilePatterns {
+		if strings.TrimSpace(pattern) == "" {
+			return fmt.Errorf("generated_file_patterns[%d]: pattern must not be empty", i)
+		}
+		clean := strings.TrimSpace(pattern)
+		if _, err := path.Match(clean, "generated.ts"); err != nil {
+			return fmt.Errorf("generated_file_patterns[%d]: invalid pattern %q: %w", i, pattern, err)
+		}
+	}
+	if cfg.GeneratedVersion != "" {
+		v := cfg.GeneratedVersion
+		if strings.TrimSpace(v) != v || v == "" {
+			return fmt.Errorf("generated_version must not be blank or have leading/trailing whitespace")
+		}
+		for _, r := range v {
+			if unicode.IsSpace(r) || unicode.IsControl(r) {
+				return fmt.Errorf("generated_version must not contain whitespace or control characters")
+			}
 		}
 	}
 	for i, pattern := range cfg.Ignore {
@@ -597,6 +627,24 @@ func (m *Manager) ApplyConfig(cfg Config) error {
 		m.ScanIgnoreKinds = make([]string, 0, len(cfg.ScanIgnoreKinds))
 		for _, kind := range cfg.ScanIgnoreKinds {
 			m.ScanIgnoreKinds = append(m.ScanIgnoreKinds, strings.ToLower(strings.TrimSpace(kind)))
+		}
+	}
+	if len(cfg.GeneratedFilePatterns) > 0 {
+		patterns := make([]string, 0, len(cfg.GeneratedFilePatterns))
+		for _, pattern := range cfg.GeneratedFilePatterns {
+			patterns = append(patterns, strings.TrimSpace(pattern))
+		}
+		m.GeneratedFilePatterns = patterns
+	}
+	if strings.TrimSpace(cfg.GeneratedVersion) != "" {
+		m.GeneratorVersion = strings.TrimSpace(cfg.GeneratedVersion)
+		m.GeneratedVersionPinned = true
+	} else if m.GeneratedVersionPinned {
+		m.GeneratedVersionPinned = false
+		if strings.TrimSpace(m.CLIVersion) != "" {
+			m.GeneratorVersion = m.CLIVersion
+		} else {
+			m.GeneratorVersion = ""
 		}
 	}
 	if len(cfg.Ignore) > 0 {

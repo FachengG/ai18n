@@ -48,7 +48,7 @@ SSR/hidratación, respaldo) está en [`faq.md`](faq.md).
   en los programadores, no en la IA. Un catálogo central y una verificación
   fail-closed hacen visibles esos huecos antes de publicar.
 - **Las claves opacas no se pueden revisar.** `error.msg.42` no dice nada;
-  `EN_DrFj_repay_shareholder_loan` se explica solo en el código y en los
+  `EN_DrFj_hello_world` se explica solo en el código y en los
   diffs.
 
 ## Arquitectura
@@ -91,7 +91,7 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON o fu
   diseño predeterminado es `backend/i18n/` y `go_source_dirs` usa `backend` y
   `cmd` por defecto; todo es configurable.
 - **Etiquetas estables:** 4–12 caracteres (modo Basic de handyid, sin prefijo) del alfabeto de 20 caracteres
-  para escritura a mano generado por `github.com/FachengG/handyid v1.0.8`
+  para escritura a mano generado por `github.com/FachengG/handyid v1.0.9`
   (alfabeto barajado + permutación Feistel de cuatro rondas, ~4,3×10¹⁵
   posiciones). La seed se guarda en `manifest.json`. La seed predeterminada es
   `ai18n`; las seeds de texto plano personalizadas (`--seed` o un valor
@@ -101,7 +101,7 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON o fu
   una seed reinicia todas las etiquetas; el CLI avisa y `check` falla cerrado
   ante deriva.
 - **Variables legibles:** `<PRIMARY>_<UNID>_<slug>`
-  (por ejemplo `EN_DrFj_repay_shareholder_loan`,
+  (por ejemplo `EN_DrFj_hello_world`,
   `JP_5yjP_こんにちは`, `CN_eH3P_美好的一天`). Si el
   compilador destino acepta Unicode se conserva el original; si no, se degrada
   a romanización/pinyin Unidecode. La tabla `localeid` cubre 88 subetiquetas de

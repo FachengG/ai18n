@@ -36,7 +36,7 @@ export interface Ai18nWasm {
   tagForSlot(seed: string, slot: SlotInput): string;
   /** 1-based slot (BigInt) for a tag under seed; throws Ai18nError invalid_tag when malformed. */
   slotForTag(seed: string, tag: string): bigint;
-  /** Readable variable name, e.g. EN_DrFj_repay_shareholder_loan or CN_eH3P_美好的一天. */
+  /** Readable variable name, e.g. EN_DrFj_hello_world or CN_eH3P_美好的一天. */
   messageVarName(locale: string, source: string, tag: string): string;
   /** Identifier language code for a locale (en-US -> EN, zh-CN -> CN, ...). */
   localeCode(locale: string): string;

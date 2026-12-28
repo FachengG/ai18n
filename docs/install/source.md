@@ -40,7 +40,7 @@ generated outputs and the location index.
 
 ```bash
 ./bin/ain init --source-locale en-US
-./bin/ain add "Repay Shareholder Loan" --translation zh-CN="偿还股东借款"
+./bin/ain add "Hello World" --translation zh-CN="你好世界"
 ./bin/ain update
 ./bin/ain check
 ```
@@ -93,7 +93,7 @@ make npm-pack   # stage + pack into dist/npm/
 ## Requirements and notes
 
 - Go 1.27+ (the `go.mod` version).
-- Dependencies: `github.com/FachengG/handyid v1.0.8`,
+- Dependencies: `github.com/FachengG/handyid v1.0.9`,
   `github.com/mozillazg/go-unidecode v0.2.0`, `gopkg.in/yaml.v3 v3.0.1`, and
   `modernc.org/sqlite v1.64.0`.
 - Windows builds compile, but Windows runtime behavior (including `watch`) is

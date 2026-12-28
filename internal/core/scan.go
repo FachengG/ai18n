@@ -119,7 +119,7 @@ func (m *Manager) Scan() (ScanReport, error) {
 				}
 				return nil
 			}
-			if !scanSourceFile(entry.Name()) || seen[p] || generatedOutputs[filepath.Clean(p)] {
+			if !scanSourceFile(entry.Name()) || seen[p] || generatedOutputs[filepath.Clean(p)] || m.matchesGeneratedFilePattern(p) {
 				return nil
 			}
 			if ignore.ignored(p, false) {
@@ -221,6 +221,34 @@ func (m *Manager) Scan() (ScanReport, error) {
 	sortFindings(report.Errors)
 	sortFindings(report.Warnings)
 	return report, nil
+}
+
+// matchesGeneratedFilePattern reports whether absPath matches any configured
+// generated_file_patterns glob (matched against the base name and the
+// project-root-relative slash path). Built-in generated suffixes are always
+// skipped separately.
+func (m *Manager) matchesGeneratedFilePattern(absPath string) bool {
+	if len(m.GeneratedFilePatterns) == 0 {
+		return false
+	}
+	base := filepath.Base(absPath)
+	rel := absPath
+	if r, err := filepath.Rel(m.Root, absPath); err == nil {
+		rel = filepath.ToSlash(r)
+	}
+	for _, raw := range m.GeneratedFilePatterns {
+		pattern := strings.TrimSpace(raw)
+		if pattern == "" {
+			continue
+		}
+		if ok, _ := path.Match(pattern, base); ok {
+			return true
+		}
+		if ok, _ := path.Match(pattern, rel); ok {
+			return true
+		}
+	}
+	return false
 }
 
 func scanSourceFile(name string) bool {

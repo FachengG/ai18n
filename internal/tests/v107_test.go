@@ -634,7 +634,7 @@ func TestV107SeedDiagnosticsBasicOnly(t *testing.T) {
 		t.Fatalf("InspectSeed(empty) = %+v", got)
 	}
 	legacy := ai18n.InspectSeed("ai18n")
-	if legacy.Kind != "legacy" || legacy.Profile != "basic" || legacy.MinLength != 4 || legacy.MaxLength != 12 || legacy.Checksum || legacy.Readability || legacy.Cryptographic {
+	if legacy.Kind != "plain" || legacy.Profile != "basic" || legacy.MinLength != 4 || legacy.MaxLength != 12 || legacy.Checksum || legacy.Readability || legacy.Cryptographic {
 		t.Fatalf("InspectSeed(legacy) = %+v", legacy)
 	}
 	for _, seed := range []string{"bad.HIDSEED1.bad.bad", enhancedStructuredSeed} {
@@ -650,7 +650,7 @@ func TestV107SeedDiagnosticsBasicOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	randomInfo := ai18n.InspectSeed(randomDefault)
-	if randomInfo.Kind != "legacy" || randomInfo.Profile != "basic" || randomInfo.MinLength != 4 || randomInfo.MaxLength != 12 || randomInfo.Checksum || randomInfo.Readability || randomInfo.Cryptographic {
+	if randomInfo.Kind != "plain" || randomInfo.Profile != "basic" || randomInfo.MinLength != 4 || randomInfo.MaxLength != 12 || randomInfo.Checksum || randomInfo.Readability || randomInfo.Cryptographic {
 		t.Fatalf("InspectSeed(random plain) = %+v", randomInfo)
 	}
 
@@ -682,7 +682,7 @@ func TestV107SeedDiagnosticsBasicOnly(t *testing.T) {
 			if err := json.Unmarshal([]byte(out.Stdout), &payload); err != nil {
 				t.Fatalf("%s --json parse: %v\n%s", cmd, err, out.Stdout)
 			}
-			if payload.Seed != expectedSeed || payload.SeedKind != "legacy" || payload.SeedProfile != "basic" ||
+			if payload.Seed != expectedSeed || payload.SeedKind != "plain" || payload.SeedProfile != "basic" ||
 				payload.SeedMinLength != 4 || payload.SeedMaxLength != 12 || payload.SeedChecksum ||
 				payload.SeedReadability || payload.SeedCryptographic {
 				t.Fatalf("%s --json seed diagnostics = %+v", cmd, payload)

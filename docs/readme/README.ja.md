@@ -31,7 +31,7 @@
 ## 主な機能
 
 - **集中管理** — 1 つの manifest + ロケール別 JSON。フロントエンドもバックエンドも独自コピーを持ちません。
-- **追跡可能** — 安定した決定的タグ（DrFj）、可読な変数（EN_DrFj_repay_shareholder_loan）、正確な file:line とバイトオフセット位置。
+- **追跡可能** — 安定した決定的タグ（DrFj）、可読な変数（EN_DrFj_hello_world）、正確な file:line とバイトオフセット位置。
 - **検証可能** — フェイルクローズドな ain check、残ったハードコードを探す ain scan。
 - **人間がレビューできる設計** — 原文、翻訳、生成インターフェース、使用行を 1 か所で確認できます。
 - **すべての言語を平等に** — 任意の BCP-47 ロケール、既定のターゲット言語なし。Unicode／ピンインの可読識別子と locale_codes による上書き。
@@ -54,8 +54,9 @@ Linux と macOS は検証済みです。Windows バイナリは公開されて�
 ## クイックスタート
 
 ```bash
+# ain は ai18n の略称で、すばやく入力するためのものです。
 ain init --source-locale en-US
-ain add "Repay Shareholder Loan" --translation zh-CN="偿还股东借款"
+ain add "Hello World" --translation zh-CN="你好世界"
 ain check
 ain update      # 参照位置、SQLite インデックス、生成ファイルを更新
 ain locations   # 正確な file:line とバイトオフセット
@@ -103,6 +104,7 @@ ain export translations.csv   # 任意：テーブル往復
 ## 開発
 
 ```bash
+# ain は ai18n の略称で、すばやく入力するためのものです。
 gofmt -l . && go vet ./... && go test -race ./...
 make example-check    # サンプル検証 + Go/Python/Node テスト
 make example-matrix   # 完全なサンプルマトリクス：scan --strict、README リンク、バックエンドテスト
