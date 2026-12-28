@@ -385,7 +385,7 @@
     },
     {
       "tag": "aeyP",
-      "source": "Go, Python, JS/TS, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin; plus CSV/TSV tables and agent templates.",
+      "source": "Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin — plus `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` outputs, CSV/TSV tables, and agent templates.",
       "key": "readme.feature_codegen_body",
       "description": "README template phrase: readme.feature_codegen_body",
       "namespace": "readme",
@@ -484,7 +484,7 @@
     },
     {
       "tag": "74RP",
-      "source": "(Node.js CLI launcher + WebAssembly API; the installed command is ain — shorter/easier to type than ai18n, with no other semantic changes).",
+      "source": "(Node.js CLI launcher + WebAssembly API; the installed command is ain — shorter/easier to type than ai18n (no digits), with no other semantic changes).",
       "key": "readme.install_npm_note",
       "description": "README template phrase: readme.install_npm_note",
       "namespace": "readme",
@@ -610,7 +610,7 @@
     },
     {
       "tag": "D5DP",
-      "source": "We only mark a stack as real-world validated after actually running ai18n against it and recording the result. Validation does not imply a full production replacement; the original projects below were left untouched and tested with scratch copies.",
+      "source": "We only mark a stack as real-world validated after actually running ai18n against it and recording the result. Scratch-copy validation leaves the original project untouched; adoption entries below use ai18n on the project's real catalog and generated outputs.",
       "key": "readme.stacks_intro",
       "description": "README template phrase: readme.stacks_intro",
       "namespace": "readme",
@@ -655,7 +655,7 @@
     },
     {
       "tag": "hrFP",
-      "source": "Usable for Vue 3 + Go {{term.catalog}}s. Read-only migration/import/check validated on a large scratch copy (not a full runtime replacement yet).",
+      "source": "**In production use by two Vue 3 + Go projects**: full catalog migration completed efficiently, with Vue + Go runtime/codegen and `ain check`/`scan`/`update` gates running on real catalogs.",
       "key": "readme.vue_validation",
       "description": "README template phrase: readme.vue_validation",
       "namespace": "readme",
@@ -991,6 +991,33 @@
       "source": "Spanish",
       "key": "readme.language_es",
       "description": "README template phrase: readme.language_es",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "ReTj",
+      "source": "License",
+      "key": "term.license",
+      "description": "README terminology: License",
+      "namespace": "glossary",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "F544",
+      "source": "Released under the MIT License.",
+      "key": "readme.license_body",
+      "description": "README template phrase: readme.license_body",
+      "namespace": "readme",
+      "scope": "shared",
+      "locations": []
+    },
+    {
+      "tag": "TrPP",
+      "source": "Legacy catalog migration is well suited to AI-agent-assisted workflows: ai18n's deterministic catalog, validation, and fail-closed checks make agent-driven migration fast and reliable. Vue 3 + Go has been migrated end to end with good efficiency (two real projects); other stack combinations still need more real-world data points before being marked validated.",
+      "key": "readme.stacks_agent_migration",
+      "description": "README template phrase: readme.stacks_agent_migration",
       "namespace": "readme",
       "scope": "shared",
       "locations": []

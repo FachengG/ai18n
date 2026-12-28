@@ -5,6 +5,8 @@ package core
 
 import (
 	"bytes"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"fmt"
 	"go/ast"
@@ -28,8 +30,7 @@ import (
 
 const (
 	tagPrefix = ""
-	// tagLength bounds the shortest generated tag width (4 for the Basic and
-	// Enhanced handyid profiles).
+	// tagLength bounds the shortest generated tag width (4 for handyid Basic).
 	tagLength = handyid.MinLength
 	// DefaultSeed is the built-in stable seed used when no custom seed is
 	// requested. It is stored in the manifest; changing it later would reset
@@ -37,53 +38,18 @@ const (
 	DefaultSeed = "ai18n"
 )
 
-// ai18nSeedOptions selects handyid Basic encoding options (format v1
-// alphabet, 4..12-char tags, no checksum) plus Readability Optimization that
-// forbids adjacent identical characters (max_consecutive_same=1). This is the
-// faster default for newly generated seeds compared with handyid's Enhanced
-// profile.
-func ai18nSeedOptions() handyid.Options {
-	return handyid.Options{
-		Readability: &handyid.ReadabilityOptions{
-			Enabled:            true,
-			MaxConsecutiveSame: 1,
-		},
-	}
-}
-
-func generateStructuredSeed(options handyid.Options) (string, error) {
-	seed, err := handyid.GenerateStructuredSeedString(options)
-	if err != nil {
-		return "", fmt.Errorf("generate structured seed: %w", err)
-	}
-	return seed, nil
-}
-
-// RandomSeed generates a cryptographically random, high-entropy Structured
-// Seed using handyid Basic encoding options plus no-adjacent-identical
-// readability (no checksum; 4..12-char tags). The generated seed is written to
-// both the project config seed field and the manifest by ain init; changing
-// it later resets every tag.
+// RandomSeed generates a random plain seed string for handyid Basic mode
+// (128 random bits as 32 lowercase hexadecimal characters). The generated seed
+// is written to both the project config seed field and the manifest by
+// ai18n init; changing it later resets every tag. Catalog tags are not
+// secrets, so the value is an ordinary seed string rather than a Structured
+// Seed.
 func RandomSeed() (string, error) {
-	return generateStructuredSeed(ai18nSeedOptions())
-}
-
-// RandomSeedWithProfile generates a cryptographically random Structured Seed
-// for an explicit handyid profile. "basic" (and its alias "custom", matching
-// the embedded handyid configuration profile name) is the default Basic
-// encoding plus no-adjacent-identical readability (no checksum, 4..12-char
-// tags). "enhanced" opts into handyid's Enhanced profile (checksum +
-// readability with checksum-boundary check, 4..16-char tags); it is opt-in
-// because it is slower to initialize than the default.
-func RandomSeedWithProfile(profile string) (string, error) {
-	switch strings.ToLower(strings.TrimSpace(profile)) {
-	case "basic", "custom":
-		return generateStructuredSeed(ai18nSeedOptions())
-	case "enhanced":
-		return generateStructuredSeed(handyid.EnhancedOptions())
-	default:
-		return "", fmt.Errorf("unknown seed profile %q (expected basic, custom, or enhanced)", profile)
+	var buf [16]byte
+	if _, err := rand.Read(buf[:]); err != nil {
+		return "", fmt.Errorf("generate random seed: %w", err)
 	}
+	return hex.EncodeToString(buf[:]), nil
 }
 
 // TagCodec maps sequential 1-based catalog slots to stable variable-length
@@ -94,44 +60,27 @@ type TagCodec struct {
 	generator *handyid.Generator
 }
 
-// NewTagCodec builds the deterministic tag codec for seed. Legacy seeds use
-// the default handyid format v1 options; handyid Structured Seeds (Basic or
-// Enhanced profile) are parsed, verified and encoded with the configuration
-// embedded in the seed itself. Any non-blank legacy seed is accepted; the
-// codec is bound to that seed, so changing it changes every tag.
+// NewTagCodec builds the deterministic tag codec for seed using handyid Basic
+// mode (format v1: 4..12-character tags, no checksum, readability filtering,
+// cryptographic mode, or signatures). Any non-blank plain seed string is
+// accepted; the codec is bound to that seed, so changing it changes every tag.
+// handyid Structured Seeds (HIDSEED1...) are rejected because ai18n supports
+// Basic plain-string seeds only.
 func NewTagCodec(seed string) (*TagCodec, error) {
-	var generator *handyid.Generator
 	if handyid.IsStructuredSeed(seed) {
-		parsed, err := handyid.ParseStructuredSeed(seed)
-		if err != nil {
-			return nil, fmt.Errorf("invalid catalog seed: %w", err)
-		}
-		if err := parsed.Verify(); err != nil {
-			return nil, fmt.Errorf("invalid catalog seed: %w", err)
-		}
-		generator, err = parsed.Generator()
-		if err != nil {
-			return nil, fmt.Errorf("invalid catalog seed: %w", err)
-		}
-	} else {
-		if err := handyid.ValidateSeed(seed); err != nil {
-			return nil, fmt.Errorf("invalid catalog seed: %w", err)
-		}
-		var err error
-		generator, err = handyid.NewChecked(seed)
-		if err != nil {
-			return nil, fmt.Errorf("invalid catalog seed: %w", err)
-		}
+		return nil, fmt.Errorf("unsupported catalog seed: handyid Structured Seeds are not supported; provide a plain seed string (ai18n uses handyid Basic mode only)")
 	}
-	if generator.Format().SignatureEnabled {
-		return nil, fmt.Errorf("unsupported catalog seed: handyid producer signature is enabled, but ai18n catalog tags are unsigned; use an unsigned handyid Structured Seed (omit Options.Signature)")
+	if err := handyid.ValidateSeed(seed); err != nil {
+		return nil, fmt.Errorf("invalid catalog seed: %w", err)
+	}
+	generator, err := handyid.NewChecked(seed)
+	if err != nil {
+		return nil, fmt.Errorf("invalid catalog seed: %w", err)
 	}
 	return &TagCodec{seed: seed, generator: generator}, nil
 }
 
-// Seed returns the seed this codec was created with (for a Structured Seed,
-// this is the full original structured seed string rather than its derived
-// internal encoding seed).
+// Seed returns the seed this codec was created with.
 func (c *TagCodec) Seed() string { return c.seed }
 
 // Alphabet returns the deterministic shuffled alphabet for this seed.
@@ -141,14 +90,13 @@ func (c *TagCodec) Alphabet() string { return c.generator.Alphabet() }
 // format configuration.
 func (c *TagCodec) MinLength() int { return c.generator.Format().MinLength }
 
-// MaxLength returns the longest code length allowed by this seed's handyid
-// format configuration (12 for Basic, up to 16 for Enhanced).
+// MaxLength returns the longest code length allowed by handyid Basic format v1
+// (12 characters).
 func (c *TagCodec) MaxLength() int { return c.generator.Format().MaxLength }
 
 // TotalSlots returns the number of addressable 1-based slots (all widths)
-// representable by ai18n's int64 slot API. For Enhanced-profile Structured
-// Seeds whose full handyid capacity exceeds int64, this saturates at the
-// largest int64 slot; use TotalSlotsBig for the exact capacity.
+// representable by ai18n's int64 slot API (4,311,578,947,360,000 for handyid
+// Basic format v1).
 func (c *TagCodec) TotalSlots() int64 {
 	format := c.generator.Format()
 	if format.TotalSlots > 0 {
@@ -167,15 +115,14 @@ func (c *TagCodec) TotalSlots() int64 {
 }
 
 // TotalSlotsBig returns the exact handyid slot capacity for this seed's
-// format, including Enhanced-profile capacities that exceed int64.
+// format.
 func (c *TagCodec) TotalSlotsBig() *big.Int {
 	return c.generator.TotalSlotsBig()
 }
 
 // TagForSlot returns the stable tag for a 1-based sequential catalog slot.
 // Tags start at the format minimum width and grow as each width fills (4..12
-// characters for Basic/default seeds, 4..16 for Enhanced Structured Seeds).
-// Out-of-range slots return "".
+// characters for handyid Basic format v1). Out-of-range slots return "".
 func (c *TagCodec) TagForSlot(slot int64) string {
 	code, err := c.generator.EncodeSlot(slot)
 	if err != nil {
@@ -403,10 +350,11 @@ type Manager struct {
 	// bundle .i18n files; the primary locale is always written first.
 	LocaleOrder []string
 	// MetadataComments controls generated # ai18n metadata comments in .i18n
-	// files: "off", "duplicates" (default), "compact", or "all".
+	// files: "off", "compact" (default), "duplicates" (legacy alias for
+	// "compact"), or "all".
 	MetadataComments string
 	// ConfigSeed records the seed configured in the project config file (for
-	// example a generated high-entropy Structured Seed) so it is not lost.
+	// example a generated random seed) so it is not lost.
 	ConfigSeed string
 	// PlaceholderOrder controls named {placeholder} validation. ""/"strict"
 	// requires identical placeholder order; "any" validates count and multiset
@@ -439,9 +387,8 @@ func New(root string) *Manager {
 var placeholderToken = regexp.MustCompile(`\{[A-Za-z0-9_]+\}`)
 
 // generatedVarPattern matches generated message variable names of the form
-// <PRIMARY>_<UNID>_<slug> (for example EN_DrFj_landing_title). UNIDs are 4..16
-// characters depending on the seed's handyid profile (Basic 4..12, Enhanced
-// 4..16).
+// <PRIMARY>_<UNID>_<slug> (for example EN_DrFj_landing_title). UNIDs are 4..12
+// characters for handyid Basic format v1.
 var generatedVarPattern = regexp.MustCompile(`^[A-Z][A-Z0-9]*_[A-Za-z0-9]{4,16}_[\p{L}0-9_]+$`)
 
 // generatedLineLimit is the soft line width used by code generators: when a
@@ -553,6 +500,7 @@ func (m *Manager) sourceFiles() []string {
 	seen := map[string]bool{}
 	var files []string
 	ignore := newIgnoreMatcher(m.Root, m.Ignore)
+	generatedOutputs := m.generatedOutputPaths()
 	for _, rawBase := range bases {
 		base := strings.TrimSpace(rawBase)
 		if base == "" {
@@ -576,6 +524,9 @@ func (m *Manager) sourceFiles() []string {
 				return nil
 			}
 			if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+				return nil
+			}
+			if generatedOutputs[filepath.Clean(path)] {
 				return nil
 			}
 			if ignore.ignored(path, false) {
@@ -784,13 +735,15 @@ func isExplicitTranslateKeyLiteral(lit *ast.BasicLit, parent ast.Node, localName
 }
 
 // semanticKeyLiteralAllowed limits context-free semantic-key matches to
-// distinctive namespaced keys (containing a delimiter such as ".", "_", "-",
-// "/", ":"), while ambiguous simple-word keys (for example "ok" or "error")
-// require an explicit i18n lookup call or a key-named field/variable context.
-// This avoids counting unrelated literals such as map values or status codes
-// as message usage.
+// distinctive namespaced keys (containing ".", "-", "/", or ":"), while
+// ambiguous keys (simple words such as "ok"/"error" and underscore-only
+// snake_case keys produced by automatic source-slug backfill) require an
+// explicit i18n lookup call or a key-named field/variable context. Underscore
+// is not treated as a context-free delimiter because Go JSON/API field-name
+// literals routinely equal snake_case message keys. This avoids counting
+// unrelated literals such as map values or status codes as message usage.
 func semanticKeyLiteralAllowed(lit *ast.BasicLit, value string, parent ast.Node, localNames map[string]bool) bool {
-	if strings.ContainsAny(value, "._-:/") {
+	if strings.ContainsAny(value, ".-:/") {
 		return true
 	}
 	switch p := parent.(type) {
@@ -1277,23 +1230,7 @@ func (m *Manager) orderedLocaleTags(keys map[string]bool) []string {
 	for key := range keys {
 		out = append(out, key)
 	}
-	orderIndex := map[string]int{}
-	if doc, err := loadManifest(m.manifestPath()); err == nil {
-		for i, msg := range doc.Messages {
-			orderIndex[msg.Tag] = i
-		}
-	}
-	sort.Slice(out, func(i, j int) bool {
-		ii, oki := orderIndex[out[i]]
-		jj, okj := orderIndex[out[j]]
-		if oki && okj {
-			return ii < jj
-		}
-		if oki != okj {
-			return oki
-		}
-		return out[i] < out[j]
-	})
+	shuffledKeyOrder(out)
 	return out
 }
 
@@ -1312,7 +1249,7 @@ type localeMetadataContext struct {
 func (m *Manager) localeMetadataContext() localeMetadataContext {
 	ctx := localeMetadataContext{messages: map[string]ManifestMessage{}, sourceCounts: map[string]int{}, mode: strings.ToLower(strings.TrimSpace(m.MetadataComments))}
 	if ctx.mode == "" {
-		ctx.mode = "duplicates"
+		ctx.mode = "compact"
 	}
 	doc, err := loadManifest(m.manifestPath())
 	if err != nil {
@@ -1348,18 +1285,14 @@ func (m *Manager) metadataCommentsForKey(ctx localeMetadataContext, tag string) 
 	if !found {
 		return nil
 	}
-	switch ctx.mode {
-	case "all", "compact":
-	default: // duplicates (default)
-		if ctx.sourceCounts[msg.Source] <= 1 && msg.Context == "" && msg.Description == "" {
-			return nil
-		}
-	}
 	fields := metadataFields(msg)
 	if len(fields) == 0 {
 		return nil
 	}
-	if ctx.mode == "compact" || ctx.mode == "duplicates" {
+	if ctx.mode != "all" {
+		// compact (default) and the legacy "duplicates" alias emit one
+		// single-line comment for every message that carries metadata, so
+		// backend and unique entries are annotated just like frontend ones.
 		parts := make([]string, 0, len(fields))
 		for _, field := range fields {
 			parts = append(parts, field[0]+"="+strconv.Quote(field[1]))
@@ -1618,7 +1551,7 @@ func writeLocaleJSONWithComments(path string, translations map[string]string, co
 	for key := range translations {
 		keys = append(keys, key)
 	}
-	sort.Strings(keys)
+	shuffledKeyOrder(keys)
 	var b strings.Builder
 	if len(keys) == 0 {
 		b.WriteString("{}\n")
@@ -1664,7 +1597,7 @@ func writeLocaleJSON(path string, translations map[string]string) error {
 	for key := range translations {
 		keys = append(keys, key)
 	}
-	sort.Strings(keys)
+	shuffledKeyOrder(keys)
 	var b strings.Builder
 	if len(keys) == 0 {
 		b.WriteString("{}\n")
@@ -2122,9 +2055,12 @@ func messageVarNameWithCode(localeCode, source, tag string) string {
 // identifiers, so keyed messages keep compact, reviewable variable names even
 // when their source copy is long or duplicated across contexts.
 func messageSlugForMessage(msg ManifestMessage, allowOriginal bool) string {
-	if slugKey := strings.TrimSpace(msg.Key); slugKey != "" {
+	if slugKey := strings.TrimSpace(msg.Key); slugKey != "" && !isDerivedKeyForSource(slugKey, msg.Source) {
 		return messageSlug(slugKey, allowOriginal)
 	}
+	// Empty keys and auto-derived source-slug keys keep the source-based slug so
+	// existing generated variable names (including Unicode originals for
+	// languages that support them) remain stable after key backfill.
 	return messageSlug(msg.Source, allowOriginal)
 }
 
@@ -2169,17 +2105,107 @@ func (m *Manager) generatorVersion() string {
 	return v
 }
 
-func renderMessagesGen(doc Manifest, version string) string {
+// goOutputNeedsMessageKeyType reports whether messages_gen.go must define a
+// minimal MessageKey type because no compatible go_runtime target and no
+// handwritten Go file in the same directory provides one.
+func (m *Manager) goOutputNeedsMessageKeyType(goPath string) bool {
+	dir := filepath.Clean(filepath.Dir(goPath))
+	for _, target := range m.CodegenTargets {
+		lang := strings.ToLower(strings.TrimSpace(target.Language))
+		if lang != "go_runtime" && lang != "go-runtime" {
+			continue
+		}
+		pkg := strings.TrimSpace(target.Package)
+		if pkg == "" {
+			pkg = "i18n"
+		}
+		if pkg != "i18n" {
+			continue
+		}
+		if filepath.Clean(filepath.Dir(m.resolve(target.Output))) == dir {
+			return false
+		}
+	}
+	return !packageDeclaresMessageKey(dir, goPath)
+}
+
+// packageDeclaresMessageKey reports whether any non-test .go file in dir other
+// than excludePath declares a top-level type named MessageKey. Generated
+// messages_gen.go and go_runtime files use it to avoid duplicate declarations.
+func packageDeclaresMessageKey(dir, excludePath string) bool {
+	exclude := filepath.Clean(excludePath)
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		return false
+	}
+	fset := token.NewFileSet()
+	for _, entry := range entries {
+		if entry.IsDir() {
+			continue
+		}
+		name := entry.Name()
+		if !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
+			continue
+		}
+		path := filepath.Join(dir, name)
+		if filepath.Clean(path) == exclude {
+			continue
+		}
+		file, err := parser.ParseFile(fset, path, nil, 0)
+		if err != nil || file == nil {
+			continue
+		}
+		for _, decl := range file.Decls {
+			gen, ok := decl.(*ast.GenDecl)
+			if !ok || gen.Tok != token.TYPE {
+				continue
+			}
+			for _, spec := range gen.Specs {
+				ts, ok := spec.(*ast.TypeSpec)
+				if ok && ts.Name != nil && ts.Name.Name == "MessageKey" {
+					return true
+				}
+			}
+		}
+	}
+	return false
+}
+
+// generatedOutputPaths returns the resolved paths of configured generated
+// outputs (go_output and generate targets) so source scanners skip them
+// automatically.
+func (m *Manager) generatedOutputPaths() map[string]bool {
+	outputs := map[string]bool{}
+	if goPath := m.generatedGoPath(); goPath != "" {
+		outputs[filepath.Clean(goPath)] = true
+	}
+	for _, target := range m.CodegenTargets {
+		if strings.TrimSpace(target.Output) == "" {
+			continue
+		}
+		outputs[filepath.Clean(m.resolve(target.Output))] = true
+	}
+	return outputs
+}
+
+func renderMessagesGen(doc Manifest, version string, includeMessageKeyType bool, locales map[string]map[string]string, localeOrder []string) string {
 	var b strings.Builder
 	b.WriteString("// Code generated by ai18n. DO NOT EDIT.\n")
 	fmt.Fprintf(&b, "// ai18n schema=1 seed=%s version=%s\n\n", doc.Seed, version)
 	b.WriteString("package i18n\n\n")
+	if includeMessageKeyType {
+		b.WriteString("// MessageKey identifies a generated catalog message. Non-zero values come\n")
+		b.WriteString("// only from generated EN_<UNID>_<slug> variables in this file.\n")
+		b.WriteString("type MessageKey struct {\n\tsource string\n\ttag    string\n}\n\n")
+	}
 	b.WriteString("// Generated message keys (source text + stable variable-length tag suffix).\n")
 	b.WriteString("var (\n")
 	for _, msg := range doc.Messages {
 		name := messageVarNameForMessage(doc, msg)
 		commentSource := messageComment(msg.Source)
-		fmt.Fprintf(&b, "\t// %s is %s (%s)%s.\n", name, strconv.Quote(commentSource), msg.Tag, messageMetaComment(msg))
+		comment := fmt.Sprintf("// %s is %s (%s)%s.", name, strconv.Quote(commentSource), msg.Tag, messageMetaComment(msg))
+		comment = withCommentTranslations(comment, commentTranslations(doc, locales, localeOrder, msg))
+		fmt.Fprintf(&b, "\t%s\n", comment)
 		single := fmt.Sprintf("\t%s = MessageKey{source: %s, tag: %s}", name, strconv.Quote(msg.Source), strconv.Quote(msg.Tag))
 		if len(single) <= generatedLineLimit {
 			b.WriteString(single)
@@ -2241,7 +2267,8 @@ func (m *Manager) syncGeneratedGo(doc Manifest) error {
 	if err != nil {
 		return err
 	}
-	want := renderMessagesGen(filteredDoc, m.generatorVersion())
+	commentLocales, _ := loadLocales(m.localesDir())
+	want := renderMessagesGen(filteredDoc, m.generatorVersion(), m.goOutputNeedsMessageKeyType(path), commentLocales, m.LocaleOrder)
 	raw, err := os.ReadFile(path)
 	if err == nil && string(raw) == want {
 		return nil
@@ -2297,7 +2324,7 @@ func manifestLocations(doc Manifest, usages []varUsage) (map[string][]string, []
 		} else {
 			msg, ok = byName[u.name]
 			if !ok {
-				unknown = append(unknown, fmt.Sprintf("%s:%d unknown message variable %s", u.file, u.line, u.name))
+				unknown = append(unknown, unknownGoMessageVariableLine(doc, u.file, u.line, u.name))
 				continue
 			}
 		}
@@ -2445,8 +2472,15 @@ func (m *Manager) AddBatch(inputs []MessageInput, opts AddOptions) (AddBatchRepo
 		return report, fmt.Errorf("no primary locale configured (initialize the catalog with \"ain init --source-locale <locale>\")")
 	}
 	doc.SourceLocale = sourceLocale
+	keysAssigned := assignMissingKeys(&doc)
 	if err := validateManifest(doc); err != nil {
 		return report, fmt.Errorf("invalid existing manifest: %w", err)
+	}
+	usedKeys := make(map[string]string, len(doc.Messages))
+	for _, msg := range doc.Messages {
+		if msg.Key != "" {
+			usedKeys[msg.Key] = messageIdentity(msg)
+		}
 	}
 	codec, err := NewTagCodec(doc.Seed)
 	if err != nil {
@@ -2463,7 +2497,7 @@ func (m *Manager) AddBatch(inputs []MessageInput, opts AddOptions) (AddBatchRepo
 		return report, err
 	}
 	providedByTag := map[string]map[string]string{}
-	manifestChanged := false
+	manifestChanged := keysAssigned
 
 	fail := func(index int, err error) (AddBatchReport, error) {
 		if len(inputs) > 1 {
@@ -2532,12 +2566,20 @@ func (m *Manager) AddBatch(inputs []MessageInput, opts AddOptions) (AddBatchRepo
 				break
 			}
 		} else {
+			// Match an existing message with the same source+context even when
+			// it already has a key (including auto-derived backfilled keys), so
+			// repeated bare adds stay idempotent.
+			var exact []int
 			for i := range doc.Messages {
 				msg := &doc.Messages[i]
-				if msg.Key == "" && msg.Source == in.Source && msg.Context == in.Context {
-					matchIdx = i
-					break
+				if msg.Source == in.Source && msg.Context == in.Context {
+					exact = append(exact, i)
 				}
+			}
+			if len(exact) == 1 {
+				matchIdx = exact[0]
+			} else if len(exact) > 1 {
+				return fail(index, fmt.Errorf("source %q with context %q matches multiple messages; pass --key to select one", in.Source, in.Context))
 			}
 			if matchIdx == -1 {
 				var candidates []string
@@ -2597,6 +2639,11 @@ func (m *Manager) AddBatch(inputs []MessageInput, opts AddOptions) (AddBatchRepo
 			tag := codec.TagForSlot(maxSlot)
 			if tag == "" {
 				return fail(index, fmt.Errorf("tag space exhausted"))
+			}
+			if in.Key == "" {
+				identity := messageIdentity(ManifestMessage{Source: in.Source, Context: in.Context})
+				in.Key = deriveMissingKey(ManifestMessage{Source: in.Source, Context: in.Context}, identity, usedKeys)
+				usedKeys[in.Key] = identity
 			}
 			msg = ManifestMessage{
 				Tag: tag, Source: in.Source, Key: in.Key, Context: in.Context,
@@ -2915,8 +2962,12 @@ func (m *Manager) SetTranslationFor(locale string, sel MessageSelector, text str
 	if err := m.writeLocale(locale, translations); err != nil {
 		return err
 	}
-	// Refresh configured codegen targets (locale JSON, runtime, rendered
-	// markdown, etc.) so generated freshness stays valid after a set edit.
+	// Refresh the Go output (its hover comments include every locale's
+	// translation) and configured codegen targets so generated freshness stays
+	// valid after a set edit.
+	if err := m.syncGeneratedGo(doc); err != nil {
+		return err
+	}
 	_, err = m.generateTargets()
 	return err
 }
@@ -2929,6 +2980,7 @@ func (m *Manager) Update() (UpdateReport, error) {
 	if err != nil {
 		return UpdateReport{}, err
 	}
+	assignMissingKeys(&doc)
 	if err := validateManifest(doc); err != nil {
 		return UpdateReport{}, fmt.Errorf("invalid existing manifest: %w", err)
 	}
@@ -3081,7 +3133,14 @@ func (m *Manager) Check() (CheckReport, error) {
 		return CheckReport{}, err
 	}
 	if _, ok := locales[doc.SourceLocale]; !ok {
-		report.Violations = append(report.Violations, fmt.Sprintf("missing source locale file %s", doc.SourceLocale))
+		if len(doc.Messages) == 0 && len(locales) == 0 && localeBundlePath(m.localesDir()) != "" {
+			// An initialized empty .i18n bundle has no entries yet to carry the
+			// primary locale marker; once a message is added the locale is
+			// persisted. Treat the empty bundle as a valid zero-message catalog.
+			locales[doc.SourceLocale] = map[string]string{}
+		} else {
+			report.Violations = append(report.Violations, fmt.Sprintf("missing source locale file %s", doc.SourceLocale))
+		}
 	}
 	localeNames := make([]string, 0, len(locales))
 	for name := range locales {
@@ -3122,12 +3181,12 @@ func (m *Manager) Check() (CheckReport, error) {
 		filteredDoc, ferr := m.filteredGoOutputDoc(doc)
 		if ferr != nil {
 			report.Violations = append(report.Violations, fmt.Sprintf("go_output filter: %v", ferr))
-		} else if raw, err := os.ReadFile(goPath); err != nil || normalizeGeneratedVersion(string(raw)) != normalizeGeneratedVersion(renderMessagesGen(filteredDoc, m.generatorVersion())) {
+		} else if raw, err := os.ReadFile(goPath); err != nil || normalizeGeneratedVersion(string(raw)) != normalizeGeneratedVersion(renderMessagesGen(filteredDoc, m.generatorVersion(), m.goOutputNeedsMessageKeyType(goPath), locales, m.LocaleOrder)) {
 			report.Violations = append(report.Violations, "messages_gen.go is stale or missing (run \"ain update\")")
 		}
 	}
 	for _, target := range m.CodegenTargets {
-		opts := CodegenOptions(target)
+		opts := codegenOptionsFromTarget(target)
 		var want string
 		var err error
 		if manifestValid {
@@ -3321,6 +3380,7 @@ func (m *Manager) ConvertWithOptions(opts ConvertOptions) (ConvertReport, error)
 			report.AssignedScope = scope
 		}
 	}
+	keysAssigned := assignMissingKeys(&doc)
 	if err := validateManifest(doc); err != nil {
 		return ConvertReport{}, fmt.Errorf("manifest cannot be converted: %w", err)
 	}
@@ -3428,7 +3488,7 @@ func (m *Manager) ConvertWithOptions(opts ConvertOptions) (ConvertReport, error)
 			return ConvertReport{}, fmt.Errorf(".i18n sources exist; pass --replace to convert them to JSON")
 		}
 	}
-	if (report.StrippedTagPrefix != "" || report.AdoptedSeed != "" || report.AssignedScope != "") && !dryRun {
+	if (report.StrippedTagPrefix != "" || report.AdoptedSeed != "" || report.AssignedScope != "" || keysAssigned) && !dryRun {
 		if err := writeManifest(m.manifestPath(), doc); err != nil {
 			return ConvertReport{}, err
 		}
@@ -3692,5 +3752,16 @@ func (m *Manager) NewLocale(locale string) error {
 			return fmt.Errorf("cannot create locale %s in an empty .i18n bundle (no manifest messages to scaffold); add a message first or use split layout", locale)
 		}
 	}
-	return m.writeLocale(locale, scaffold)
+	if err := m.writeLocale(locale, scaffold); err != nil {
+		return err
+	}
+	if len(doc.Messages) > 0 {
+		if err := m.syncGeneratedGo(doc); err != nil {
+			return err
+		}
+		if _, err := m.generateTargets(); err != nil {
+			return err
+		}
+	}
+	return nil
 }

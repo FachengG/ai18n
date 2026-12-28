@@ -26,11 +26,11 @@ test("npm launcher forwards args, stdio and exit code via AI18N_BINARY", () => {
 
     const version = spawnSync(process.execPath, [launcher, "version"], { env, encoding: "utf8" });
     assert.equal(version.status, 0);
-    assert.equal(version.stdout.trim(), "ain v1.0.0-test");
+    assert.equal(version.stdout.trim(), "ai18n v1.0.0-test");
 
     const help = spawnSync(process.execPath, [launcher, "help", "status"], { env, encoding: "utf8" });
     assert.equal(help.status, 0);
-    assert.match(help.stdout, /Usage: ain status/);
+    assert.match(help.stdout, /Usage: ai18n status/);
 
     const bad = spawnSync(process.execPath, [launcher, "no-such-command"], { env, encoding: "utf8" });
     assert.equal(bad.status, 2);

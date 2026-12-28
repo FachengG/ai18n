@@ -32,7 +32,7 @@ func TestV109CLIJSONInitAndNewLocale(t *testing.T) {
 	if res.Stderr != "" {
 		t.Fatalf("init --json stderr = %q, want empty", res.Stderr)
 	}
-	if strings.Contains(res.Stdout, "ain: initialized") {
+	if strings.Contains(res.Stdout, "ai18n: initialized") {
 		t.Fatalf("init --json leaked human text: %q", res.Stdout)
 	}
 	report := decodeJSONObject(t, res.Stdout)
@@ -250,7 +250,7 @@ func TestV109CLIJSONWorkflow(t *testing.T) {
 func TestV109CLIJSONVersionAndHelp(t *testing.T) {
 	versionRes := cliRunOK(t, t.TempDir(), "", "version", "--json")
 	versionReport := decodeJSONObject(t, versionRes.Stdout)
-	if versionReport["name"] != "ain" || versionReport["version"] != cliTestVersion || versionReport["os"] == "" || versionReport["arch"] == "" {
+	if versionReport["name"] != "ai18n" || versionReport["version"] != cliTestVersion || versionReport["os"] == "" || versionReport["arch"] == "" {
 		t.Fatalf("version --json report = %v", versionReport)
 	}
 
@@ -260,7 +260,7 @@ func TestV109CLIJSONVersionAndHelp(t *testing.T) {
 	}
 	helpRes := cliRunOK(t, t.TempDir(), "", "help", "--json")
 	helpReport := decodeJSONObject(t, helpRes.Stdout)
-	if helpReport["name"] != "ain" || helpReport["version"] != cliTestVersion || helpReport["usage"] == "" {
+	if helpReport["name"] != "ai18n" || helpReport["version"] != cliTestVersion || helpReport["usage"] == "" {
 		t.Fatalf("help --json root fields = %v", helpReport)
 	}
 	commands, ok := helpReport["commands"].([]any)

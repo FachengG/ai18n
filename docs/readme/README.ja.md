@@ -35,7 +35,7 @@
 - **検証可能** — フェイルクローズドな ain check、残ったハードコードを探す ain scan。
 - **人間がレビューできる設計** — 原文、翻訳、生成インターフェース、使用行を 1 か所で確認できます。
 - **すべての言語を平等に** — 任意の BCP-47 ロケール、既定のターゲット言語なし。Unicode／ピンインの可読識別子と locale_codes による上書き。
-- **13 のコード生成ターゲット** — Go、Python、JS/TS、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin。CSV/TSV テーブルとエージェントテンプレートも。
+- **13 のコード生成ターゲット** — Go、Python、JavaScript、TypeScript、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin の 13 言語 — さらに `go_runtime`、`vue_runtime`、`namespace_manifest`、`key_map`、`locale_json`/`locale_json_keyed`、`markdown`/`template` 出力、CSV/TSV テーブル、エージェントテンプレート。
 - **実ワークフローに適合** — YAML/JSON 設定、増分 SQLite 位置インデックス、可搬なメタデータポーリング watch、gitignore 風無視ルール、単体静的 CLI。
 
 設計と技術の詳細： [`docs/design.md`](../design.md) ([English](../design.md) · [简体中文](../design.zh-CN.md) · [日本語](../design.ja.md) · [한국어](../design.ko.md) · [Español](../design.es.md)) · [`docs/technical.md`](../technical.md)。
@@ -46,7 +46,7 @@
 
 - **GitHub Releases（macOS / Linux 推奨）** — [ガイド](../install/github-releases.md): ビルド済み静的バイナリとアーカイブ。macOS では ain-darwin-arm64（Apple Silicon）または ain-darwin-amd64（Intel）を curl で直接ダウンロードできます。
 - **go install** — [ガイド](../install/go-install.md): `go install github.com/FachengG/ai18n/cmd/ain@latest` (Go 1.27+).
-- **npm（JavaScript/TypeScript パッケージ）** — [ガイド](../install/npm.md) · [`npm/README.md`](../../npm/README.md): `npm install -g @good4everyone/ai18n@latest` （Node.js CLI ランチャー + WebAssembly API。インストールされるコマンドは ain — ai18n より短く入力しやすいだけで、それ以外の変更はありません）。
+- **npm（JavaScript/TypeScript パッケージ）** — [ガイド](../install/npm.md) · [`npm/README.md`](../../npm/README.md): `npm install -g @good4everyone/ai18n@latest` （Node.js CLI ランチャー + WebAssembly API。インストールされるコマンドは ain — ai18n より短く入力しやすいだけで（数字なし）、それ以外のセマンティックな変更はありません）。
 - **ソースビルド** — [ガイド](../install/source.md): Go 1.27+, `make build`.
 
 Linux と macOS は検証済みです。Windows バイナリは公開されていますが、Windows での実行時挙動（watch を含む）はまだテストされていません。
@@ -72,14 +72,16 @@ ain export translations.csv   # 任意：テーブル往復
 
 ## 対応スタックと実プロジェクトでの検証
 
-実際に ai18n を実行して結果を記録したスタックだけを「実プロジェクト検証済み」と表示します。本番環境の完全移行を意味するものではありません。以下の元プロジェクトは変更せず、スクラッチコピーで検証しました。
+実際に ai18n を実行して結果を記録したスタックだけを「実プロジェクト検証済み」と表示します。スクラッチコピーでの検証は元プロジェクトを変更しません。下表の採用実績は、実際のカタログと生成物で ai18n を運用しているプロジェクトを示します。
 
 | アーキテクチャ / スタック | 対応コード生成 | サンプル / CI | 実プロジェクト検証 |
 | --- | --- | --- | --- |
-| **Vue 3 + Go** | `vue`, `go` | [`examples/vue/`](../../examples/vue/README.md) (CI) | Vue 3 + Go プロジェクトで利用可能。大規模な読み取り専用の一時コピーで migrate/import/check を検証済み（ランタイムの完全置換は未対応）。 |
+| **Vue 3 + Go** | `vue`, `go` | [`examples/vue/`](../../examples/vue/README.md) (CI) | **2 件の Vue 3 + Go プロジェクトで本番利用中**：カタログ全体の移行を効率的に完了し、Vue + Go ランタイム/コード生成と `ain check`/`scan`/`update` ゲートを実運用しています。 |
 | **React + Python** (Flask / FastAPI / Django アダプター) | `react`, `python` | [`examples/react/`](../../examples/react/README.md) (CI) | 外部プロジェクトでの検証は未実施。 |
 | **Angular + JavaScript/Node.js** | `angular`, `javascript`, `typescript` | [`examples/angular/`](../../examples/angular/README.md) (CI) | 外部プロジェクトでの検証は未実施。 |
 | **その他の対応組み合わせ** (Go バックエンド + React/Vue/Angular、Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin コード生成 + 任意の対応フロントエンド) | 全 13 ターゲット | ユニット / コード生成テスト | 実プロジェクトでの検証は未実施 — 報告歓迎。 |
+
+レガシーカタログの移行は AI エージェント支援と相性が良く、ai18n の決定的なカタログ・検証・fail-closed チェックにより、エージェント主導の移行を迅速かつ確実に進められます。Vue 3 + Go は効率よくエンドツーエンドで移行済みです（実プロジェクト 2 件）。その他のスタック組み合わせは、検証済みとしてマークする前に、より多くの実プロジェクトのデータポイントが必要です。
 
 メンテナーは異なるアーキテクチャで ai18n を使い続け、実際の検証結果に合わせてこの表を更新します。
 
@@ -115,3 +117,7 @@ make npm-test         # WASM をビルドし npm パッケージをテスト（N
 - LinkedIn: [linkedin.com/in/fachengguo](https://www.linkedin.com/in/fachengguo/)
 - 問題報告・機能リクエスト: [GitHub Issues](https://github.com/FachengG/ai18n/issues)
 - そのほかの連絡方法は英語版 [README.md](../../README.md) を参照してください。
+
+## ライセンス
+
+MIT License の下で公開されています。

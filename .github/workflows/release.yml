@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release tag (for example v0.1.0); required when dispatched from a branch"
+        description: "Release tag (for example v1.1.0); required when dispatched from a branch"
         required: false
         type: string
 
@@ -39,6 +39,7 @@ jobs:
               exit 1
               ;;
           esac
+          RELEASE_VERSION="$VERSION" python3 scripts/ai/check_release_matrix.py
       - name: Run golangci-lint
         uses: golangci/golangci-lint-action@v10.0.0
         with:

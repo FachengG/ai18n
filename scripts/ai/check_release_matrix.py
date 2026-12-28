@@ -10,10 +10,14 @@ Checks:
 - Packaging uses GOARM=7 for arm targets, `.exe`/`.zip` for Windows, and
   covers raw binaries plus archives in checksums; archives bundle the GitHub
   Releases channel README and npm bundles npm/README.md.
+- Version lockstep: npm/package.json version == latest docs/CHANGELOG.md
+  version heading; when RELEASE_VERSION is set (release tag, optional leading
+  "v"), it must match as well.
 """
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -169,7 +173,45 @@ def check_channel_readmes() -> None:
                     fail(f"github-releases.md: channel README link must be absolute: {target}")
 
 
+def check_release_version() -> str:
+    version = ""
+    package_path = ROOT / "npm/package.json"
+    try:
+        package = json.loads(package_path.read_text())
+    except (OSError, json.JSONDecodeError) as exc:
+        fail(f"npm/package.json: cannot read version: {exc}")
+    else:
+        version = str(package.get("version", "")).strip()
+        if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+            fail(f"npm/package.json: missing or invalid version {version!r} (expected x.y.z)")
+
+    changelog_path = ROOT / "docs/CHANGELOG.md"
+    try:
+        changelog = changelog_path.read_text()
+    except OSError as exc:
+        fail(f"docs/CHANGELOG.md: cannot read latest version heading: {exc}")
+    else:
+        match = re.search(r"^## \[(\d+\.\d+\.\d+)\]", changelog, re.M)
+        if not match:
+            fail("docs/CHANGELOG.md: latest version heading (## [x.y.z]) not found")
+        elif version and match.group(1) != version:
+            fail(
+                f"version mismatch: npm/package.json is {version} but docs/CHANGELOG.md latest entry is {match.group(1)}"
+            )
+
+    release_version = os.environ.get("RELEASE_VERSION", "").strip()
+    if release_version:
+        normalized = release_version[1:] if release_version.startswith("v") else release_version
+        if normalized != version:
+            fail(
+                f"RELEASE_VERSION {release_version!r} does not match npm/package.json version {version!r} "
+                "(release tag, package.json, and latest CHANGELOG entry must match)"
+            )
+    return version
+
+
 def main() -> int:
+    version = check_release_version()
     check_channel_readmes()
     make_targets = parse_makefile_platforms()
     workflow_targets, uses_make_dist = parse_workflow_platforms()
@@ -184,7 +226,9 @@ def main() -> int:
         for err in errors:
             print(f"  - {err}", file=sys.stderr)
         return 1
-    print(f"release matrix check: ok ({len(make_targets)} targets: {', '.join(sorted(make_targets))})")
+    print(
+        f"release matrix check: ok ({len(make_targets)} targets: {', '.join(sorted(make_targets))}; version {version})"
+    )
     return 0
 
 

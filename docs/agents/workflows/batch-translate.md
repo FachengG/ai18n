@@ -22,7 +22,9 @@
    ain import translations.csv
    ain check
    ```
-5. Commit the config, `manifest.json`, all locale files, generated interfaces,
-   and the SQLite location index as appropriate. Never hand-edit manifest tags
-   or generated files, and never weaken `ignore`/`.ai18nignore`/`ai18nIgnore`
-   rules (or scanner-only `scan_ignore`) to hide missing copy.
+5. Commit the config, `manifest.json`, all locale files, and generated
+   interfaces. The SQLite location index is regenerable local cache data; do
+   not commit it (run `ain update` to rebuild it). Never hand-edit manifest
+   tags or generated files, and never weaken
+   `ignore`/`.ai18nignore`/`ai18nIgnore` rules (or scanner-only `scan_ignore`)
+   to hide missing copy.

@@ -54,7 +54,7 @@ SSR/hidratación, respaldo) está en [`faq.md`](faq.md).
 ## Arquitectura
 
 ```text
-config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/all.i18n (JSON generated)
+config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON o fuente .i18n)
                                    │
         ┌──────────────────────────┼───────────────────────────┐
         ▼                          ▼                           ▼
@@ -69,6 +69,12 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/all.i18n (J
 - **`internal/core/tools.go`**: configuración estricta JSON/YAML (diseño predeterminado
   `backend/i18n`), recorrido CSV/TSV y generación de código para 13 destinos de lenguaje más destinos de runtime/plantilla.
 - **`internal/core/scan.go`**: escáner de texto hardcodeado (errores y advertencias).
+- **`internal/core/frontend.go`**: escáner de usos/referencias desconocidas de frontend para `frontend_source_dirs`.
+- **`internal/core/backfill.go`**: relleno automático determinista de claves semánticas.
+- **`internal/core/comments.go`**: formato de comentarios generados `Translations:` para todos los locales.
+- **`internal/core/order.go`**: orden de salida barajado determinista con SHA-256.
+- **`internal/core/retag_hint.go`**: sugerencias de recandidato para variables generadas obsoletas.
+- **`internal/core/doctor.go`**: diagnósticos de solo lectura de `ain doctor`.
 - **`internal/core/ignore.go`**: comparador compartido de exclusiones estilo gitignore.
 - **`internal/core/locations.go` / `internal/core/locations_db.go`**: índice SQLite incremental de
   ubicaciones.
@@ -84,20 +90,22 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/all.i18n (J
   Cualquier locale BCP-47 funciona; no hay idioma destino por defecto. El
   diseño predeterminado es `backend/i18n/` y `go_source_dirs` usa `backend` y
   `cmd` por defecto; todo es configurable.
-- **Etiquetas estables:** 4–12 caracteres por defecto (4–16 con Enhanced opcional, sin prefijo) del alfabeto de 20 caracteres
+- **Etiquetas estables:** 4–12 caracteres (modo Basic de handyid, sin prefijo) del alfabeto de 20 caracteres
   para escritura a mano generado por `github.com/FachengG/handyid v1.0.8`
   (alfabeto barajado + permutación Feistel de cuatro rondas, ~4,3×10¹⁵
   posiciones). La seed se guarda en `manifest.json`. La seed predeterminada es
-  `ai18n`; las seeds personalizadas (`--seed` o `--random-seed` →
-  Structured Seed de alta entropía de handyid) se eligen solo en `init` y separan el espacio de nombres de
-  todas las etiquetas. Opcionalmente `--random-seed --seed-profile enhanced` genera seeds de perfil Enhanced (checksum + legibilidad, 4–16 caracteres); el valor predeterminado sigue siendo Basic + legibilidad (4–12 caracteres). Cambiar o perder una seed reinicia todas las etiquetas;
-  el CLI avisa y `check` falla cerrado ante deriva.
+  `ai18n`; las seeds de texto plano personalizadas (`--seed` o un valor
+  aleatorio `--random-seed`) se eligen solo en `init` y separan el espacio de
+  nombres de todas las etiquetas. No se usan valores de seed estructurados de handyid ni
+  perfiles Enhanced/checksum, modo criptográfico ni firmas. Cambiar o perder
+  una seed reinicia todas las etiquetas; el CLI avisa y `check` falla cerrado
+  ante deriva.
 - **Variables legibles:** `<PRIMARY>_<UNID>_<slug>`
   (por ejemplo `EN_DrFj_repay_shareholder_loan`,
-  `EN_DrFj_repay_shareholder_loan`, `CN_eH3P_美好的一天`). Si el
+  `JP_5yjP_こんにちは`, `CN_eH3P_美好的一天`). Si el
   compilador destino acepta Unicode se conserva el original; si no, se degrada
   a romanización/pinyin Unidecode. La tabla `localeid` cubre 88 subetiquetas de
-  idioma (la tabla P.D. de referencia más abajo muestra más de 20 idiomas principales);
+  idioma (ver la tabla P.D. de referencia más abajo);
   subetiquetas desconocidas se pasan a mayúsculas y `locale_codes` en el
   manifiesto permite sobrescribir/extender códigos.
 - **Validación:** `ain check` verifica integridad de manifiesto/seed/etiquetas,
@@ -118,8 +126,8 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/all.i18n (J
   `mtime_ns` (sin cambios → reutiliza filas sin leer el archivo); si cambian
   los metadatos, SHA-256 distingue un cambio solo de metadatos (conserva filas)
   de contenido nuevo/cambiado (re-analiza) y elimina filas de archivos
-  borrados. `ain check` sigue siendo un escaneo completo independiente. En
-  v1.0.x solo se indexan referencias de código Go.
+  borrados. `ain check` sigue siendo un escaneo completo independiente. Solo se
+  indexan referencias de código Go; el uso de frontend escanea los archivos fuente directamente.
 - **Reglas de exclusión:** `ignore` en la configuración más archivos
   `.ai18nignore` / `ai18nIgnore` por directorio con patrones estilo gitignore
   (`*`, `**`, `?`, `[...]`, `/` inicial, `/` final, `/**` final, negación `!`)
@@ -141,29 +149,39 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/all.i18n (J
 - **Escáner:** `ain scan` reporta `i18n.M("literal")` directo como error y
   texto hardcodeado de UI/errores detectado heurísticamente como advertencia;
   admite `ai18n-ignore` / `ai18n-ignore-file`, reglas de exclusión compartidas
-  y `--strict`.
+  y `--strict`. Se enmascara el texto interior de `<code>`/`<pre>` en HTML/JSX,
+  se omiten archivos Go con la cabecera estándar `// Code generated ... DO NOT
+  EDIT.` antes de la cláusula `package`, y no se reportan tokens de
+  fecha/hora de marcador en texto o atributos de cadena de JSX/Vue.
 - **Generación de código:** 13 destinos de lenguaje (`go`, `python`,
   `javascript`/`js`, `typescript`/`ts`, `react`, `vue`, `angular`, `rust`, `php`,
   `java`, `csharp`, `ruby`, `kotlin`) más destinos de runtime/plantilla
   (`go_runtime`, `namespace_manifest`, `key_map`, `locale_json`,
   `locale_json_keyed`, `vue_runtime`, `markdown`/`template`) generan
   constantes nativas y ayudantes de runtime (`MessageKey` en Go,
-  `I18nProvider`/`useI18n` en React, `createI18n`/`createReactiveI18n` en Vue,
-  `I18nService` con `@Injectable` en Angular, etc.). Los destinos configurados
-  se refrescan en `add`/`set`/`update`/`generate` y se comprueba su frescura.
+  `I18nProvider`/`useI18n` en React, `createI18n`/`createReactiveI18n`/`provideI18n`/`useI18n` en Vue,
+  `I18nService` con `@Injectable` en Angular, etc.). Los filtros
+  `message_namespace`/`message_scope`/`message_keys`/`message_keys_file`
+  seleccionan mensajes; los destinos configurados se refrescan en
+  `add`/`set`/`update`/`generate` y se comprueba su frescura. Los comentarios
+  de mensajes generados incluyen listas `Translations:` de todos los locales,
+  los comentarios de metadatos `.i18n` usan `compact` por defecto (una línea
+  para cada entrada con metadatos; `duplicates` es un alias heredado de
+  `compact`) y las salidas derivadas del catálogo usan un orden barajado
+  determinista SHA-256 compartido entre locales y destinos.
 - **Tablas de traducción:** `export`/`import` CSV/TSV con validación atómica y
   conservación de etiquetas y marcadores, para hojas de cálculo o agentes de IA.
 
 ## Metadatos semánticos, migración por lotes y diagnóstico
 
-- **Metadatos opcionales:** los mensajes admiten `key` (identificador semántico único), `context` (distingue textos fuente idénticos), `description`, `namespace` y `scope` (`frontend`, `backend`, `shared`). Sin metadatos, el manifiesto y la salida generada permanecen idénticos byte a byte. Al igual que `msgctxt` de gettext o los IDs de Fluent, el mismo texto inglés puede tener traducciones distintas según el contexto sin modificar la fuente.
+- **Metadatos opcionales:** los mensajes admiten `key` (identificador semántico único), `context` (distingue textos fuente idénticos), `description`, `namespace` y `scope` (`frontend`, `backend`, `shared`). Las rutas de escritura rellenan automáticamente claves semánticas deterministas para mensajes sin clave (las existentes se conservan), de modo que los mapas de claves y los comentarios de metadatos siempre están disponibles; sin otros metadatos el contenido restante no cambia. Al igual que `msgctxt` de gettext o los IDs de Fluent, el mismo texto inglés puede tener traducciones distintas según el contexto sin modificar la fuente.
 - **Identificadores y mapas de claves:** los mensajes con clave derivan el slug del identificador desde la clave (`sync.readiness.title` → `EN_DrFj_sync_readiness_title`). Los catálogos con claves emiten mapas semánticos (`MessageKeys` en Go, `messageKeys` en JS/TS/React/Vue/Angular, `MESSAGE_KEYS` en Python); el runtime generado de frontend resuelve tanto tags como claves semánticas.
 - **Espacios exactos:** `Add` / `AddMessage` / `SetTranslation` conservan los espacios del texto fuente y de la traducción; la entrada CLI desde archivo/stdin elimina solo un salto de línea final salvo con `--exact`.
 - **Lotes y migración:** `ain add --batch-file` (array JSON o NDJSON) y `ain migrate` (JSON heredado anidado) validan todas las entradas de forma atómica y escriben manifiesto/locales/generados una sola vez (coste lineal), con `--dry-run`, `--no-generate` y `--json`. Las entradas con misma clave+fuente se reutilizan, por lo que reejecutar es idempotente.
-- **Diagnóstico:** `ain doctor [--json]` realiza comprobaciones de solo lectura y ofrece sugerencias accionables; `locations_db: none` desactiva el índice SQLite opcional mientras el escaneo Go sigue actualizando las ubicaciones del manifiesto.
-- **Referencias:** gettext (`msgctxt`/`msgmerge`), Fluent (IDs separados de valores), vue-i18n/i18next (claves, namespaces, runtime), Lingui (IDs explícitos y catálogos), goi18n (flujos de fusión) y extractores de frontend. Los elementos pendientes (runtime Go generado, runtime Vue reactivo más rico, chunks perezosos por namespace, escáner de uso frontend, versión del generador en cabeceras y estrategia de orden de marcadores/ICU) se siguen en el plan local.
+- **Diagnóstico:** `ain doctor [--json]` realiza comprobaciones de solo lectura y ofrece sugerencias accionables; `locations_db: none` desactiva el índice SQLite opcional mientras el escaneo Go sigue actualizando las ubicaciones del manifiesto. Las referencias obsoletas `EN_<old-tag>_<slug>` añaden sugerencias ordenadas `(did you mean EN_...? ...)` cuando existe un mensaje del manifiesto con el mismo prefijo locale-code y slug.
+- **Referencias:** gettext (`msgctxt`/`msgmerge`), Fluent (IDs separados de valores), vue-i18n/i18next (claves, namespaces, runtime), Lingui (IDs explícitos y catálogos), goi18n (flujos de fusión) y extractores de frontend. Los elementos anteriores del plan (runtime Go generado, runtime Vue reactivo, chunks perezosos por namespace, escáner de uso frontend, cabeceras de versión y orden de marcadores) ya están implementados; véanse los añadidos de runtime y flujo abajo.
 
-- **Añadidos de runtime y flujo:** `go_runtime` generado incrusta manifest/locales y expone catálogos filtrados por scope y helpers de traducción; `namespace_manifest` emite metadatos legibles por servidor (namespace/key/tag/scope); el runtime Vue añade locale reactivo, formato Intl, `te` e interpolación por slots con `I18nT`; `frontend_source_dirs` añade comprobaciones de uso/referencias desconocidas en frontend; `placeholder_order: any` permite reordenar marcadores con nombre manteniendo recuento estricto; las cabeceras generadas incluyen procedencia schema/seed/version.
+- **Añadidos de runtime y flujo:** `go_runtime` generado incrusta manifest/locales y expone catálogos filtrados por scope y helpers de traducción; `namespace_manifest` emite metadatos legibles por servidor (namespace/key/tag/scope); el runtime Vue añade locale reactivo, formato Intl, `te` e interpolación por slots con `I18nT`; `frontend_source_dirs` añade comprobaciones de uso/referencias desconocidas en frontend; `placeholder_order: any` permite reordenar marcadores con nombre manteniendo recuento estricto; las cabeceras generadas incluyen procedencia schema/seed/version; `go_output` es autocontenido (tipo mínimo condicional `MessageKey`) y `go_runtime` exporta `Source`/`Text`; el runtime Vue añade respaldo global y `createI18nPlugin`.
 
 ## Diseño de distribución
 
@@ -191,7 +209,7 @@ README de canal donde corresponde dentro del repositorio:
 - El manifiesto es la única fuente de verdad; los archivos de locale, el código
   generado y las filas del índice derivan de él.
 - Las etiquetas y el formato de manifiesto/locales están congelados en la línea
-  1.0.x; no se puede cambiar la semántica de etiquetas/slots sin migración.
+  1.1.x; no se puede cambiar la semántica de etiquetas/slots sin migración.
 - Mantén la simetría entre idioma primario y adicionales; no hardcodees un
   idioma destino por defecto en código ni en fixtures.
 - Mantén la seed predeterminada `ai18n` salvo que el proyecto elija

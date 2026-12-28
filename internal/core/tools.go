@@ -82,6 +82,12 @@ func validLocaleTag(locale string) bool {
 			return false
 		}
 		for _, r := range part {
+			if i == 0 {
+				if (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') {
+					return false
+				}
+				continue
+			}
 			if (r < 'a' || r > 'z') && (r < 'A' || r > 'Z') && (r < '0' || r > '9') {
 				return false
 			}
@@ -148,6 +154,93 @@ type CodegenTarget struct {
 	// MessageScope optionally filters generated messages by manifest scope:
 	// frontend, backend, or shared (strict: unset-scope messages excluded).
 	MessageScope string `json:"message_scope,omitempty" yaml:"message_scope,omitempty"`
+	// MessageKeys optionally filters generated messages by semantic key or
+	// stable tag (comma-separated values/globs, "*" for all; empty = all).
+	// YAML/JSON configs also accept a list of strings, joined with commas.
+	MessageKeys MessageKeysList `json:"message_keys,omitempty" yaml:"message_keys,omitempty"`
+	// MessageKeysFile optionally names a file (relative to the project root)
+	// containing message_keys patterns, one per line or comma-separated; blank
+	// lines and lines starting with "#" are ignored. Mutually exclusive with
+	// MessageKeys.
+	MessageKeysFile string `json:"message_keys_file,omitempty" yaml:"message_keys_file,omitempty"`
+}
+
+// MessageKeysList is a comma-separated semantic-key/tag filter. Config decoding
+// accepts either a string or a YAML/JSON list of strings; encoding uses the
+// comma-separated string form.
+type MessageKeysList string
+
+// UnmarshalYAML accepts a scalar string or a list of strings.
+func (k *MessageKeysList) UnmarshalYAML(node *yaml.Node) error {
+	if node == nil {
+		*k = ""
+		return nil
+	}
+	switch node.Kind {
+	case yaml.ScalarNode:
+		if node.Tag == "!!null" {
+			*k = ""
+			return nil
+		}
+		if node.Tag != "" && node.Tag != "!!str" {
+			return fmt.Errorf("message_keys must be a string or list of strings")
+		}
+		var value string
+		if err := node.Decode(&value); err != nil {
+			return err
+		}
+		*k = MessageKeysList(value)
+		return nil
+	case yaml.SequenceNode:
+		if len(node.Content) == 0 {
+			return fmt.Errorf("message_keys must not be an empty list")
+		}
+		items := make([]string, 0, len(node.Content))
+		for _, child := range node.Content {
+			if child.Kind != yaml.ScalarNode || (child.Tag != "" && child.Tag != "!!str") {
+				return fmt.Errorf("message_keys must be a string or list of strings")
+			}
+			var value string
+			if err := child.Decode(&value); err != nil {
+				return fmt.Errorf("message_keys must be a string or list of strings: %w", err)
+			}
+			items = append(items, value)
+		}
+		*k = MessageKeysList(strings.Join(items, ","))
+		return nil
+	default:
+		return fmt.Errorf("message_keys must be a string or list of strings")
+	}
+}
+
+// UnmarshalJSON accepts a JSON string or an array of strings.
+func (k *MessageKeysList) UnmarshalJSON(data []byte) error {
+	trimmed := bytes.TrimSpace(data)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		*k = ""
+		return nil
+	}
+	switch trimmed[0] {
+	case '"':
+		var value string
+		if err := json.Unmarshal(trimmed, &value); err != nil {
+			return err
+		}
+		*k = MessageKeysList(value)
+		return nil
+	case '[':
+		var items []string
+		if err := json.Unmarshal(trimmed, &items); err != nil {
+			return fmt.Errorf("message_keys must be a string or list of strings: %w", err)
+		}
+		if len(items) == 0 {
+			return fmt.Errorf("message_keys must not be an empty list")
+		}
+		*k = MessageKeysList(strings.Join(items, ","))
+		return nil
+	default:
+		return fmt.Errorf("message_keys must be a string or list of strings")
+	}
 }
 
 // Config is the optional project configuration stored at <root>/.ai18n.json
@@ -157,7 +250,7 @@ type Config struct {
 	SchemaVersion int    `json:"schema_version" yaml:"schema_version"`
 	SourceLocale  string `json:"source_locale,omitempty" yaml:"source_locale,omitempty"`
 	// Seed optionally records the catalog seed (for example a generated
-	// high-entropy Structured Seed) in the project config so it is preserved.
+	// random plain seed) in the project config so it is preserved.
 	Seed     string `json:"seed,omitempty" yaml:"seed,omitempty"`
 	Manifest string `json:"manifest,omitempty" yaml:"manifest,omitempty"`
 	Locales  string `json:"locales,omitempty" yaml:"locales,omitempty"`
@@ -205,8 +298,9 @@ type Config struct {
 	// all.i18n) or "split" (per-locale <locale>.i18n files).
 	LocaleLayout string `json:"locale_layout,omitempty" yaml:"locale_layout,omitempty"`
 	// MetadataComments controls generated # ai18n metadata comments in .i18n
-	// files: "off", "duplicates" (default: duplicate-source or contextual
-	// entries), "compact" (one bounded line per entry), or "all" (multi-line).
+	// files: "off", "compact" (default: one bounded line per entry with
+	// metadata), "duplicates" (legacy alias for "compact"), or "all"
+	// (multi-line fields for every entry with metadata).
 	MetadataComments string `json:"metadata_comments,omitempty" yaml:"metadata_comments,omitempty"`
 	// LocaleOrder configures the output order of non-primary locales in
 	// bundle .i18n files; the primary locale always comes first.
@@ -367,6 +461,21 @@ func validateConfig(cfg Config) error {
 				}
 				if _, err := path.Match(part, "namespace"); err != nil {
 					return fmt.Errorf("generate[%d]: invalid message_namespace pattern %q: %w", i, part, err)
+				}
+			}
+		}
+		rawKeys := strings.TrimSpace(string(target.MessageKeys))
+		if rawKeys != "" && strings.TrimSpace(target.MessageKeysFile) != "" {
+			return fmt.Errorf("generate[%d]: message_keys and message_keys_file cannot be used together", i)
+		}
+		if rawKeys != "" {
+			for _, part := range strings.Split(rawKeys, ",") {
+				part = strings.TrimSpace(part)
+				if part == "" {
+					return fmt.Errorf("generate[%d]: message_keys contains an empty entry", i)
+				}
+				if _, err := path.Match(part, "key"); err != nil {
+					return fmt.Errorf("generate[%d]: invalid message_keys pattern %q: %w", i, part, err)
 				}
 			}
 		}
@@ -543,7 +652,7 @@ func (m *Manager) generateTargets() ([]string, error) {
 		return nil, fmt.Errorf("invalid manifest: %w", err)
 	}
 	for _, target := range m.CodegenTargets {
-		opts := CodegenOptions(target)
+		opts := codegenOptionsFromTarget(target)
 		content, err := m.renderCodegenDocument(doc, opts)
 		if err != nil {
 			return nil, err
@@ -809,6 +918,14 @@ func (m *Manager) ImportTable(path string) (ImportTableReport, error) {
 			return ImportTableReport{}, err
 		}
 	}
+	if changed > 0 {
+		if err := m.syncGeneratedGo(doc); err != nil {
+			return ImportTableReport{}, err
+		}
+		if _, err := m.generateTargets(); err != nil {
+			return ImportTableReport{}, err
+		}
+	}
 	return ImportTableReport{Path: path, Rows: rows, Changed: changed, Locales: localeCols, IgnoredColumns: ignored}, nil
 }
 
@@ -824,6 +941,27 @@ type CodegenOptions struct {
 	RuntimeImport    string // vue target: re-export shared runtime instead of inlining it
 	MessageNamespace string // optional comma-separated namespace filter/globs
 	MessageScope     string // optional strict scope filter (frontend/backend/shared)
+	MessageKeys      string // optional comma-separated semantic-key/tag filter/globs
+	MessageKeysFile  string // optional path (relative to root) to a keys/globs file; mutually exclusive with MessageKeys
+}
+
+// codegenOptionsFromTarget converts a configured target into generation
+// options.
+func codegenOptionsFromTarget(target CodegenTarget) CodegenOptions {
+	return CodegenOptions{
+		Language:         target.Language,
+		Output:           target.Output,
+		Package:          target.Package,
+		Namespace:        target.Namespace,
+		Class:            target.Class,
+		Locale:           target.Locale,
+		Template:         target.Template,
+		RuntimeImport:    target.RuntimeImport,
+		MessageNamespace: target.MessageNamespace,
+		MessageScope:     target.MessageScope,
+		MessageKeys:      string(target.MessageKeys),
+		MessageKeysFile:  target.MessageKeysFile,
+	}
 }
 
 var templatePlaceholder = regexp.MustCompile(`\{\{[A-Za-z0-9_.:/\-]+\}\}`)
@@ -1114,11 +1252,17 @@ export function provideI18n(i18n: I18nContext): void {
   provide(I18nInjectionKey, i18n);
 }
 
-/** Inject the i18n context from the nearest ancestor provider. */
+let globalPlainI18n: I18nContext | null = null;
+let globalReactiveI18n: ReactiveI18nContext | null = null;
+
+/** Inject the i18n context from the nearest ancestor provider or configured global fallback. */
 export function useI18n(): I18nContext {
-  const i18n = inject(I18nInjectionKey);
-  if (!i18n) throw new Error("ai18n: provideI18n() must be called in a parent component");
-  return i18n;
+  const i18n = inject(I18nInjectionKey, null);
+  if (i18n) return i18n;
+  if (globalPlainI18n) return globalPlainI18n;
+  throw new Error(
+    "ai18n: provideI18n() must be called in a parent component (or set a global fallback with setGlobalI18n()/createI18nPlugin())",
+  );
 }
 
 /** Reactive Vue i18n context whose locale is a Ref so locale switches update templates/computed values. */
@@ -1206,11 +1350,78 @@ export function provideReactiveI18n(i18n: ReactiveI18nContext): void {
   provide(ReactiveI18nInjectionKey, i18n);
 }
 
-/** Inject the nearest reactive i18n context; falls back to the plain context if needed. */
-export function useReactiveI18n(): ReactiveI18nContext {
-  const reactive = inject(ReactiveI18nInjectionKey, null);
-  if (reactive) return reactive;
-  const plain = useI18n();
+function plainFromReactive(i18n: ReactiveI18nContext): I18nContext {
+  return {
+    get locale(): string {
+      return i18n.locale.value;
+    },
+    catalogs: i18n.catalogs,
+    fallbackLocale: i18n.fallbackLocale,
+    t: (key: string, params?: Record<string, string | number>) => i18n.t(key, params),
+    te: (key: string) => i18n.te(key),
+    setLocale: (locale: string) => i18n.setLocale(locale),
+    resolveLocale: (locale: string) => i18n.resolveLocale(locale),
+    resolveKey: (key: string) => i18n.resolveKey(key),
+    formatDate: (value: Date | number | string, options?: Intl.DateTimeFormatOptions) =>
+      i18n.formatDate(value, options),
+    formatNumber: (value: number, options?: Intl.NumberFormatOptions) => i18n.formatNumber(value, options),
+    formatRelativeTime: (
+      value: number,
+      unit: Intl.RelativeTimeFormatUnit,
+      options?: Intl.RelativeTimeFormatOptions,
+    ) => i18n.formatRelativeTime(value, unit, options),
+  };
+}
+
+/**
+ * Configure a process-global fallback i18n context for standalone component
+ * tests or trees that render without a parent provideI18n()/provideReactiveI18n()
+ * call. Passing a reactive context also backs the plain context (live locale).
+ */
+export function setGlobalI18n(i18n: ReactiveI18nContext | I18nContext): void {
+  if (typeof (i18n as I18nContext).locale === "string") {
+    globalPlainI18n = i18n as I18nContext;
+    globalReactiveI18n = null;
+  } else {
+    globalReactiveI18n = i18n as ReactiveI18nContext;
+    globalPlainI18n = plainFromReactive(globalReactiveI18n);
+  }
+}
+
+/** Clear the process-global fallback configured by setGlobalI18n(). */
+export function clearGlobalI18n(): void {
+  globalPlainI18n = null;
+  globalReactiveI18n = null;
+}
+
+/** Vue plugin that can be passed to app.use(...). */
+export interface I18nPlugin {
+  install(app: import("vue").App): void;
+}
+
+/**
+ * Create a Vue plugin that provides the i18n context to the whole app and sets
+ * $t/$i18n on app.config.globalProperties.
+ */
+export function createI18nPlugin(i18n: ReactiveI18nContext | I18nContext): I18nPlugin {
+  return {
+    install(app: import("vue").App): void {
+      const isPlain = typeof (i18n as I18nContext).locale === "string";
+      const plain = isPlain ? (i18n as I18nContext) : plainFromReactive(i18n as ReactiveI18nContext);
+      app.provide(I18nInjectionKey, plain);
+      if (!isPlain) {
+        app.provide(ReactiveI18nInjectionKey, i18n as ReactiveI18nContext);
+      }
+      const globalProperties = app.config?.globalProperties as Record<string, unknown> | undefined;
+      if (globalProperties) {
+        globalProperties.$t = (key: string, params?: Record<string, string | number>) => i18n.t(key, params);
+        globalProperties.$i18n = i18n;
+      }
+    },
+  };
+}
+
+function reactiveFromPlain(plain: I18nContext): ReactiveI18nContext {
   const locale = computed(() => plain.locale);
   return {
     locale,
@@ -1227,6 +1438,16 @@ export function useReactiveI18n(): ReactiveI18nContext {
   };
 }
 
+/** Inject the nearest reactive i18n context; falls back to injected plain, then global, context. */
+export function useReactiveI18n(): ReactiveI18nContext {
+  const reactive = inject(ReactiveI18nInjectionKey, null);
+  if (reactive) return reactive;
+  const plainInjected = inject(I18nInjectionKey, null);
+  if (plainInjected) return reactiveFromPlain(plainInjected);
+  if (globalReactiveI18n) return globalReactiveI18n;
+  return reactiveFromPlain(useI18n());
+}
+
 /** Render a translated message with named slots/components for {placeholder} parts. */
 export const I18nT = defineComponent({
   name: "I18nT",
@@ -1238,8 +1459,9 @@ export const I18nT = defineComponent({
     tag: { type: String, default: "span" },
   },
   setup(props, { slots }) {
-    const reactive = inject(ReactiveI18nInjectionKey, null);
-    const i18n = reactive ?? useI18n();
+    const injectedReactive = inject(ReactiveI18nInjectionKey, null);
+    const injectedPlain = inject(I18nInjectionKey, null);
+    const i18n = injectedReactive ?? (injectedPlain ? reactiveFromPlain(injectedPlain) : globalReactiveI18n ?? useI18n());
     return () => {
       const messageKey = props.i18nKey || props.keypath || "";
       const template = i18n.t(messageKey);
@@ -1319,7 +1541,7 @@ func (m *Manager) writeCodegenOutput(opts CodegenOptions, content string) (strin
 	return output, nil
 }
 
-func renderGoRuntime(doc Manifest, pkg, version string, locales map[string]map[string]string) (string, error) {
+func renderGoRuntime(doc Manifest, pkg, version string, locales map[string]map[string]string, includeMessageKeyType bool) (string, error) {
 	type runtimeMessage struct {
 		Tag         string `json:"tag"`
 		Source      string `json:"source"`
@@ -1373,19 +1595,18 @@ func renderGoRuntime(doc Manifest, pkg, version string, locales map[string]map[s
 
 __AI18N_RUNTIME_DATA__
 
-// MessageKey identifies a generated catalog message. Non-zero values come
-// only from generated EN_<UNID>_<slug> variables in messages_gen.go or Go constants.
-type MessageKey struct {
-	source string
-	tag    string
-}
+__AI18N_MESSAGE_KEY_TYPE__
 
-// M returns the stable tag for a generated key (safe for duplicate source
-// texts and accepted by Translate/TranslateTag/T).
+// M returns the stable tag for a generated key (not the source text; safe for
+// duplicate source texts and accepted by Translate/TranslateTag/T).
 func M(key MessageKey) string { return key.tag }
 
 // Text returns the primary-language canonical source text for a generated key.
 func Text(key MessageKey) string { return key.source }
+
+// Source is an alias for Text; it returns the primary-language canonical
+// source text for a generated key.
+func Source(key MessageKey) string { return key.source }
 
 // TKey localizes a generated MessageKey (exact tag lookup) and interpolates params.
 func TKey(locale string, key MessageKey, params map[string]string) string {
@@ -1740,7 +1961,14 @@ func T(locale, value string, params map[string]string) string {
 	return Interpolate(Translate(locale, value), params)
 }
 `
-	b.WriteString(strings.Replace(template, "__AI18N_RUNTIME_DATA__", data.String(), 1))
+	typeDecl := ""
+	if includeMessageKeyType {
+		typeDecl = "// MessageKey identifies a generated catalog message. Non-zero values come\n" +
+			"// only from generated EN_<UNID>_<slug> variables in messages_gen.go or Go constants.\n" +
+			"type MessageKey struct {\n\tsource string\n\ttag    string\n}"
+	}
+	runtimeSource := strings.Replace(template, "__AI18N_MESSAGE_KEY_TYPE__", typeDecl, 1)
+	b.WriteString(strings.Replace(runtimeSource, "__AI18N_RUNTIME_DATA__", data.String(), 1))
 	formatted, err := format.Source([]byte(b.String()))
 	if err != nil {
 		return "", fmt.Errorf("format generated go runtime: %w", err)
@@ -1766,7 +1994,20 @@ func filterMessagesForOptions(messages []ManifestMessage, opts CodegenOptions) (
 			namespaces = append(namespaces, part)
 		}
 	}
-	if scope == "" && len(namespaces) == 0 {
+	var keys []string
+	if strings.TrimSpace(opts.MessageKeys) != "" {
+		for _, part := range strings.Split(opts.MessageKeys, ",") {
+			part = strings.TrimSpace(part)
+			if part == "" {
+				return nil, fmt.Errorf("message_keys contains an empty entry")
+			}
+			if _, err := path.Match(part, "key"); err != nil {
+				return nil, fmt.Errorf("invalid message_keys pattern %q: %w", part, err)
+			}
+			keys = append(keys, part)
+		}
+	}
+	if scope == "" && len(namespaces) == 0 && len(keys) == 0 {
 		return messages, nil
 	}
 	out := make([]ManifestMessage, 0, len(messages))
@@ -1790,6 +2031,36 @@ func filterMessagesForOptions(messages []ManifestMessage, opts CodegenOptions) (
 					break
 				}
 				if ok, _ := path.Match(pattern, ns); ok {
+					matched = true
+					break
+				}
+			}
+			if !matched {
+				continue
+			}
+		}
+		if len(keys) > 0 {
+			matched := false
+			for _, pattern := range keys {
+				if pattern == "*" {
+					matched = true
+					break
+				}
+				if msg.Key != "" {
+					if pattern == msg.Key {
+						matched = true
+						break
+					}
+					if ok, _ := path.Match(pattern, msg.Key); ok {
+						matched = true
+						break
+					}
+				}
+				if pattern == msg.Tag {
+					matched = true
+					break
+				}
+				if ok, _ := path.Match(pattern, msg.Tag); ok {
 					matched = true
 					break
 				}
@@ -1904,6 +2175,42 @@ func (m *Manager) renderCodegen(opts CodegenOptions) (string, error) {
 // validated manifest. Multi-target generate/check commands validate the
 // manifest once and reuse the document across targets instead of re-reading
 // and re-validating every tag for each target.
+// effectiveMessageKeys resolves MessageKeys/MessageKeysFile into a single
+// comma-separated pattern list. File entries are one per line or
+// comma-separated; blank lines and "#" comments are ignored.
+func (m *Manager) effectiveMessageKeys(opts CodegenOptions) (string, error) {
+	inline := strings.TrimSpace(opts.MessageKeys)
+	file := strings.TrimSpace(opts.MessageKeysFile)
+	if inline != "" && file != "" {
+		return "", fmt.Errorf("message_keys and message_keys_file cannot be used together")
+	}
+	if file == "" {
+		return opts.MessageKeys, nil
+	}
+	raw, err := os.ReadFile(m.resolve(file))
+	if err != nil {
+		return "", fmt.Errorf("message_keys_file %s: %w", file, err)
+	}
+	var patterns []string
+	for _, line := range strings.Split(string(raw), "\n") {
+		line = strings.TrimSpace(strings.TrimSuffix(line, "\r"))
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		for _, part := range strings.Split(line, ",") {
+			part = strings.TrimSpace(part)
+			if part == "" {
+				return "", fmt.Errorf("message_keys_file %s: message_keys contains an empty entry", file)
+			}
+			patterns = append(patterns, part)
+		}
+	}
+	if len(patterns) == 0 {
+		return "", fmt.Errorf("message_keys_file %s contains no patterns", file)
+	}
+	return strings.Join(patterns, ","), nil
+}
+
 func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (string, error) {
 	if strings.TrimSpace(opts.Output) == "" {
 		return "", fmt.Errorf("output path is required")
@@ -1912,18 +2219,19 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 	if strings.TrimSpace(opts.RuntimeImport) != "" && lang != "vue" {
 		return "", fmt.Errorf("runtime_import is only supported for vue targets")
 	}
+	resolvedKeys, err := m.effectiveMessageKeys(opts)
+	if err != nil {
+		return "", err
+	}
+	opts.MessageKeys = resolvedKeys
 	filteredMessages, err := filterMessagesForOptions(doc.Messages, opts)
 	if err != nil {
 		return "", err
 	}
+	commentLocales, _ := loadLocales(m.localesDir())
 	doc.Messages = filteredMessages
 	messages := append([]ManifestMessage(nil), doc.Messages...)
-	sort.SliceStable(messages, func(i, j int) bool {
-		if messages[i].Source != messages[j].Source {
-			return messages[i].Source < messages[j].Source
-		}
-		return messages[i].Tag < messages[j].Tag
-	})
+	sortMessagesShuffled(messages)
 	var b strings.Builder
 	switch lang {
 	case "go_runtime", "go-runtime":
@@ -1935,7 +2243,9 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 		if err != nil {
 			return "", err
 		}
-		code, err := renderGoRuntime(doc, pkg, m.generatorVersion(), localeSubset(locales, doc.Messages))
+		outputPath := m.resolve(opts.Output)
+		includeMessageKeyType := !packageDeclaresMessageKey(filepath.Dir(outputPath), outputPath)
+		code, err := renderGoRuntime(doc, pkg, m.generatorVersion(), localeSubset(locales, doc.Messages), includeMessageKeyType)
 		if err != nil {
 			return "", err
 		}
@@ -1949,6 +2259,7 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 		for _, msg := range messages {
 			ident := messageVarNameForMessage(doc, msg)
 			comment := fmt.Sprintf("// %s is %q (%s)%s.", ident, commentSource(msg.Source), msg.Tag, messageMetaComment(msg))
+			comment = withCommentTranslations(comment, commentTranslations(doc, commentLocales, m.LocaleOrder, msg))
 			value := quoteCodeString(msg.Tag, false)
 			single := fmt.Sprintf("const %s = %s", ident, value)
 			if len(single) <= generatedLineLimit {
@@ -1973,7 +2284,7 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 			if err != nil {
 				return "", err
 			}
-			comment := fmt.Sprintf("# %s%s", commentSource(msg.Source), messageMetaComment(msg))
+			comment := withCommentTranslations(fmt.Sprintf("# %s%s", commentSource(msg.Source), messageMetaComment(msg)), commentTranslations(doc, commentLocales, m.LocaleOrder, msg))
 			value := quoteCodeString(msg.Tag, false)
 			single := fmt.Sprintf("%s = %s", ident, value)
 			if len(single) <= generatedLineLimit {
@@ -2022,7 +2333,7 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 			if err != nil {
 				return "", err
 			}
-			comment := fmt.Sprintf("/** %s%s */", commentSource(msg.Source), messageMetaComment(msg))
+			comment := "/** " + withCommentTranslations(commentSource(msg.Source)+messageMetaComment(msg), commentTranslations(doc, commentLocales, m.LocaleOrder, msg)) + " */"
 			value := quoteCodeString(msg.Tag, false)
 			single := fmt.Sprintf("export const %s = %s;", ident, value)
 			if len(single) <= generatedLineLimit {
@@ -2054,7 +2365,7 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 		case "react":
 			preamble := reactRuntimePreamble
 			if hasMessageKeys(messages) {
-				preamble = reactKeyResolvePreamble + strings.ReplaceAll(preamble, "ctx.catalogs[ctx.locale]?.[key] ?? ctx.catalogs[ctx.fallbackLocale]?.[key] ?? key", "ctx.catalogs[ctx.locale]?.[resolveMessageKey(key)] ?? ctx.catalogs[ctx.fallbackLocale]?.[resolveMessageKey(key)] ?? key")
+				preamble = reactKeyResolvePreamble + strings.ReplaceAll(preamble, "ctx.catalogs[ctx.locale]?.[key] ?? ctx.catalogs[ctx.fallbackLocale]?.[key] ?? key", "ctx.catalogs[ctx.locale]?.[resolveMessageKey(key)] ?? ctx.catalogs[ctx.locale]?.[key] ?? ctx.catalogs[ctx.fallbackLocale]?.[resolveMessageKey(key)] ?? ctx.catalogs[ctx.fallbackLocale]?.[key] ?? key")
 			}
 			b.WriteString(strings.ReplaceAll(preamble, `"en-US"`, quoteCodeString(doc.SourceLocale, false)))
 		case "vue":
@@ -2069,7 +2380,7 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 		case "angular":
 			preamble := angularRuntimePreamble
 			if hasMessageKeys(messages) {
-				preamble = angularKeyResolvePreamble + strings.ReplaceAll(preamble, "this.catalogs[this.locale]?.[key] ??\n      this.catalogs[this.fallbackLocale]?.[key] ??\n      key", "this.catalogs[this.locale]?.[resolveMessageKey(key)] ??\n      this.catalogs[this.fallbackLocale]?.[resolveMessageKey(key)] ??\n      key")
+				preamble = angularKeyResolvePreamble + strings.ReplaceAll(preamble, "this.catalogs[this.locale]?.[key] ??\n      this.catalogs[this.fallbackLocale]?.[key] ??\n      key", "this.catalogs[this.locale]?.[resolveMessageKey(key)] ?? this.catalogs[this.locale]?.[key] ??\n      this.catalogs[this.fallbackLocale]?.[resolveMessageKey(key)] ?? this.catalogs[this.fallbackLocale]?.[key] ??\n      key")
 			}
 			b.WriteString(strings.ReplaceAll(preamble, `"en-US"`, quoteCodeString(doc.SourceLocale, false)))
 		}
@@ -2081,7 +2392,8 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 			if err != nil {
 				return "", err
 			}
-			fmt.Fprintf(&b, "/// %s\npub const %s: &str = %s;\n\n", commentSource(msg.Source), ident, quoteCodeString(msg.Tag, false))
+			rustComment := withCommentTranslations(commentSource(msg.Source), commentTranslations(doc, commentLocales, m.LocaleOrder, msg))
+			fmt.Fprintf(&b, "/// %s\npub const %s: &str = %s;\n\n", rustComment, ident, quoteCodeString(msg.Tag, false))
 		}
 	case "php":
 		class := strings.TrimSpace(opts.Class)
@@ -2098,7 +2410,8 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 			if err != nil {
 				return "", err
 			}
-			fmt.Fprintf(&b, "    // %s\n    public const %s = %s;\n\n", commentSource(msg.Source), ident, quoteCodeString(msg.Tag, true))
+			phpComment := withCommentTranslations(commentSource(msg.Source), commentTranslations(doc, commentLocales, m.LocaleOrder, msg))
+			fmt.Fprintf(&b, "    // %s\n    public const %s = %s;\n\n", phpComment, ident, quoteCodeString(msg.Tag, true))
 		}
 		b.WriteString("}\n")
 	case "java":
@@ -2116,7 +2429,8 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 			if err != nil {
 				return "", err
 			}
-			fmt.Fprintf(&b, "    // %s\n    public static final String %s = %s;\n\n", commentSource(msg.Source), ident, quoteCodeString(msg.Tag, false))
+			javaComment := withCommentTranslations(commentSource(msg.Source), commentTranslations(doc, commentLocales, m.LocaleOrder, msg))
+			fmt.Fprintf(&b, "    // %s\n    public static final String %s = %s;\n\n", javaComment, ident, quoteCodeString(msg.Tag, false))
 		}
 		b.WriteString("}\n")
 	case "csharp", "cs", "c#":
@@ -2135,7 +2449,8 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 			if err != nil {
 				return "", err
 			}
-			fmt.Fprintf(&b, "        // %s\n        public const string %s = %s;\n\n", commentSource(msg.Source), ident, quoteCodeString(msg.Tag, false))
+			csComment := withCommentTranslations(commentSource(msg.Source), commentTranslations(doc, commentLocales, m.LocaleOrder, msg))
+			fmt.Fprintf(&b, "        // %s\n        public const string %s = %s;\n\n", csComment, ident, quoteCodeString(msg.Tag, false))
 		}
 		b.WriteString("    }\n")
 		if ns != "" {
@@ -2148,7 +2463,8 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 			if err != nil {
 				return "", err
 			}
-			fmt.Fprintf(&b, "# %s\n%s = %s\n\n", commentSource(msg.Source), ident, quoteCodeString(msg.Tag, false))
+			rubyComment := withCommentTranslations(commentSource(msg.Source), commentTranslations(doc, commentLocales, m.LocaleOrder, msg))
+			fmt.Fprintf(&b, "# %s\n%s = %s\n\n", rubyComment, ident, quoteCodeString(msg.Tag, false))
 		}
 	case "kotlin", "kt":
 		if pkg := strings.TrimSpace(opts.Package); pkg != "" {
@@ -2165,7 +2481,8 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 			if err != nil {
 				return "", err
 			}
-			fmt.Fprintf(&b, "    // %s\n    const val %s = %s\n\n", commentSource(msg.Source), ident, quoteCodeString(msg.Tag, false))
+			kotlinComment := withCommentTranslations(commentSource(msg.Source), commentTranslations(doc, commentLocales, m.LocaleOrder, msg))
+			fmt.Fprintf(&b, "    // %s\n    const val %s = %s\n\n", kotlinComment, ident, quoteCodeString(msg.Tag, false))
 		}
 		b.WriteString("}\n")
 	case "locale_json", "locale-json":
@@ -2182,7 +2499,13 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 			return "", fmt.Errorf("locale %s does not exist (create it with \"ain new-locale %s\")", locale, locale)
 		}
 		values = localeSubset(map[string]map[string]string{locale: values}, doc.Messages)[locale]
-		raw, err := marshalIndentNoHTMLEscape(values)
+		keys := make([]string, 0, len(messages))
+		for _, msg := range messages {
+			if _, ok := values[msg.Tag]; ok {
+				keys = append(keys, msg.Tag)
+			}
+		}
+		raw, err := marshalOrderedStringMap(keys, values)
 		if err != nil {
 			return "", err
 		}
@@ -2211,14 +2534,18 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 			return "", fmt.Errorf("locale %s does not exist (create it with \"ain new-locale %s\")", locale, locale)
 		}
 		keyed := make(map[string]string, len(messages))
+		keys := make([]string, 0, len(messages))
 		for _, msg := range messages {
 			name := msg.Key
 			if name == "" {
 				name = msg.Tag
 			}
+			if _, seen := keyed[name]; !seen {
+				keys = append(keys, name)
+			}
 			keyed[name] = values[msg.Tag]
 		}
-		raw, err := marshalIndentNoHTMLEscape(keyed)
+		raw, err := marshalOrderedStringMap(keys, keyed)
 		if err != nil {
 			return "", err
 		}
@@ -2305,10 +2632,10 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 			Scope       string `json:"scope,omitempty"`
 		}
 		type nsGroup struct {
-			Name         string                       `json:"name"`
-			Messages     []nsMessage                  `json:"messages"`
-			Locales      map[string]map[string]string `json:"locales"`
-			LocaleHashes map[string]string            `json:"locale_hashes"`
+			Name         string                      `json:"name"`
+			Messages     []nsMessage                 `json:"messages"`
+			Locales      map[string]orderedLocaleMap `json:"locales"`
+			LocaleHashes map[string]string           `json:"locale_hashes"`
 		}
 		groups := map[string]*nsGroup{}
 		for _, msg := range messages {
@@ -2317,7 +2644,7 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 				name = "default"
 			}
 			if groups[name] == nil {
-				groups[name] = &nsGroup{Name: name, Locales: map[string]map[string]string{}, LocaleHashes: map[string]string{}}
+				groups[name] = &nsGroup{Name: name, Locales: map[string]orderedLocaleMap{}, LocaleHashes: map[string]string{}}
 			}
 			groups[name].Messages = append(groups[name].Messages, nsMessage{
 				Tag: msg.Tag, Source: msg.Source, Key: msg.Key, Context: msg.Context,
@@ -2336,6 +2663,10 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 		list := make([]nsGroup, 0, len(names))
 		for _, name := range names {
 			group := groups[name]
+			order := make([]string, 0, len(group.Messages))
+			for _, msg := range group.Messages {
+				order = append(order, msg.Tag)
+			}
 			for _, locale := range sortedLocaleNames(allLocales) {
 				values := map[string]string{}
 				for _, msg := range group.Messages {
@@ -2345,7 +2676,7 @@ func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (stri
 						values[msg.Tag] = ""
 					}
 				}
-				group.Locales[locale] = values
+				group.Locales[locale] = orderedLocaleMap{order: order, values: values}
 				sum := sha256.Sum256(canonicalLocaleSliceJSON(values))
 				group.LocaleHashes[locale] = hex.EncodeToString(sum[:])
 			}

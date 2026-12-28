@@ -33,52 +33,36 @@ test("default seed slot fixtures and 4->5 width growth", () => {
   }
 });
 
-test("signature-enabled handyid structured seeds are rejected", () => {
-  const signedSeed =
+test("handyid structured seeds are rejected in Basic-only mode", () => {
+  const structuredSeed =
     "b01183b02daa5bbc8d517f85f95e6f4b.HIDSEED1.eyJmb3JtYXRfdmVyc2lvbiI6MSwicHJvZmlsZSI6ImN1c3RvbSIsImFsZ29yaXRobSI6ImhhbmR5aWQtdjEiLCJhbHBoYWJldCI6IjM0NTdERkhKUFJUYWVmaGpucnR5IiwibWluX2xlbmd0aCI6NCwibWF4X2xlbmd0aCI6MTIsImZlYXR1cmVzIjp7ImNoZWNrc3VtIjp7ImVuYWJsZWQiOmZhbHNlLCJ2ZXJzaW9uIjowfSwicmVhZGFiaWxpdHkiOnsiZW5hYmxlZCI6ZmFsc2UsIm1heF9jb25zZWN1dGl2ZV9zYW1lIjoyLCJtYXhfdG90YWxfb2NjdXJyZW5jZXNfcGVyX2NoYXJhY3RlciI6MCwiZm9yYmlkZGVuX3BhdHRlcm5zIjpbXSwiY2hlY2tfY2hlY2tzdW1fYm91bmRhcnkiOmZhbHNlfSwiY2FuZGlkYXRlX2NvcnJlY3Rpb24iOnsiZW5hYmxlZCI6ZmFsc2V9LCJzaWduYXR1cmUiOnsiZW5hYmxlZCI6dHJ1ZSwibGVuZ3RoIjo0LCJwbGFjZW1lbnQiOiJhZnRlcl9jaGVja3N1bSJ9fX0.599cc4fc575b1ecfa04500a1e1f611299434530a2be13a889e7fb7ea1af17e5f";
   assert.throws(
-    () => ai18n.tagForSlot(signedSeed, 1),
-    (err) => err instanceof Ai18nError && err.code === "invalid_seed" && /producer signature/.test(err.message),
+    () => ai18n.tagForSlot(structuredSeed, 1),
+    (err) => err instanceof Ai18nError && err.code === "invalid_seed" && /Structured Seeds are not supported/.test(err.message),
   );
   assert.throws(
-    () => ai18n.slotForTag(signedSeed, "DrFj"),
-    (err) => err instanceof Ai18nError && err.code === "invalid_seed" && /producer signature/.test(err.message),
+    () => ai18n.slotForTag(structuredSeed, "DrFj"),
+    (err) => err instanceof Ai18nError && err.code === "invalid_seed" && /Structured Seeds are not supported/.test(err.message),
   );
 });
 
-test("custom seeds and random seeds work", () => {
+test("user-provided plain seeds and random Basic seeds work", () => {
   const seed = ai18n.randomSeed();
-  assert.match(seed, /^[0-9a-f]{32}\.HIDSEED1\.[A-Za-z0-9_-]+\.[0-9a-f]{64}$/);
+  assert.match(seed, /^[0-9a-f]{32}$/);
   assert.notEqual(ai18n.randomSeed(), seed);
   const tag = ai18n.tagForSlot(seed, 1);
   assert.match(tag, /^[0-9A-Za-z]{4}$/);
   assert.equal(ai18n.slotForTag(seed, tag), 1n);
   assert.equal(ai18n.tagForSlot(seed, 2), ai18n.tagForSlot(seed, 2n));
-  const profileOf = (structured) => {
-    const payload = structured.split(".")[2].replace(/-/g, "+").replace(/_/g, "/");
-    return JSON.parse(Buffer.from(payload, "base64").toString("utf8")).profile;
-  };
-  assert.equal(profileOf(seed), "custom");
-  for (const profile of ["basic", "custom"]) {
-    const generated = ai18n.randomSeed(profile);
-    assert.match(generated, /^[0-9a-f]{32}\.HIDSEED1\.[A-Za-z0-9_-]+\.[0-9a-f]{64}$/);
-    assert.equal(profileOf(generated), "custom");
-    const first = ai18n.tagForSlot(generated, 1);
-    assert.equal(ai18n.slotForTag(generated, first), 1n);
-  }
-  const enhanced = ai18n.randomSeed("enhanced");
-  assert.match(enhanced, /^[0-9a-f]{32}\.HIDSEED1\.[A-Za-z0-9_-]+\.[0-9a-f]{64}$/);
-  assert.equal(profileOf(enhanced), "enhanced");
-  const enhancedFirst = ai18n.tagForSlot(enhanced, 1);
-  assert.equal(ai18n.slotForTag(enhanced, enhancedFirst), 1n);
-  for (const bad of ["", "   ", "loud"]) {
+  assert.equal(ai18n.tagForSlot("user-provided-seed", 1), ai18n.tagForSlot("user-provided-seed", 1n));
+  assert.equal(ai18n.slotForTag("user-provided-seed", ai18n.tagForSlot("user-provided-seed", 1)), 1n);
+  for (const arg of ["basic", "custom", "enhanced", "", 42]) {
     assert.throws(
-      () => ai18n.randomSeed(bad),
+      () => ai18n.randomSeed(arg),
       (err) => err instanceof Ai18nError && err.code === "invalid_argument",
-      `expected invalid_argument for profile ${JSON.stringify(bad)}`,
+      `expected invalid_argument for randomSeed argument ${JSON.stringify(arg)}`,
     );
   }
-  assert.throws(() => ai18n.randomSeed(42), TypeError);
 });
 
 test("semantic variable names keep original Unicode and locale codes", () => {

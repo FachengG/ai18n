@@ -35,7 +35,7 @@
 - **검증 가능** — 실패 시 차단하는 ain check; 남은 하드코딩을 찾는 ain scan.
 - **사람이 검토하도록 설계** — 원문, 번역, 생성 인터페이스, 사용 위치를 한곳에서 확인.
 - **모든 언어를 동등하게** — 모든 BCP-47 locale, 기본 대상 언어 없음; 가독성 있는 Unicode/병음 식별자와 locale_codes 재정의.
-- **13개 코드 생성 대상** — Go, Python, JS/TS, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin; CSV/TSV 테이블과 에이전트 템플릿 포함.
+- **13개 코드 생성 대상** — Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin 13개 언어 — 그리고 `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` 출력, CSV/TSV 테이블, 에이전트 템플릿.
 - **실제 워크플로에 적합** — YAML/JSON 설정, 증분 SQLite 위치 인덱스, 이식성 있는 메타데이터 폴링 watch, gitignore 스타일 무시 규칙, 단일 정적 CLI.
 
 설계와 기술 세부 사항: [`docs/design.md`](../design.md) ([English](../design.md) · [简体中文](../design.zh-CN.md) · [日本語](../design.ja.md) · [한국어](../design.ko.md) · [Español](../design.es.md)) · [`docs/technical.md`](../technical.md).
@@ -46,7 +46,7 @@
 
 - **GitHub Releases (macOS/Linux 권장)** — [가이드](../install/github-releases.md): 사전 빌드 정적 바이너리와 아카이브. macOS에서는 ain-darwin-arm64(Apple Silicon) 또는 ain-darwin-amd64(Intel)을 curl로 직접 받을 수 있습니다.
 - **go install** — [가이드](../install/go-install.md): `go install github.com/FachengG/ai18n/cmd/ain@latest` (Go 1.27+).
-- **npm(JavaScript/TypeScript 패키지)** — [가이드](../install/npm.md) · [`npm/README.md`](../../npm/README.md): `npm install -g @good4everyone/ai18n@latest` (Node.js CLI 런처 + WebAssembly API; 설치되는 명령은 ain — ai18n보다 짧고 입력하기 쉬워서 선택했으며 그 외 변경은 없습니다).
+- **npm(JavaScript/TypeScript 패키지)** — [가이드](../install/npm.md) · [`npm/README.md`](../../npm/README.md): `npm install -g @good4everyone/ai18n@latest` (Node.js CLI 런처 + WebAssembly API; 설치되는 명령은 ain — ai18n보다 짧고 입력하기 쉬워서(숫자 없음) 선택했으며 다른 의미 변경은 없습니다).
 - **소스 빌드** — [가이드](../install/source.md): Go 1.27+, `make build`.
 
 Linux와 macOS는 검증되었습니다. Windows 바이너리는 게시되지만 Windows 런타임 동작(watch 포함)은 아직 테스트되지 않았습니다.
@@ -72,14 +72,16 @@ ain export translations.csv   # 선택: 테이블 왕복
 
 ## 지원 스택과 실제 프로젝트 검증
 
-실제로 ai18n을 실행해 결과를 기록한 스택만 "실제 프로젝트 검증됨"으로 표시합니다. 프로덕션 런타임의 완전한 교체를 의미하지 않으며, 아래 원본 프로젝트는 수정하지 않고 임시 복사본에서 검증했습니다.
+실제로 ai18n을 실행해 결과를 기록한 스택만 "실제 프로젝트 검증됨"으로 표시합니다. 임시 사본 검증은 원본 프로젝트를 변경하지 않습니다. 아래 도입 항목은 실제 카탈로그와 생성물에서 ai18n을 운영 중인 프로젝트를 의미합니다.
 
 | 아키텍처 / 스택 | 지원 코드 생성 | 예제 / CI | 실제 프로젝트 검증 |
 | --- | --- | --- | --- |
-| **Vue 3 + Go** | `vue`, `go` | [`examples/vue/`](../../examples/vue/README.md) (CI) | Vue 3 + Go 프로젝트에 사용 가능. 대규모 읽기 전용 임시 사본에서 migrate/import/check 검증 완료(런타임 전체 교체는 아직 아님). |
+| **Vue 3 + Go** | `vue`, `go` | [`examples/vue/`](../../examples/vue/README.md) (CI) | **Vue 3 + Go 프로젝트 2곳에서 실제 운영 중**: 전체 카탈로그 마이그레이션을 효율적으로 완료했으며, Vue + Go 런타임/코드 생성과 `ain check`/`scan`/`update` 게이트를 실제 카탈로그에서 운영합니다. |
 | **React + Python** (Flask / FastAPI / Django 어댑터) | `react`, `python` | [`examples/react/`](../../examples/react/README.md) (CI) | 외부 프로젝트 검증 전. |
 | **Angular + JavaScript/Node.js** | `angular`, `javascript`, `typescript` | [`examples/angular/`](../../examples/angular/README.md) (CI) | 외부 프로젝트 검증 전. |
 | **기타 지원 조합** (Go 백엔드 + React/Vue/Angular; Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin 코드 생성 + 지원 프런트엔드) | 13개 대상 전체 | 단위/코드 생성 테스트 | 실제 프로젝트 검증 전 — 제보 환영. |
+
+레거시 카탈로그 마이그레이션은 AI 에이전트 지원 워크플로와 잘 맞습니다. ai18n의 결정적 카탈로그, 검증, fail-closed 검사 덕분에 에이전트 주도 마이그레이션을 빠르고 안정적으로 진행할 수 있습니다. Vue 3 + Go는 효율적으로 엔드투엔드 마이그레이션을 완료했습니다(실제 프로젝트 2곳). 다른 스택 조합은 검증 완료로 표시하기 전에 더 많은 실제 프로젝트 데이터 포인트가 필요합니다.
 
 유지관리자는 다양한 아키텍처에서 ai18n을 사용하며 실제 검증 결과에 따라 이 표를 갱신합니다.
 
@@ -115,3 +117,7 @@ Facheng Guo가 만들고 유지 관리합니다.
 - LinkedIn: [linkedin.com/in/fachengguo](https://www.linkedin.com/in/fachengguo/)
 - 이슈 및 기능 요청: [GitHub Issues](https://github.com/FachengG/ai18n/issues)
 - 기타 연락처는 영문 [README.md](../../README.md)를 참고하세요.
+
+## 라이선스
+
+MIT License 하에 배포됩니다.

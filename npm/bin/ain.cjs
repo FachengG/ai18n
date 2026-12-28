@@ -134,7 +134,7 @@ async function ensureBinary() {
   const binPath = path.join(dir, info.filename);
   if (fs.existsSync(binPath)) return binPath;
 
-  process.stderr.write(`ain: downloading ${info.filename} (v${pkg.version})...\n`);
+  process.stderr.write(`ai18n: downloading ${info.filename} (v${pkg.version})...\n`);
   const checksums = (await fetchBuffer(`${releaseBase}/checksums.txt`)).toString('utf8');
   const expectedLine = checksums.split(/\r?\n/).find((line) => {
     const fields = line.trim().split(/\s+/);
@@ -163,12 +163,12 @@ async function main() {
   try {
     binary = await ensureBinary();
   } catch (err) {
-    console.error(`ain: ${err.message}`);
+    console.error(`ai18n: ${err.message}`);
     process.exit(1);
   }
   const result = spawnSync(binary, process.argv.slice(2), { stdio: 'inherit' });
   if (result.error) {
-    console.error(`ain: failed to execute ${binary}: ${result.error.message}`);
+    console.error(`ai18n: failed to execute ${binary}: ${result.error.message}`);
     process.exit(1);
   }
   if (result.signal) {

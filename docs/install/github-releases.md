@@ -108,7 +108,8 @@ project files on native ext4 rather than `/mnt/c`; see
 ## Upgrade and uninstall
 
 - **Upgrade:** download the newer raw asset (or archive) and replace the binary
-  on `PATH`.
+  on `PATH`, then run `ain update` in each project to refresh generated outputs
+  and the location index.
 - **Uninstall:** delete the `ain`/`ain.exe` executable.
 - **Latest by default:** the URLs above use `/releases/latest/download/` and
   always fetch the latest release; no version needs to be pinned in docs or

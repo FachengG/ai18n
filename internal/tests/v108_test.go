@@ -135,7 +135,7 @@ func TestV108CLICompatibilityAlias(t *testing.T) {
 	for _, args := range [][]string{{"version"}, {"--version"}} {
 		for _, bin := range []string{cliBinPath, cliLegacyBinPath} {
 			stdout, stderr, code := runCLIBinary(bin, "", args...)
-			if code != 0 || stderr != "" || stdout != "ain "+cliTestVersion+"\n" {
+			if code != 0 || stderr != "" || stdout != "ai18n "+cliTestVersion+"\n" {
 				t.Fatalf("%s %v code=%d stdout=%q stderr=%q", bin, args, code, stdout, stderr)
 			}
 		}
@@ -146,21 +146,24 @@ func TestV108CLICompatibilityAlias(t *testing.T) {
 		if legacyCode != 0 || legacyErr != "" || primaryCode != 0 || primaryErr != "" || legacyOut != primaryOut {
 			t.Fatalf("wrapper parity %v: legacy code=%d err=%q primary code=%d err=%q", args, legacyCode, legacyErr, primaryCode, primaryErr)
 		}
-		if !strings.Contains(legacyOut, "ain") || strings.Contains(legacyOut, "Usage: ai18n") {
-			t.Fatalf("wrapper %v output is not ain-branded: %q", args, legacyOut)
+		if !strings.Contains(legacyOut, "ai18n manages") && !strings.Contains(legacyOut, "Usage: ai18n") {
+			t.Fatalf("wrapper %v output is not ai18n-branded: %q", args, legacyOut)
+		}
+		if strings.Contains(legacyOut, "ain manages") || strings.Contains(legacyOut, "Usage: ain") {
+			t.Fatalf("wrapper %v output still uses ain branding: %q", args, legacyOut)
 		}
 	}
 	_, badErr, badCode := runCLIBinary(cliLegacyBinPath, "", "no-such-command")
-	if badCode != 2 || !strings.Contains(badErr, `ain: unknown command "no-such-command"`) {
+	if badCode != 2 || !strings.Contains(badErr, `ai18n: unknown command "no-such-command"`) {
 		t.Fatalf("legacy wrapper unknown command code=%d stderr=%q", badCode, badErr)
 	}
 	_, usageErr, usageCode := runCLIBinary(cliLegacyBinPath, "", "version", "extra")
-	if usageCode != 2 || !strings.Contains(usageErr, "Usage: ain version") {
+	if usageCode != 2 || !strings.Contains(usageErr, "Usage: ai18n version") {
 		t.Fatalf("legacy wrapper usage error code=%d stderr=%q", usageCode, usageErr)
 	}
 	work := t.TempDir()
 	_, missingErr, missingCode := runCLIBinary(cliLegacyBinPath, "", "--config", filepath.Join(work, "missing.yaml"), "check")
-	if missingCode != 1 || !strings.Contains(missingErr, "ain: config file not found") {
+	if missingCode != 1 || !strings.Contains(missingErr, "ai18n: config file not found") {
 		t.Fatalf("legacy wrapper missing config code=%d stderr=%q", missingCode, missingErr)
 	}
 

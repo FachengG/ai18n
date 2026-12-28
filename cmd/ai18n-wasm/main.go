@@ -89,28 +89,10 @@ func constants(_ js.Value, args []js.Value) interface{} {
 }
 
 func randomSeed(_ js.Value, args []js.Value) interface{} {
-	profile := ""
-	profileProvided := false
 	if len(args) > 0 && args[0].Type() != js.TypeUndefined && args[0].Type() != js.TypeNull {
-		value, valid := stringArg(args, 0)
-		if !valid {
-			return failure("invalid_argument", "profile must be a string")
-		}
-		profile = value
-		profileProvided = true
+		return failure("invalid_argument", "randomSeed takes no arguments; ai18n seeds use handyid Basic mode only")
 	}
-	var seed string
-	var err error
-	if !profileProvided {
-		seed, err = ai18n.RandomSeed()
-	} else {
-		switch strings.ToLower(strings.TrimSpace(profile)) {
-		case "basic", "custom", "enhanced":
-			seed, err = ai18n.RandomSeedWithProfile(profile)
-		default:
-			return failure("invalid_argument", "profile must be basic, custom, or enhanced")
-		}
-	}
+	seed, err := ai18n.RandomSeed()
 	if err != nil {
 		return failure("internal", err.Error())
 	}

@@ -101,16 +101,13 @@ These rules protect persisted catalogs and generated code references.
 - Tags are a bare code (no prefix) produced by
   `github.com/FachengG/handyid` (format v1: 20-character alphabet
   `3457DFHJPRTaefhjnrty`, deterministic seed-shuffled alphabet and four-round
-  Feistel PRP, exact inverse, no runtime randomness). Basic/default seeds use
-  4–12-character codes; opt-in Enhanced-profile seeds use checksum +
-  readability-constrained 4–16-character codes.
+  Feistel PRP, exact inverse, no runtime randomness). All seeds use handyid
+  Basic mode with 4–12-character codes.
 - Do **not** change `tagPrefix` (`""`), `tagLength` (4), the handyid format, the
   alphabet, slot mapping, or sequential allocation in place.
-- For Basic/default seeds, the first 160,000 slots are 4 characters; slots
-  160,001+ grow to 5 characters, continuing through 12 characters as each
-  segment fills (total 4,311,578,947,360,000 slots). Enhanced-profile seeds
-  instead use checksum + readability features and 4–16 total characters with
-  exact capacity via `TotalSlotsBig`. Segment-boundary tests are part of the
+- The first 160,000 slots are 4 characters; slots 160,001+ grow to 5
+  characters, continuing through 12 characters as each segment fills (total
+  4,311,578,947,360,000 slots). Segment-boundary tests are part of the
   contract.
 - Any incompatible tag-format change requires a new format version, a
   migration plan, and updated tests/documentation.
@@ -121,24 +118,26 @@ These rules protect persisted catalogs and generated code references.
   (`"ai18n"`), stored in `manifest.json` as `"seed": "ai18n"`. **Do not change
   it.** Default-seed fixtures are: shuffled alphabet `5DP7fe4JRTFyn3trHajh`,
   slots 1–4 tags `DrFj`, `JF34`, `JehP`, `eH3P`.
-- Users may choose a custom seed only at `ain init`: `--seed <seed>` (legacy
-  or unsigned handyid Structured Seed; handyid producer-signature-enabled
-  Structured Seeds are rejected because catalog tags are unsigned) or
-  `--random-seed` (`RandomSeed()` → a high-entropy handyid Structured Seed
-  using default Basic+readability; `RandomSeedWithProfile("enhanced")` /
-  `--seed-profile enhanced` opts into Enhanced; written to both config `seed`
-  and `manifest.json`). Document and preserve
-  the consequence: changing or losing the seed resets every tag (manifest
-  entries, locale keys, generated constants, code references) and `check`
-  fails closed. Never hand-edit the seed in `manifest.json` or the config
-  `seed` field independently.
+- Catalog tags only need a low-error deterministic identifier: no secrecy,
+  unpredictability, checksum, or signature features are required. Keep handyid
+  in its most basic mode (plain string seeds, 4–12-character format-v1 tags);
+  do not add structured-seed support, Enhanced/readability profiles,
+  cryptographic modes, or signatures.
+- Users may choose a custom seed only at `ain init`: `--seed <plain-string>`
+  (any non-blank plain string; handyid structured seed values are rejected) or
+  `--random-seed` (`RandomSeed()` → a random 32-character lowercase hex plain
+  string, written to both config `seed` and `manifest.json`). All seeds use
+  handyid Basic mode only (no Enhanced/Cryptographic/signature features).
+  Document and preserve the consequence: changing or losing the seed resets
+  every tag (manifest entries, locale keys, generated constants, code
+  references) and `check` fails closed. Never hand-edit the seed in
+  `manifest.json` or the config `seed` field independently.
 - Do **not** add production, private, customer, or project-specific seeds to
   the code, docs, examples, tests, or fixtures. Use the default seed `ai18n`
   for documentation/reference examples, and show generated random seeds only
-  as the neutral Structured Seed shape
-  (`<master_hex32>.HIDSEED1.<config_b64url>.<sha256_hex>`) without pinning
-  custom tag fixtures. Tests may use clearly synthetic legacy seeds such as
-  `"ai18n"` or `"my-custom-seed"`.
+  as the neutral 32-character lowercase hex shape without pinning custom tag
+  fixtures. Tests may use clearly synthetic plain seeds such as `"ai18n"` or
+  `"my-custom-seed"`.
 - Never include old seed fixtures or stale tag/example values in docs or
   tests.
 - Primary locale identifier codes come from the built-in table in
@@ -282,9 +281,8 @@ Rules for docs:
 - Keep default-seed fixtures consistent: `DrFj`, `JF34`, `JehP`,
   `eH3P`; variables `EN_DrFj_repay_shareholder_loan`,
   `EN_JF34_welcome_name`, `EN_JehP_invoice_overdue`; alphabet
-  `5DP7fe4JRTFyn3trHajh`. Random examples may only use the neutral Structured
-  Seed shape (`<master_hex32>.HIDSEED1.<config_b64url>.<sha256_hex>`); no
-  custom-seed tag fixtures.
+  `5DP7fe4JRTFyn3trHajh`. Random examples may only use the neutral 32-character
+  lowercase hex plain-seed shape; no custom-seed tag fixtures.
 - Document configuration fields completely (including `table_output`,
   `go_skip_dirs`, `locations_db`, `ignore`, `scan_dirs`, `scan_ignore`, and
   `watch_interval`), directory ignore files (`.ai18nignore`/`ai18nIgnore`),
@@ -295,7 +293,9 @@ Rules for docs:
   placeholder validation, and support for all codegen targets.
 - Keep ignore semantics documented consistently across `docs/`, `docs/TUTORIAL.md`,
   `docs/agents/`, and the example READMEs; scanner-only `scan_ignore` must
-  stay distinct from the shared `ignore`/directory ignore rules.
+  stay distinct from the shared `ignore`/directory ignore rules, and note that
+  configured generated output paths (`go_output` + every `generate[].output`)
+  are excluded from scans automatically.
 - Do not leave stale examples, old variable-name prefixes, old seeds, removed
   flags, or dead release links.
 - Keep contact/attribution limited to **Facheng Guo** and the single contact
@@ -326,6 +326,27 @@ Rules for docs:
   Windows, FreeBSD, illumos, NetBSD, OpenBSD): pure-Go cross-compilation with
   `CGO_ENABLED=0`, `-trimpath`, and version injection via
   `-ldflags "-X main.Version=..."`.
+
+## Release and version lockstep
+
+Keep the released code, docs, and version metadata in lockstep before tagging
+or publishing:
+
+- The `npm/package.json` version, the latest `docs/CHANGELOG.md` version
+  heading (`## [X.Y.Z] - YYYY-MM-DD`), and the release tag `vX.Y.Z` must match.
+  `scripts/ai/check_release_matrix.py` (run by `make release-matrix-check` and
+  CI) enforces `npm/package.json` == latest CHANGELOG heading; when
+  `RELEASE_VERSION` is set it also requires the release tag (with optional
+  leading `v`) to match. The release workflow validates the tag against both
+  before lint/tests/builds and publishing.
+- Local builds report the tag/commit injected with
+  `-ldflags "-X main.Version=..."` (or the module version for
+  `go install ...@version`), so adopter projects should pin/install a release
+  tag whose version matches the CLI features and docs they rely on; do not
+  publish features under an older unchanged version string.
+- Update current version references and regenerate the README example outputs
+  (`ain --root examples/readme generate`), then add the matching CHANGELOG
+  section before running the release matrix check.
 
 ## Commits and attribution
 

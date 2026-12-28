@@ -22,7 +22,7 @@ WebAssembly API; the other installation channels are only linked at the bottom.
   package. The installed command is `ain` (shorter/easier to type than
   `ai18n`, with no other project changes; a legacy `ai18n` bin alias is also
   provided for scripts during the rename transition, invoking the same CLI
-  and printing `ain`-branded help/version/errors).
+  and printing `ai18n`-branded help/version/errors).
 
 **Full installation guide:**
 [`docs/install/npm.md`](https://github.com/FachengG/ai18n/blob/main/docs/install/npm.md).
@@ -54,7 +54,7 @@ Other channels: [GitHub Releases](https://github.com/FachengG/ai18n/blob/main/do
 ```bash
 npm install -g @good4everyone/ai18n@latest
 ain version
-# ain v<version>
+# ai18n v<version>
 ```
 
 Without installing:
@@ -159,6 +159,17 @@ git clone https://github.com/FachengG/ai18n.git && cd ai18n && make build
 # or: go install github.com/FachengG/ai18n/cmd/ain@latest
 ```
 
+## Upgrade
+
+```bash
+npm install -g @good4everyone/ai18n@latest
+```
+
+The launcher caches binaries per released version under `<cache>/v<version>/`,
+so upgrading the npm package downloads the matching release binary on first
+run. After upgrading, run `ain update` in each project to refresh generated
+outputs and the location index.
+
 ## JavaScript / TypeScript + WebAssembly API
 
 Node.js 18+ (ESM) is supported; browsers can serve the bundled
@@ -191,8 +202,7 @@ ai18n.messageVarName("zh-CN", "美好的一天", "eH3P");
 ai18n.localeCode("zh-CN");               // "CN"
 ai18n.localeCode("is-IS");               // "IS" (unknown subtags uppercase as-is)
 
-ai18n.randomSeed();                      // "<master_hex32>.HIDSEED1.<config>.<sha256>" (Basic+readability)
-ai18n.randomSeed("enhanced");            // opt-in Enhanced (checksum+readability, 4..16-char tags)
+ai18n.randomSeed();                      // 32 lowercase hex chars (random plain Basic-mode seed)
 ```
 
 ### API
@@ -205,7 +215,7 @@ ai18n.randomSeed("enhanced");            // opt-in Enhanced (checksum+readabilit
 | `slotForTag(seed, tag)` | Reverses `tagForSlot` and returns a `bigint` slot; malformed tags throw `Ai18nError` with code `invalid_tag`. |
 | `messageVarName(locale, source, tag)` | Readable generated variable name (`EN_DrFj_repay_shareholder_loan`), preserving original Unicode words; `tag` is the bare stable tag (for example `DrFj`). |
 | `localeCode(locale)` | Built-in identifier language token (`en-US` → `EN`, `zh-CN` → `CN`, `ja-JP` → `JP`; common world-language subtags are mapped, unknown subtags uppercase as-is, empty → `XX`). Manifest `locale_codes` overrides apply to the project's CLI/codegen output, not to this standalone WASM helper. |
-| `randomSeed(profile?)` | High-entropy handyid Structured Seed (128-bit CSPRNG Master Seed, HKDF-SHA-256 encoding seed, canonical config, SHA-256 integrity digest). Default / `"basic"` / `"custom"`: Basic encoding + no-adjacent-identical readability, no checksum, 4–12 chars. `"enhanced"`: opt-in checksum + readability, 4–16 chars. |
+| `randomSeed()` | Random plain seed string for handyid Basic mode (128 random bits as 32 lowercase hex characters, 4–12-char tags). Takes no arguments; pass a seed to `tagForSlot`/`slotForTag` to use your own plain seed string. handyid structured seed values (serialized `...HIDSEED1...` form) are rejected. |
 
 Errors throw `Ai18nError` (`error.code`): `invalid_seed`, `invalid_slot`,
 `exhausted`, `invalid_tag`, `invalid_argument`, `runtime_error`, `internal`.
@@ -214,9 +224,8 @@ JavaScript type errors (e.g. passing a non-string seed) throw `TypeError`.
 The default seed `ai18n` produces deterministic fixtures: slots 1–4 →
 `DrFj`, `JF34`, `JehP`, `eH3P`; 160,000 → `Pnry`; 160,001 →
 `DrjFj`; the last Basic/default slot (`4311578947360000n`) → `eDHPPn335jry`.
-Tags for the default seed are 4–12 characters and grow automatically as each
-width fills; opt-in Enhanced seeds use checksum + readability and 4–16
-characters.
+Tags are 4–12 characters and grow automatically as each width fills (handyid
+Basic mode only).
 
 ### Browser note
 
@@ -234,8 +243,8 @@ make npm-test   # build wasm and run node --test npm/test/*.test.mjs
 make npm-pack   # stage dist/npm/package and pack dist/npm/<name>-<version>.tgz
 ```
 
-Tests cover constants, slot fixtures/boundaries, custom and random seeds,
-signature-enabled seed rejection, Unicode/romanization-aware variable names,
+Tests cover constants, slot fixtures/boundaries, custom plain and random Basic
+seeds, structured-seed rejection, Unicode/romanization-aware variable names,
 locale codes, error codes, precision handling, and the Node CLI launcher.
 
 ## Other installation channels

@@ -24,11 +24,11 @@ func DisplaySeed(seed string) string {
 }
 
 // SeedInfo describes the effective handyid encoding configuration of a
-// catalog seed for read-only diagnostics. Structured Seeds report their
-// embedded profile/features/length bounds; legacy seeds use the default basic
-// format v1 (4..12 characters, no checksum or readability). Kind is
-// "structured", "legacy", or "invalid" (both Kind and Profile are empty for an
-// empty seed).
+// catalog seed for read-only diagnostics. ai18n supports plain string seeds
+// with handyid Basic format v1 (4..12 characters, no checksum, readability
+// filtering, cryptographic mode, or signatures), so Checksum, Readability and
+// Cryptographic are always false. Kind is "legacy" or "invalid" (both Kind and
+// Profile are empty for an empty seed).
 type SeedInfo struct {
 	Kind          string `json:"seed_kind"`
 	Profile       string `json:"seed_profile"`
@@ -39,37 +39,15 @@ type SeedInfo struct {
 	Cryptographic bool   `json:"seed_cryptographic"`
 }
 
-// InspectSeed decodes seed metadata for diagnostics without exposing random
-// material. It never errors: invalid seeds report Kind/Profile "invalid" and
-// an empty seed reports zero values.
+// InspectSeed decodes seed metadata for diagnostics. It never errors: invalid
+// or unsupported (for example handyid Structured Seed) values report
+// Kind/Profile "invalid" and an empty seed reports zero values.
 func InspectSeed(seed string) SeedInfo {
 	if seed == "" {
 		return SeedInfo{}
 	}
-	if strings.TrimSpace(seed) == "" {
+	if strings.TrimSpace(seed) == "" || handyid.IsStructuredSeed(seed) {
 		return SeedInfo{Kind: "invalid", Profile: "invalid"}
-	}
-	if handyid.IsStructuredSeed(seed) {
-		parsed, err := handyid.ParseStructuredSeed(seed)
-		if err != nil {
-			return SeedInfo{Kind: "invalid", Profile: "invalid"}
-		}
-		if err := parsed.Verify(); err != nil {
-			return SeedInfo{Kind: "invalid", Profile: "invalid"}
-		}
-		cfg := parsed.Configuration()
-		info := SeedInfo{
-			Kind:        "structured",
-			Profile:     cfg.Profile,
-			MinLength:   cfg.MinLength,
-			MaxLength:   cfg.MaxLength,
-			Checksum:    cfg.Features.Checksum.Enabled,
-			Readability: cfg.Features.Readability.Enabled,
-		}
-		if cfg.Features.Cryptographic != nil {
-			info.Cryptographic = cfg.Features.Cryptographic.Enabled
-		}
-		return info
 	}
 	generator, err := handyid.NewChecked(seed)
 	if err != nil {
@@ -188,8 +166,8 @@ func (m *Manager) Doctor() DoctorReport {
 	if strings.Contains(joined, "missing tag") || strings.Contains(joined, "empty translation") {
 		addHint("Run ain missing to list untranslated tags; fill them with ain set, edit CSV/TSV via export/import, or use ain add --batch-file.")
 	}
-	if strings.Contains(joined, "producer signature") {
-		addHint("Handyid producer-signature Structured Seeds are not supported for ai18n catalog tags; generate an unsigned handyid Structured Seed (omit Options.Signature).")
+	if strings.Contains(joined, "Structured Seeds are not supported") {
+		addHint("Use a plain string seed; ai18n catalog tags use handyid Basic mode only (no Structured Seeds, Enhanced profile, cryptographic mode, or signatures).")
 	}
 	if strings.Contains(joined, "manifest seed") || strings.Contains(joined, "does not match the sequential slot") || strings.Contains(joined, "invalid message tag") {
 		addHint("Check manifest.json seed and message order against version control; changing or losing the seed resets every tag.")

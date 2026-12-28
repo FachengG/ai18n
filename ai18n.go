@@ -99,6 +99,10 @@ type Paths = core.Paths
 // CodegenTarget configures one generated interface in a project config file.
 type CodegenTarget = core.CodegenTarget
 
+// MessageKeysList is a codegen message_keys filter value; configuration
+// decoding accepts a comma-separated string or a YAML/JSON string list.
+type MessageKeysList = core.MessageKeysList
+
 // Config is the optional project configuration stored at <root>/.ai18n.json
 // or any auto-discovered YAML/JSON file.
 type Config = core.Config
@@ -127,17 +131,9 @@ type LocationFilter = core.LocationFilter
 // DoctorReport summarizes read-only catalog diagnostics from Manager.Doctor.
 type DoctorReport = core.DoctorReport
 
-// RandomSeed generates a cryptographically random catalog seed (Structured Seed
-// with Basic encoding + no-adjacent-identical readability).
+// RandomSeed generates a random plain seed string for handyid Basic mode
+// (32 lowercase hexadecimal characters).
 func RandomSeed() (string, error) { return core.RandomSeed() }
-
-// RandomSeedWithProfile generates a Structured Seed for an explicit handyid
-// profile: "basic"/"custom" (default Basic + no-adjacent-identical readability,
-// 4..12 chars, no checksum) or opt-in "enhanced" (checksum + readability,
-// 4..16 chars).
-func RandomSeedWithProfile(profile string) (string, error) {
-	return core.RandomSeedWithProfile(profile)
-}
 
 // DisplaySeed returns the concise human display form of a catalog seed.
 // Seeds longer than 40 Unicode code points (not grapheme clusters) become
@@ -150,7 +146,7 @@ func DisplaySeed(seed string) string { return core.DisplaySeed(seed) }
 // SeedInfo describes the effective handyid encoding configuration of a seed.
 type SeedInfo = core.SeedInfo
 
-// InspectSeed decodes read-only seed profile/feature/length diagnostics.
+// InspectSeed decodes read-only Basic seed diagnostics.
 func InspectSeed(seed string) SeedInfo { return core.InspectSeed(seed) }
 
 // NewTagCodec builds a deterministic tag codec for seed.

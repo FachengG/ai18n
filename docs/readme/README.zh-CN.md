@@ -35,7 +35,7 @@
 - **可验证** — ain check 失败即拦截；ain scan 找出剩余硬编码文案。
 - **面向人工审查** — 原文、译文、生成接口与调用行在同一处可见。
 - **语言平等** — 支持任意 BCP-47 locale，无默认目标语言；可读的 Unicode/拼音标识符，可用 locale_codes 覆盖。
-- **13 个代码生成目标** — Go、Python、JS/TS、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin；另有 CSV/TSV 表格和 智能体模板。
+- **13 个代码生成目标** — Go、Python、JavaScript、TypeScript、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin——另有 `go_runtime`、`vue_runtime`、`namespace_manifest`、`key_map`、`locale_json`/`locale_json_keyed`、`markdown`/`template` 输出，以及 CSV/TSV 表格和智能体模板。
 - **适配真实工作流** — YAML/JSON 配置、增量 SQLite 位置索引、可移植元数据轮询 watch、类 gitignore 忽略规则、单体静态 CLI。
 
 设计与技术细节见 [`docs/design.md`](../design.md) ([English](../design.md) · [简体中文](../design.zh-CN.md) · [日本語](../design.ja.md) · [한국어](../design.ko.md) · [Español](../design.es.md)) · [`docs/technical.md`](../technical.md)。
@@ -46,7 +46,7 @@
 
 - **GitHub Releases（macOS 与 Linux 推荐）** — [指南](../install/github-releases.md): 预编译静态二进制与归档包；macOS 可直接用 curl 下载 ain-darwin-arm64（Apple Silicon）或 ain-darwin-amd64（Intel）。
 - **go install** — [指南](../install/go-install.md): `go install github.com/FachengG/ai18n/cmd/ain@latest` (Go 1.27+).
-- **npm（JavaScript/TypeScript 包）** — [指南](../install/npm.md) · [`npm/README.md`](../../npm/README.md): `npm install -g @good4everyone/ai18n@latest` （Node.js CLI 启动器 + WebAssembly API；安装后的命令是 ain——仅因比 ai18n 更短、输入更方便（无需输入数字），其他名称不变）。
+- **npm（JavaScript/TypeScript 包）** — [指南](../install/npm.md) · [`npm/README.md`](../../npm/README.md): `npm install -g @good4everyone/ai18n@latest` （Node.js CLI 启动器 + WebAssembly API；安装后的命令是 ain——仅因比 ai18n 更短、输入更方便（无需输入数字），无其他语义变化）。
 - **源码构建** — [指南](../install/source.md): Go 1.27+, `make build`.
 
 Linux 和 macOS 已验证；Windows 二进制会发布，但 Windows 运行时行为（包括 watch）尚未测试。
@@ -72,14 +72,16 @@ ain export translations.csv   # 可选：表格往返
 
 ## 支持的架构与实际项目验证
 
-只有实际运行并记录结果的架构才会标为“实际项目验证”。这不代表已完成生产替换；下面的原项目均未修改，验证是在临时副本/抽取目录中完成的。
+只有实际运行并记录结果的架构才会标为“实际项目验证”。临时副本验证不会修改原项目；下表中的采用项目表示已在该项目真实目录与生成产物上运行 ai18n。
 
 | 架构 / 技术栈 | 支持的代码生成 | 示例 / CI | 实际项目验证 |
 | --- | --- | --- | --- |
-| **Vue 3 + Go** | `vue`, `go` | [`examples/vue/`](../../examples/vue/README.md) (CI) | 可用于 Vue 3 + Go 项目。已在大规模只读临时副本中验证 migrate/import/check（尚非完整运行时替换）。 |
+| **Vue 3 + Go** | `vue`, `go` | [`examples/vue/`](../../examples/vue/README.md) (CI) | **已被两个 Vue 3 + Go 项目实际投产使用**：高效完成完整目录迁移，并在真实目录上运行 Vue + Go 运行时/代码生成以及 `ain check`/`scan`/`update` 门禁。 |
 | **React + Python** (Flask / FastAPI / Django 适配) | `react`, `python` | [`examples/react/`](../../examples/react/README.md) (CI) | 尚未在外部项目上验证。 |
 | **Angular + JavaScript/Node.js** | `angular`, `javascript`, `typescript` | [`examples/angular/`](../../examples/angular/README.md) (CI) | 尚未在外部项目上验证。 |
 | **其他支持组合** (Go 后端 + React/Vue/Angular；Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin 代码生成 + 任意支持的前端) | 全部 13 个目标 | 单元测试 / 代码生成测试 | 尚未在真实项目上验证——欢迎提交报告。 |
+
+遗留目录（legacy catalog）迁移非常适合由 AI agent 协助完成：ai18n 的确定性目录、校验与 fail-closed 检查使 agent 驱动的迁移快速且可靠。Vue 3 + Go 已完成端到端迁移且效率良好（两个真实项目）；其他技术栈组合仍需更多真实项目数据点，才能标记为已验证。
 
 维护者在不同架构中持续使用 ai18n，并随真实项目的验证结果扩充此表。
 
@@ -115,3 +117,7 @@ make npm-test         # 构建 WASM 并测试 npm 包（Node 18+）
 - LinkedIn: [linkedin.com/in/fachengguo](https://www.linkedin.com/in/fachengguo/)
 - 问题与功能请求: [GitHub Issues](https://github.com/FachengG/ai18n/issues)
 - 其他联系方式见英文 [README.md](../../README.md) 的 Contact 部分。
+
+## 许可协议
+
+基于 MIT License 发布。

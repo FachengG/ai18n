@@ -191,12 +191,10 @@ export async function loadAi18n(options = {}) {
         return unwrap(funcs.localeCode(locale));
       },
 
-      /** High-entropy handyid Structured Seed (128-bit Master Seed + HKDF + integrity hash).
-       * Optional profile: "basic"/"custom" (default) or opt-in "enhanced". */
-      randomSeed(profile) {
-        if (profile !== undefined) {
-          assertString(profile, "profile");
-          return unwrap(funcs.randomSeed(profile));
+      /** Random plain seed string for handyid Basic mode (32 lowercase hex chars). */
+      randomSeed() {
+        if (arguments.length > 0) {
+          throw new Ai18nError("invalid_argument", "randomSeed takes no arguments; ai18n seeds use handyid Basic mode only");
         }
         return unwrap(funcs.randomSeed());
       },

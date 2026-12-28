@@ -5,6 +5,188 @@ All notable changes to `ai18n` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2026-12-28
+
+### Added
+
+- **Flexible `message_keys` allowlists and entry-subset filters:**
+  `generate[].message_keys` accepts a comma-separated string or a YAML/JSON
+  list of strings (an explicit empty list such as `[]` fails with
+  `message_keys must not be an empty list`; omitted or empty-string forms mean
+  no filter) containing semantic-key/tag exact values or `path.Match` globs
+  (`*` selects all; matched against both semantic key and tag, combined with
+  `message_namespace`/`message_scope` via AND). New
+  `generate[].message_keys_file` (plus `ain generate --message-keys-file`)
+  reads one-or-more comma-separated patterns per line from a
+  project-root-relative file (blank lines and `#` comments ignored;
+  comment-only/empty files error; mutually exclusive with `message_keys`),
+  and one-off `ain generate --message-keys` accepts the inline form. This
+  keeps long entry allowlists reviewable and allows a `locale_json_keyed`
+  entry slice of a shared namespace (for example `core` with
+  `message_keys: "entry.*"`) without moving keys between namespaces.
+- **Stale generated-variable retag hints:** when `ain check`/`update` or the
+  frontend scanner finds an unknown generated variable shaped like
+  `EN_<old-tag>_<slug>` and the manifest has a message with the same locale
+  code and slug under a new tag, the fail-closed error appends
+  `(did you mean EN_<new-tag>_<slug>? the catalog seed changed; generated
+  variable names use the new tag)` (sorted candidates when multiple).
+  Unrelated unknown variables keep the exact previous error text.
+- **Quiet update output:** `ain update --quiet` prints only the summary line
+  and suppresses the per-target `generated ... interface -> ...` listing;
+  default output is unchanged and `--quiet` with `--json` is a usage error
+  (exit 2).
+- **Integration documentation and locale-alias tests:** documented the Vite
+  JSON-entry recipe for per-namespace `locale_json_keyed` chunks (Rolldown/Vite
+  input entries, root-relative manifest keys, dynamic dev import, object-key
+  obfuscator exclusion, formatter/linter exclusions), thin Vue runtime adapter,
+  `en` → `en-US` base-language resolution in both Vue `resolveLocale` and Go
+  `Normalize` (including `Accept-Language: en`), entry-subset pattern, and the
+  generator pipeline; added end-to-end Go/Vue runtime locale-alias tests.
+- **Go runtime ergonomics and self-contained `go_output`:** generated
+  `go_runtime` now exports `Source(key)` as an alias of `Text(key)` (while
+  `M(key)` remains the stable tag), with migration notes for apps that
+  expected source text from `M`. `messages_gen.go` now includes a minimal
+  `MessageKey` type when no compatible `go_runtime` target or handwritten
+  runtime file defines one (and omits it when another generated/handwritten
+  file in the same package does), while `go_runtime` correspondingly omits
+  its own `MessageKey` type when a non-test Go file in the same directory
+  already declares one, so `go_output` compiles on its own and packages do
+  not get duplicate declarations.
+  Documented `Messages()`/`Catalog()`/`CatalogForScope()`/`CatalogKeyed()` as
+  extension hooks for custom pattern/fragment/label adapters.
+- **Vue runtime global fallback and plugin:** generated Vue runtime exports
+  `setGlobalI18n(i18n)`, `clearGlobalI18n()`, and
+  `createI18nPlugin(i18n)` (`app.use(...)` provides the plain injection key,
+  or both reactive and derived plain keys for a reactive context, and sets
+  `$t`/`$i18n` globals); `useI18n()`, `useReactiveI18n()`, and `I18nT` prefer
+  injected providers over the configured global fallback for tests or
+  standalone mounts.
+- **Automatic exclusion of generated outputs from scans:** configured
+  `go_output` and `generate[].output` paths are skipped by Go source
+  discovery, frontend usage scanning, `ain scan`, and the locations
+  index/update/watch without requiring `ignore` patterns; freshness
+  validation of generated outputs is unchanged.
+- **Release version lockstep checks:** `scripts/ai/check_release_matrix.py`
+  now verifies `npm/package.json` matches the latest `docs/CHANGELOG.md`
+  version and accepts `RELEASE_VERSION=vX.Y.Z` to verify the release tag; the
+  release workflow validates tag/package/changelog agreement before building.
+- **Deterministic shuffled output ordering:** catalog-derived generated
+  outputs now use a deterministic SHA-256 key/tag shuffle instead of
+  lexicographic or source sorting: generic codegen targets, `locale_json` /
+  `locale_json_keyed` JSON objects, `namespace_manifest` nested locale maps,
+  `.i18n` bundle/split files, and legacy JSON locale files keep the same
+  relative order across all locales/languages and regenerations (canonical
+  locale hashes stay sorted/canonical). Adding new messages does not reorder
+  existing entries.
+- **Automatic semantic key backfill:** messages without a `key` now get a
+  deterministic source-slug key on write paths (`ain add`, `ain update`,
+  `ain convert`); collisions with a different source+context append a stable
+  `_<8hex>` suffix, existing keys are preserved, and auto-derived keys keep
+  source-based generated variable slugs (including original Unicode where
+  supported) so existing generated references stay stable. Bare source+context
+  inputs reuse an existing message even when it already has a key (keeping
+  repeated bare adds idempotent); ambiguous multiple matches fail with
+  `source ... with context ... matches multiple messages; pass --key to select
+  one`.
+- **All-locale translations in generated hover comments:** generated comments
+  for `messages_gen.go` and every codegen target that emits message comments
+  (Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java,
+  C#, Ruby, Kotlin) append `Translations: en-US="..."; zh-CN="..."` for the
+  primary source and every locale translation in primary-first / configured
+  `locale_order` / sorted order. `ain set`, `ain import`, and
+  `ain new-locale` refresh generated outputs so hover comments and freshness
+  stay consistent.
+- **Metadata comments annotate every entry:** `metadata_comments` now defaults
+  to `compact`, emitting one single-line `# ai18n key="..." scope="..." ...`
+  comment for every message carrying metadata (frontend, backend, unique, and
+  duplicate entries alike); `duplicates` is a legacy alias of `compact`, `all`
+  emits multi-line fields for all metadata entries, and `off` disables them.
+- **Scanner skips `<code>`/`<pre>` content:** HTML/JSX inner text of `<code>`
+  and `<pre>` elements (for example `<code>POST</code>`) is masked before
+  hardcoded-copy scanning so code samples and format placeholders are not
+  reported as user-facing copy; documentation includes a starter full-stack
+  `scan_ignore_kinds`/`scan_allowlist` recipe.
+- **CLI root help command-name clarification:** root help states that the
+  installed command is `ain` while `ai18n` is the program name shown in help,
+  usage, version, and error output; batch-add docs note that translation maps
+  must omit the primary locale.
+
+### Changed
+
+- **Seeds are user-provided plain strings with handyid Basic mode only:**
+  `ain init --seed <seed>` accepts any non-blank plain seed string and
+  `--random-seed` generates a random plain seed string (32 lowercase hex
+  characters); the resolved seed is stored in config and `manifest.json` and
+  tags regenerate deterministically from `(seed, slot)` within this Basic seed
+  system. Catalog tags only need to be short deterministic identifiers that are
+  hard to mistype; seeds are not secrets and no cryptographic unpredictability,
+  checksum, or signature features are used.
+- **CLI self-identifies as `ai18n`:** help title, usage lines, error/status/log
+  prefixes, version output (`ai18n <version>`), and `--json` `name`/`usage`
+  metadata now say `ai18n`. The installed command remains `ain` (the legacy
+  `cmd/ai18n` wrapper produces identical output), and shell completion
+  registration remains for `ain`.
+- **`InspectSeed`/doctor/status seed diagnostics are Basic-only:**
+  `seed_kind` is `legacy` or `invalid`, `seed_profile` is `basic` or `invalid`,
+  and `seed_min_length`/`seed_max_length` are 4/12 with
+  `seed_checksum`/`seed_readability`/`seed_cryptographic` always `false`.
+
+### Fixed
+
+- **Frontend runtime keyed-catalog fallback:** generated React and Angular
+  runtimes now fall back to the raw semantic-key catalog entry after the
+  resolved tag lookup, matching the documented parity with Vue for
+  `locale_json_keyed` catalogs.
+- **Locale tag primary-subtag validation:** locale tags now require a 2–3
+  ASCII letter primary language subtag (digits are rejected, for example
+  `12-US`/`e1-US`); optional following subtags remain 1–12 alphanumeric
+  characters (`zh-Hans-CN`, `en-419`).
+- **Empty `.i18n` bundle initialization:** `ain init --locale-format i18n
+  --locale-layout bundle` now leaves an empty zero-message catalog that passes
+  an immediate `ain check` (`locales=en-US`) instead of reporting a missing
+  source locale; adding the first message persists the locale normally.
+- **Go snake_case semantic-key literal false usages:** automatic semantic-key
+  backfill produces underscore-only snake_case keys (for example
+  `currency_market` from `Currency Market`) that routinely equal Go
+  JSON/API field-name string literals. Go source extraction no longer treats
+  `_` alone as a context-free distinctive delimiter: underscore-only keys now
+  require an explicit i18n lookup call (`TranslateKey`/`Translate`/`T`), a
+  `key`-named composite field, or a `key`-named variable/assignment target,
+  while keys containing `.`, `-`, `/`, or `:` keep context-free matching and
+  explicit lookup calls still count. This prevents inflated `usages`/`used`
+  counts and false manifest `locations` entries; the SQLite extraction
+  fingerprint is bumped so existing indexes reparse automatically, and
+  existing catalogs should rerun `ain update` to refresh polluted locations.
+- **Frontend scan scope filtering:** `ain check` frontend scanning now ignores
+  messages whose scope is explicitly `backend` when building its identifier and
+  semantic-key maps. Backend-only keys no longer inflate
+  `frontend_dynamic_usages`, mark backend messages `used` from frontend
+  literals, or mask unknown frontend key violations (for example after
+  automatic semantic key backfill added keys to backend messages).
+  Frontend scanning also skips `_pb.ts`/`_pb.js` generated protocol files as
+  documented; behavior for `frontend`, `shared`, and unset-scope messages is
+  unchanged.
+- **Scanner generated Go file noise:** `ain scan` now skips Go files carrying
+  the standard `// Code generated ... DO NOT EDIT.` header before the package
+  clause (for example protobuf, Connect, or sqlc outputs) instead of reporting
+  their error strings as hardcoded copy. Only hardcoded-copy scanning is
+  skipped; `ain check` freshness and reference checks are unchanged.
+- **Scanner date/time format false positives:** `ain scan` no longer reports
+  date/time format tokens (`YYYY-MM-DD`, `MM/YY`, `YYYY-MM`, `HH:mm`,
+  `YYYY年MM月`, and similar placeholder templates) in JSX/Vue text or string
+  attributes as hardcoded user-facing copy; real copy warnings and ignore rules
+  are unchanged.
+
+### Removed
+
+- **HandyID Structured Seed and seed profile support:** handyid Structured
+  Seeds (`HIDSEED1...`), Enhanced/checksum and readability profiles,
+  Cryptographic mode, producer signatures, `--seed-profile`,
+  `RandomSeedWithProfile`, and the npm/WASM `randomSeed(profile)` argument are
+  removed; structured seed values are rejected with a clear
+  `unsupported catalog seed` error. Projects that previously used a handyid
+  Structured Seed must choose a plain seed string and regenerate their tags.
+
 ## [1.0.5] - 2026-12-27
 
 ### Changed

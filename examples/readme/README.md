@@ -12,7 +12,7 @@ examples/readme/
   template.md                # full Markdown/HTML template for ../../README.md
   template.localized.md      # full Markdown/HTML template for docs/readme/*.md
   i18n/
-    manifest.json            # 17 glossary terms + 93 README text strings
+    manifest.json            # 18 glossary terms + 95 README text strings
     locales/all.i18n         # human-editable bundle source (5 languages)
   README.md                  # this tutorial
 ```
@@ -63,11 +63,11 @@ block, the comparison table, the install links, and the contact links.
 Translations contain prose only: no Markdown headings, bullets, tables,
 code fences, links, or inline backticks. The catalog has two namespaces:
 
-- `namespace: readme` — 93 text strings including the language-switcher labels: headings, paragraphs, list-item
+- `namespace: readme` — 95 text strings including the language-switcher labels: headings, paragraphs, list-item
   titles/bodies, table cells, link labels, code-comment text, and similar
   phrases (for example `readme.tagline`, `readme.why_scattered_title`,
   `readme.install_releases_body`, `readme.cmd_update`).
-- `namespace: glossary` — 17 reusable terminology entries, e.g.:
+- `namespace: glossary` — 18 reusable terminology entries, e.g.:
 
 ```text
 "term.catalog":

@@ -15,7 +15,7 @@ different from GitHub Releases and `go install`:
   changes);
   the installed executable name is `ain` (the package also keeps a legacy
   `ai18n` bin alias for scripts during the rename transition; it invokes the
-  same CLI and emits `ain`-branded help/version/errors).
+  same CLI and emits `ai18n`-branded help/version/errors).
 - **Package scope:** the package is published as
   [`@good4everyone/ai18n`](https://www.npmjs.com/package/@good4everyone/ai18n)
   because npm rejects the unscoped name `ai18n` as too similar to the existing
@@ -51,7 +51,7 @@ npm install -g @good4everyone/ai18n@latest
 
 # Verify
 ain version
-# ain v<version>
+# ai18n v<version>
 
 # One-off without installing
 npx @good4everyone/ai18n@latest --help
@@ -109,8 +109,7 @@ ai18n.tagForSlot("ai18n", 1);                 // "DrFj"
 ai18n.slotForTag("ai18n", "DrFj");          // 1n
 ai18n.messageVarName("en-US", "A good day", "eH3P"); // "EN_eH3P_a_good_day"
 ai18n.localeCode("zh-CN");                    // "CN"
-ai18n.randomSeed();                            // "<master_hex32>.HIDSEED1.<config>.<sha256>" (Basic+readability)
-ai18n.randomSeed("enhanced");                  // opt-in Enhanced (checksum+readability, 4..16-char tags)
+ai18n.randomSeed();                            // 32 lowercase hex chars (random plain Basic-mode seed)
 ```
 
 Browsers can import the package through a bundler and pass explicit asset
@@ -125,6 +124,10 @@ npm install -g @good4everyone/ai18n@latest   # upgrade
 npm uninstall -g @good4everyone/ai18n        # uninstall
 rm -rf ~/.cache/ai18n                        # optional: remove cached binaries
 ```
+
+Cached binaries are stored per released version under `<cache>/v<version>/`.
+After upgrading, run `ain update` in each project to refresh generated outputs
+and the location index.
 
 ## Other channels
 

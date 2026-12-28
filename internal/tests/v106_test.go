@@ -10,9 +10,9 @@ import (
 	ai18n "github.com/FachengG/ai18n"
 )
 
-var structuredSeedPattern = regexp.MustCompile(`^[0-9a-f]{32}\.HIDSEED1\.[A-Za-z0-9_-]+\.[0-9a-f]{64}$`)
+var randomPlainSeedPattern = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
-func TestV106StructuredSeedAndConfigPersistence(t *testing.T) {
+func TestV106RandomSeedAndConfigPersistence(t *testing.T) {
 	first, err := ai18n.RandomSeed()
 	if err != nil {
 		t.Fatal(err)
@@ -21,27 +21,27 @@ func TestV106StructuredSeedAndConfigPersistence(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !structuredSeedPattern.MatchString(first) || !structuredSeedPattern.MatchString(second) || first == second {
-		t.Fatalf("RandomSeed structured format = %q / %q", first, second)
+	if !randomPlainSeedPattern.MatchString(first) || !randomPlainSeedPattern.MatchString(second) || first == second {
+		t.Fatalf("RandomSeed plain format = %q / %q", first, second)
 	}
 	codec, err := ai18n.NewTagCodec(first)
 	if err != nil || codec.Seed() != first {
-		t.Fatalf("NewTagCodec(structured) err=%v seedmatch=%v", err, codec != nil && codec.Seed() == first)
+		t.Fatalf("NewTagCodec(random plain seed) err=%v seedmatch=%v", err, codec != nil && codec.Seed() == first)
 	}
 	tag := codec.TagForSlot(1)
 	if slot, ok := codec.SlotForTag(tag); !ok || slot != 1 || codec.TagForSlot(1) != tag {
-		t.Fatalf("structured seed tag roundtrip tag=%q slot=%d ok=%v", tag, slot, ok)
+		t.Fatalf("random plain seed tag roundtrip tag=%q slot=%d ok=%v", tag, slot, ok)
 	}
 
 	work := t.TempDir()
 	root := t.TempDir()
 	res := cliRunOK(t, work, "", "--root", root, "init", "--source-locale", "en-US", "--random-seed")
 	seed := cliManifestSeed(t, filepath.Join(root, "backend", "i18n", "manifest.json"))
-	if !structuredSeedPattern.MatchString(seed) {
-		t.Fatalf("manifest random seed = %q, want Structured Seed", seed)
+	if !randomPlainSeedPattern.MatchString(seed) {
+		t.Fatalf("manifest random seed = %q, want 32 lowercase hex chars", seed)
 	}
-	if !strings.Contains(res.Stdout, "seed="+seed[:12]+"...") || strings.Contains(res.Stdout, seed) {
-		t.Fatalf("init stdout should display a concise seed prefix: %s", res.Stdout)
+	if !strings.Contains(res.Stdout, "seed="+seed) {
+		t.Fatalf("init stdout should display the short plain seed: %s", res.Stdout)
 	}
 	cfg := cliLoadConfig(t, filepath.Join(root, ai18n.ConfigFile))
 	if cfg.Seed != seed {
@@ -50,11 +50,11 @@ func TestV106StructuredSeedAndConfigPersistence(t *testing.T) {
 	if strings.Contains(res.Stderr, seed) || !strings.Contains(res.Stderr, "project config seed field and manifest.json") {
 		t.Fatalf("custom seed warning should not repeat full seed: stderr=%q", res.Stderr)
 	}
-	if chk := cliRunOK(t, work, "", "--root", root, "check"); !strings.Contains(chk.Stdout, "ain: ok") {
+	if chk := cliRunOK(t, work, "", "--root", root, "check"); !strings.Contains(chk.Stdout, "ai18n: ok") {
 		t.Fatalf("check immediately after init failed: %s", chk.Stdout)
 	}
-	if !strings.Contains(res.Stdout, "(full seed stored in config and manifest)") {
-		t.Fatalf("init stdout missing full-seed hint: %s", res.Stdout)
+	if strings.Contains(res.Stdout, "(full seed stored in config and manifest)") {
+		t.Fatalf("init stdout has unexpected full-seed hint for short seed: %s", res.Stdout)
 	}
 	for _, cmd := range []string{"doctor", "status"} {
 		out := cliRunOK(t, work, "", "--root", root, cmd, "--json")
@@ -65,7 +65,7 @@ func TestV106StructuredSeedAndConfigPersistence(t *testing.T) {
 		if err := json.Unmarshal([]byte(out.Stdout), &payload); err != nil {
 			t.Fatalf("%s --json parse: %v", cmd, err)
 		}
-		if payload.Seed != seed || payload.SeedDisplay != seed[:12]+"..." {
+		if payload.Seed != seed || payload.SeedDisplay != seed {
 			t.Fatalf("%s --json seed fields = %q / %q", cmd, payload.Seed, payload.SeedDisplay)
 		}
 	}
@@ -86,24 +86,18 @@ func TestV106StructuredSeedAndConfigPersistence(t *testing.T) {
 	}
 	// Invalid config seed is rejected.
 	badCfg := ai18n.Config{SchemaVersion: 1, SourceLocale: "en-US", Seed: "bad.HIDSEED1.bad.bad"}
-	if err := ai18n.SaveConfig(filepath.Join(work, "bad-seed.yaml"), badCfg); err == nil || !strings.Contains(err.Error(), "invalid seed") {
+	if err := ai18n.SaveConfig(filepath.Join(work, "bad-seed.yaml"), badCfg); err == nil || !strings.Contains(err.Error(), "invalid seed") || !strings.Contains(err.Error(), "Structured Seeds are not supported") {
 		t.Fatalf("invalid config seed validation = %v", err)
 	}
-	// Default RandomSeed uses Basic encoding + no-adjacent-identical readability
-	// (no checksum), 4..12 chars.
+	// Random seeds use handyid Basic mode (4..12 chars, Basic capacity).
 	readable, err := ai18n.NewTagCodec(seed)
-	if err != nil || readable.MinLength() != 4 || readable.MaxLength() != 12 {
-		t.Fatalf("default random seed profile err=%v bounds=%d..%d", err, readable.MinLength(), readable.MaxLength())
+	if err != nil || readable.MinLength() != 4 || readable.MaxLength() != 12 || readable.TotalSlots() != 4311578947360000 {
+		t.Fatalf("random seed codec err=%v bounds=%d..%d slots=%d", err, readable.MinLength(), readable.MaxLength(), readable.TotalSlots())
 	}
 	for slot := int64(1); slot <= 64; slot++ {
 		tag := readable.TagForSlot(slot)
 		if len(tag) < 4 || len(tag) > 12 {
 			t.Fatalf("slot %d tag %q outside 4..12", slot, tag)
-		}
-		for i := 1; i < len(tag); i++ {
-			if tag[i] == tag[i-1] {
-				t.Fatalf("slot %d tag %q has adjacent identical characters", slot, tag)
-			}
 		}
 		if back, ok := readable.SlotForTag(tag); !ok || back != slot {
 			t.Fatalf("slot %d tag %q roundtrip = %d,%v", slot, tag, back, ok)
@@ -132,14 +126,16 @@ func TestV106MetadataCommentModesAndSetRefresh(t *testing.T) {
 					t.Fatalf("metadata_comments=off still emitted comments:\n%s", bundle)
 				}
 			case "duplicates":
-				if !strings.Contains(bundle, `# ai18n key="a.status" context="tab badge"`) || !strings.Contains(bundle, `# ai18n key="b.status"`) {
-					t.Fatalf("duplicates mode missing compact duplicate metadata:\n%s", bundle)
+				// duplicates is a legacy alias for compact: every metadata entry
+				// is annotated, including unique entries.
+				if !strings.Contains(bundle, `# ai18n key="a.status" context="tab badge"`) || !strings.Contains(bundle, `# ai18n key="b.status"`) || !strings.Contains(bundle, `# ai18n key="c.unique"`) {
+					t.Fatalf("duplicates mode missing compact single-line metadata:\n%s", bundle)
 				}
 				if strings.Contains(bundle, "# ai18n key: ") {
 					t.Fatalf("duplicates mode should use compact single-line metadata:\n%s", bundle)
 				}
-				if strings.Contains(bundle, "c.unique") {
-					t.Fatalf("duplicates mode should omit unique non-context message:\n%s", bundle)
+				if lines := countLinesWithPrefix(bundle, "# ai18n "); lines != 3 {
+					t.Fatalf("duplicates metadata lines = %d, want 3:\n%s", lines, bundle)
 				}
 			case "compact":
 				if !strings.Contains(bundle, `# ai18n key="a.status" context="tab badge"`) {
@@ -185,7 +181,7 @@ func TestV106MetadataCommentModesAndSetRefresh(t *testing.T) {
 		t.Fatalf("set did not refresh configured codegen target: %q", got)
 	}
 	check := cliRunOK(t, work, "", "--root", root, "check")
-	if !strings.Contains(check.Stdout, "ain: ok") {
+	if !strings.Contains(check.Stdout, "ai18n: ok") {
 		t.Fatalf("check after set = %s", check.Stdout)
 	}
 }

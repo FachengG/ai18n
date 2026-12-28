@@ -40,10 +40,8 @@ export interface Ai18nWasm {
   messageVarName(locale: string, source: string, tag: string): string;
   /** Identifier language code for a locale (en-US -> EN, zh-CN -> CN, ...). */
   localeCode(locale: string): string;
-  /** High-entropy handyid Structured Seed (128-bit Master Seed + HKDF + integrity hash).
-   * Optional profile: "basic"/"custom" (default Basic+readability 4..12) or opt-in
-   * "enhanced" (checksum+readability 4..16). */
-  randomSeed(profile?: "basic" | "custom" | "enhanced"): string;
+  /** Random plain seed string for handyid Basic mode (32 lowercase hex chars). */
+  randomSeed(): string;
 }
 
 export function loadAi18n(options?: LoadOptions): Promise<Ai18nWasm>;

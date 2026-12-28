@@ -42,7 +42,7 @@ func cliRunTestMain(m *testing.M) int {
 	cliBinPath = filepath.Join(dir, "ain")
 	build := exec.Command("go", "build", "-ldflags", "-X main.Version="+cliTestVersion, "-o", cliBinPath, "../../cmd/ain")
 	if out, err := build.CombinedOutput(); err != nil {
-		fmt.Fprintf(os.Stderr, "build ain: %v\n%s", err, out)
+		fmt.Fprintf(os.Stderr, "build ai18n: %v\n%s", err, out)
 		return 1
 	}
 	cliLegacyBinPath = filepath.Join(dir, "ai18n")
@@ -233,7 +233,7 @@ func TestCLIInitSeed(t *testing.T) {
 		t.Fatalf("default init stderr = %q, want empty", res.Stderr)
 	}
 	for _, want := range []string{
-		"ain: initialized " + manifestPath,
+		"ai18n: initialized " + manifestPath,
 		"source_locale=en-US",
 		"seed=ai18n",
 		"config=" + configPath,
@@ -272,10 +272,10 @@ func TestCLIInitSeed(t *testing.T) {
 		"--translation", "ja-JP=株主ローンを返済する",
 		"--root", root)
 	for _, want := range []string{
-		`ain: added message DrFj "Repay Shareholder Loan" variable=EN_DrFj_repay_shareholder_loan`,
+		`ai18n: added message DrFj "Repay Shareholder Loan" variable=EN_DrFj_repay_shareholder_loan`,
 		"  Go usage: i18n.M(i18n.EN_DrFj_repay_shareholder_loan)",
-		"ain: set ja-JP translation for DrFj",
-		"ain: set zh-CN translation for DrFj",
+		"ai18n: set ja-JP translation for DrFj",
+		"ai18n: set zh-CN translation for DrFj",
 	} {
 		if !strings.Contains(res.Stdout, want) {
 			t.Fatalf("first add stdout missing %q: %s", want, res.Stdout)
@@ -311,7 +311,7 @@ func TestCLIInitSeed(t *testing.T) {
 		source: "Repay Shareholder Loan",
 		tag:    "DrFj",
 	}`,
-		`// EN_DrFj_repay_shareholder_loan is "Repay Shareholder Loan" (DrFj).`,
+		`// EN_DrFj_repay_shareholder_loan is "Repay Shareholder Loan" (DrFj) [key=repay_shareholder_loan].`,
 	} {
 		if !strings.Contains(string(goRaw), want) {
 			t.Fatalf("generated Go missing %q:\n%s", want, goRaw)
@@ -320,7 +320,7 @@ func TestCLIInitSeed(t *testing.T) {
 
 	res = cliRunOK(t, t.TempDir(), "", "--root", root, "add", "Welcome, {name}")
 	for _, want := range []string{
-		`ain: added message JF34 "Welcome, {name}" variable=EN_JF34_welcome_name`,
+		`ai18n: added message JF34 "Welcome, {name}" variable=EN_JF34_welcome_name`,
 		"  Go usage: i18n.M(i18n.EN_JF34_welcome_name)",
 		`  translate: ain set ja-JP --source "Welcome, {name}" --text "translation"`,
 	} {
@@ -368,15 +368,15 @@ func TestCLIInitSeed(t *testing.T) {
 	}
 	res = cliRunOK(t, t.TempDir(), "", "--root", root2, "add", "Repay Shareholder Loan",
 		"--translation", "zh-CN=偿还股东借款", "--translation", "ja-JP=株主ローンを返済する")
-	if !strings.Contains(res.Stdout, `ain: added message jFtr "Repay Shareholder Loan" variable=EN_jFtr_repay_shareholder_loan`) {
+	if !strings.Contains(res.Stdout, `ai18n: added message jFtr "Repay Shareholder Loan" variable=EN_jFtr_repay_shareholder_loan`) {
 		t.Fatalf("custom seed first add = %s", res.Stdout)
 	}
 	res = cliRunOK(t, t.TempDir(), "", "--root", root2, "add", "Welcome, {name}",
 		"--translation", "zh-CN=欢迎，{name}", "--translation", "ja-JP=ようこそ、{name}")
 	for _, want := range []string{
-		`ain: added message PDty "Welcome, {name}" variable=EN_PDty_welcome_name`,
-		"ain: set ja-JP translation for PDty",
-		"ain: set zh-CN translation for PDty",
+		`ai18n: added message PDty "Welcome, {name}" variable=EN_PDty_welcome_name`,
+		"ai18n: set ja-JP translation for PDty",
+		"ai18n: set zh-CN translation for PDty",
 	} {
 		if !strings.Contains(res.Stdout, want) {
 			t.Fatalf("custom seed second add missing %q: %s", want, res.Stdout)
@@ -398,7 +398,7 @@ func TestCLIInitSeed(t *testing.T) {
 		t.Fatalf("help init stderr = %q", res.Stderr)
 	}
 	for _, want := range []string{
-		"Usage: ain init",
+		"Usage: ai18n init",
 		"--source-locale",
 		"--seed",
 		"--random-seed",
@@ -426,19 +426,19 @@ func TestCLIInitSeed(t *testing.T) {
 		t.Fatalf("empty seed created manifest: %v", err)
 	}
 
-	// --random-seed generates a high-entropy Structured Seed, stores it in the
-	// manifest and config, and warns.
+	// --random-seed generates a random plain seed string (handyid Basic mode),
+	// stores it in the manifest and config, and warns.
 	root4 := t.TempDir()
 	res = cliRunOK(t, t.TempDir(), "", "--root", root4, "init", "--source-locale", "en-US", "--random-seed")
 	randomSeed := cliManifestSeed(t, filepath.Join(root4, "backend", "i18n", "manifest.json"))
-	if !regexp.MustCompile(`^[0-9a-f]{32}\.HIDSEED1\.[A-Za-z0-9_-]+\.[0-9a-f]{64}$`).MatchString(randomSeed) {
-		t.Fatalf("random seed %q does not match Structured Seed format", randomSeed)
+	if !regexp.MustCompile(`^[0-9a-f]{32}$`).MatchString(randomSeed) {
+		t.Fatalf("random seed %q does not match 32 lowercase hex chars", randomSeed)
 	}
 	if cfg4 := cliLoadConfig(t, filepath.Join(root4, ai18n.ConfigFile)); cfg4.Seed != randomSeed {
 		t.Fatalf("random seed config = %q, want manifest seed %q", cfg4.Seed, randomSeed)
 	}
-	if !strings.Contains(res.Stdout, "seed="+randomSeed[:12]+"...") || strings.Contains(res.Stdout, randomSeed) {
-		t.Fatalf("random seed stdout should show only a short seed prefix: %s", res.Stdout)
+	if !strings.Contains(res.Stdout, "seed="+randomSeed) || !strings.Contains(res.Stdout, "profile=basic") {
+		t.Fatalf("random seed stdout should show full seed and profile=basic: %s", res.Stdout)
 	}
 	for _, want := range []string{
 		"warning: custom seed controls every generated tag",
@@ -500,13 +500,13 @@ func TestCLIInitGoOutputModes(t *testing.T) {
 				t.Fatalf("go_output %q wrote %s: %v", mode, goPath, err)
 			}
 			res = cliRunOK(t, t.TempDir(), "", "--root", root, "check")
-			if res.Stdout != "ain: ok locales=en-US messages=0 vars=0 usages=0 unused_entries=0\n" || res.Stderr != "" {
+			if res.Stdout != "ai18n: ok locales=en-US messages=0 vars=0 usages=0 unused_entries=0\n" || res.Stderr != "" {
 				t.Fatalf("check after disabled init stdout=%q stderr=%q", res.Stdout, res.Stderr)
 			}
 			res = cliRunOK(t, t.TempDir(), "", "--root", root, "add", "Hello", "--translation", "zh-CN=你好")
 			for _, want := range []string{
-				`ain: added message DrFj "Hello" variable=EN_DrFj_hello`,
-				"ain: set zh-CN translation for DrFj",
+				`ai18n: added message DrFj "Hello" variable=EN_DrFj_hello`,
+				"ai18n: set zh-CN translation for DrFj",
 			} {
 				if !strings.Contains(res.Stdout, want) {
 					t.Fatalf("add stdout missing %q: %s", want, res.Stdout)
@@ -519,16 +519,16 @@ func TestCLIInitGoOutputModes(t *testing.T) {
 				t.Fatalf("add with go_output %q wrote %s: %v", mode, goPath, err)
 			}
 			res = cliRunOK(t, t.TempDir(), "", "--root", root, "check")
-			if res.Stdout != "ain: ok locales=en-US,zh-CN messages=1 vars=1 usages=0 unused_entries=1\n" {
+			if res.Stdout != "ai18n: ok locales=en-US,zh-CN messages=1 vars=1 usages=0 unused_entries=1\n" {
 				t.Fatalf("check after add stdout = %q", res.Stdout)
 			}
 			res = cliRun(t, t.TempDir(), "", "--root", root, "generate")
-			wantErr := "ain: no generate targets configured in " + filepath.Join(root, ai18n.ConfigFile)
+			wantErr := "ai18n: no generate targets configured in " + filepath.Join(root, ai18n.ConfigFile)
 			if res.Code != 1 || res.Stdout != "" || strings.TrimSpace(res.Stderr) != wantErr {
 				t.Fatalf("generate without targets code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 			}
 			res = cliRunOK(t, t.TempDir(), "", "--root", root, "update")
-			if res.Stdout != "ain: updated manifest messages=1 usages=0 vars=1 new_tags=map[]\n" || res.Stderr != "" {
+			if res.Stdout != "ai18n: updated manifest messages=1 usages=0 vars=1 new_tags=map[]\n" || res.Stderr != "" {
 				t.Fatalf("update stdout=%q stderr=%q", res.Stdout, res.Stderr)
 			}
 			if _, err := os.Stat(manifestPath); err != nil {
@@ -548,7 +548,7 @@ func TestCLIInitGoOutputModes(t *testing.T) {
 			t.Fatalf("init did not write empty messages_gen.go: %v", err)
 		}
 		res := cliRunOK(t, t.TempDir(), "", "--root", root, "check")
-		if res.Stdout != "ain: ok locales=en-US messages=0 vars=0 usages=0 unused_entries=0\n" {
+		if res.Stdout != "ai18n: ok locales=en-US messages=0 vars=0 usages=0 unused_entries=0\n" {
 			t.Fatalf("check after init stdout = %q", res.Stdout)
 		}
 		res = cliRunOK(t, t.TempDir(), "", "--root", root, "check", "--json")
@@ -567,7 +567,7 @@ func TestCLIInitGoOutputModes(t *testing.T) {
 		// Adding a message rewrites messages_gen.go and check stays green.
 		res = cliRunOK(t, t.TempDir(), "", "--root", root, "add", "Hello")
 		res = cliRunOK(t, t.TempDir(), "", "--root", root, "check")
-		if res.Stdout != "ain: ok locales=en-US messages=1 vars=1 usages=0 unused_entries=1\n" {
+		if res.Stdout != "ai18n: ok locales=en-US messages=1 vars=1 usages=0 unused_entries=1\n" {
 			t.Fatalf("check after add stdout = %q", res.Stdout)
 		}
 
@@ -582,7 +582,7 @@ func TestCLIInitGoOutputModes(t *testing.T) {
 			t.Fatalf("stale generated file check code=%d stderr=%q", res.Code, res.Stderr)
 		}
 		res = cliRunOK(t, t.TempDir(), "", "--root", root, "generate")
-		if res.Stdout != "ain: generated go interface -> "+goPath+"\n" || res.Stderr != "" {
+		if res.Stdout != "ai18n: generated go interface -> "+goPath+"\n" || res.Stderr != "" {
 			t.Fatalf("generate go stdout=%q stderr=%q", res.Stdout, res.Stderr)
 		}
 		if fixed, err := os.ReadFile(goPath); err != nil || string(fixed) != string(raw) {
@@ -593,7 +593,7 @@ func TestCLIInitGoOutputModes(t *testing.T) {
 }
 
 func cliMissingSummary(n int) string {
-	return fmt.Sprintf("ain: %d missing translation(s); set with: ain set <locale> --source \"<Source>\" --text \"<translation>\"\n", n)
+	return fmt.Sprintf("ai18n: %d missing translation(s); set with: ain set <locale> --source \"<Source>\" --text \"<translation>\"\n", n)
 }
 
 func TestCLIConfigFirstWorkflow(t *testing.T) {
@@ -615,7 +615,7 @@ func TestCLIConfigFirstWorkflow(t *testing.T) {
 		t.Fatalf("init stderr = %q, want empty", res.Stderr)
 	}
 	for _, want := range []string{
-		"ain: initialized " + manifestPath,
+		"ai18n: initialized " + manifestPath,
 		"source_locale=en-US",
 		"seed=" + ai18n.DefaultSeed,
 		"config=" + configPath,
@@ -636,9 +636,9 @@ func TestCLIConfigFirstWorkflow(t *testing.T) {
 	// Subsequent commands discover the config and paths from --root alone.
 	res = cliRunOK(t, work, "", "add", "Hello", "--translation", "zh-CN=你好", "--root", root)
 	for _, want := range []string{
-		`ain: added message DrFj "Hello" variable=EN_DrFj_hello`,
+		`ai18n: added message DrFj "Hello" variable=EN_DrFj_hello`,
 		"  Go usage: i18n.M(i18n.EN_DrFj_hello)",
-		"ain: set zh-CN translation for DrFj",
+		"ai18n: set zh-CN translation for DrFj",
 	} {
 		if !strings.Contains(res.Stdout, want) {
 			t.Fatalf("add stdout missing %q: %s", want, res.Stdout)
@@ -665,8 +665,8 @@ func TestCLIConfigFirstWorkflow(t *testing.T) {
 	cfg.Generate = []ai18n.CodegenTarget{{Language: "python", Output: "catalog/messages.py"}}
 	cliSaveConfig(t, configPath, cfg)
 	res = cliRunOK(t, work, "", "--root", root, "generate")
-	wantGenerate := "ain: generated go interface -> " + goPath + "\n" +
-		"ain: generated python interface -> " + pyPath + "\n"
+	wantGenerate := "ai18n: generated go interface -> " + goPath + "\n" +
+		"ai18n: generated python interface -> " + pyPath + "\n"
 	if res.Stdout != wantGenerate || res.Stderr != "" {
 		t.Fatalf("generate stdout=%q stderr=%q, want stdout=%q", res.Stdout, res.Stderr, wantGenerate)
 	}
@@ -675,7 +675,7 @@ func TestCLIConfigFirstWorkflow(t *testing.T) {
 	}
 
 	res = cliRunOK(t, work, "", "--root", root, "check")
-	wantOK := "ain: ok locales=en-US,zh-CN messages=1 vars=1 usages=0 unused_entries=1\n"
+	wantOK := "ai18n: ok locales=en-US,zh-CN messages=1 vars=1 usages=0 unused_entries=1\n"
 	if res.Stdout != wantOK || res.Stderr != "" {
 		t.Fatalf("check stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantOK)
 	}
@@ -694,10 +694,11 @@ func TestCLIConfigFirstWorkflow(t *testing.T) {
 
 	// Adding another message auto-regenerates configured targets and prints them.
 	res = cliRunOK(t, work, "", "add", "Goodbye", "--root", root)
-	wantAdd := "ain: added message JF34 \"Goodbye\" variable=EN_JF34_goodbye\n" +
+	wantAdd := "ai18n: added message JF34 \"Goodbye\" variable=EN_JF34_goodbye\n" +
 		"  Go usage: i18n.M(i18n.EN_JF34_goodbye)\n" +
 		"  translate: ain set zh-CN --source \"Goodbye\" --text \"translation\"\n" +
-		"ain: generated python interface -> " + pyPath + "\n"
+		"  metadata: key=\"goodbye\"\n" +
+		"ai18n: generated python interface -> " + pyPath + "\n"
 	if res.Stdout != wantAdd || res.Stderr != "" {
 		t.Fatalf("second add stdout=%q stderr=%q, want stdout=%q", res.Stdout, res.Stderr, wantAdd)
 	}
@@ -715,7 +716,7 @@ func TestCLIConfigFirstWorkflow(t *testing.T) {
 		t.Fatalf("failing check code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
 	for _, want := range []string{
-		"ain: FAIL (1)",
+		"ai18n: FAIL (1)",
 		`  - locale zh-CN tag JF34: empty translation`,
 		`hint: run 'ain missing' to list untranslated sources, then 'ain set <locale> --source "<Source>" --text "<translation>"'`,
 	} {
@@ -739,11 +740,11 @@ func TestCLIConfigFirstWorkflow(t *testing.T) {
 
 	// Interspersed flags and positional arguments on set.
 	res = cliRunOK(t, work, "", "set", "zh-CN", "--source", "Goodbye", "--text", "再见", "--root", root)
-	if res.Stdout != "ain: set zh-CN translation for \"Goodbye\"\n" || res.Stderr != "" {
+	if res.Stdout != "ai18n: set zh-CN translation for \"Goodbye\"\n" || res.Stderr != "" {
 		t.Fatalf("set stdout=%q stderr=%q", res.Stdout, res.Stderr)
 	}
 	res = cliRunOK(t, work, "", "--root", root, "check")
-	wantOK2 := "ain: ok locales=en-US,zh-CN messages=2 vars=2 usages=0 unused_entries=2\n"
+	wantOK2 := "ai18n: ok locales=en-US,zh-CN messages=2 vars=2 usages=0 unused_entries=2\n"
 	if res.Stdout != wantOK2 {
 		t.Fatalf("check after set stdout=%q, want %q", res.Stdout, wantOK2)
 	}
@@ -763,7 +764,7 @@ func TestCLIConfigFirstWorkflow(t *testing.T) {
 	// Export, edit the table (adding an unknown column), and import it back.
 	tablePath := filepath.Join(root, "table.csv")
 	res = cliRunOK(t, work, "", "export", tablePath, "--root", root)
-	wantExport := fmt.Sprintf("ain: exported table %s rows=2 locales=en-US,zh-CN\n", tablePath)
+	wantExport := fmt.Sprintf("ai18n: exported table %s rows=2 locales=en-US,zh-CN\n", tablePath)
 	if res.Stdout != wantExport || res.Stderr != "" {
 		t.Fatalf("export stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantExport)
 	}
@@ -809,7 +810,7 @@ func TestCLIConfigFirstWorkflow(t *testing.T) {
 	}
 
 	res = cliRunOK(t, work, "", "import", tablePath, "--root", root)
-	wantImport := fmt.Sprintf("ain: imported table %s rows=2 changed=1 locales=en-US,zh-CN ignored_columns=reviewer\n", tablePath)
+	wantImport := fmt.Sprintf("ai18n: imported table %s rows=2 changed=1 locales=en-US,zh-CN ignored_columns=reviewer\n", tablePath)
 	if res.Stdout != wantImport || res.Stderr != "" {
 		t.Fatalf("import stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantImport)
 	}
@@ -817,15 +818,15 @@ func TestCLIConfigFirstWorkflow(t *testing.T) {
 		t.Fatalf("imported zh-CN Goodbye translation = %q, want 拜拜", got)
 	}
 	res = cliRunOK(t, work, "", "import", tablePath, "--root", root)
-	wantReimport := fmt.Sprintf("ain: imported table %s rows=2 changed=0 locales=en-US,zh-CN ignored_columns=reviewer\n", tablePath)
+	wantReimport := fmt.Sprintf("ai18n: imported table %s rows=2 changed=0 locales=en-US,zh-CN ignored_columns=reviewer\n", tablePath)
 	if res.Stdout != wantReimport {
 		t.Fatalf("re-import stdout=%q, want %q", res.Stdout, wantReimport)
 	}
 
 	// update refreshes state and regenerates configured targets.
 	res = cliRunOK(t, work, "", "update", "--root", root)
-	wantUpdate := "ain: updated manifest messages=2 usages=0 vars=2 new_tags=map[]\n" +
-		"ain: generated python interface -> " + pyPath + "\n"
+	wantUpdate := "ai18n: updated manifest messages=2 usages=0 vars=2 new_tags=map[]\n" +
+		"ai18n: generated python interface -> " + pyPath + "\n"
 	if res.Stdout != wantUpdate || res.Stderr != "" {
 		t.Fatalf("update stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantUpdate)
 	}
@@ -848,9 +849,9 @@ func TestCLIAddInputsAndModes(t *testing.T) {
 	cliWriteFile(t, sourceFile, "File message\n")
 	res := cliRunOK(t, work, "", "add", "--file", sourceFile, "--translation", "zh-CN=文件消息", "--root", root)
 	for _, want := range []string{
-		`ain: added message DrFj "File message" variable=EN_DrFj_file_message`,
+		`ai18n: added message DrFj "File message" variable=EN_DrFj_file_message`,
 		"  Go usage: i18n.M(i18n.EN_DrFj_file_message)",
-		"ain: set zh-CN translation for DrFj",
+		"ai18n: set zh-CN translation for DrFj",
 	} {
 		if !strings.Contains(res.Stdout, want) {
 			t.Fatalf("add --file stdout missing %q: %s", want, res.Stdout)
@@ -863,8 +864,8 @@ func TestCLIAddInputsAndModes(t *testing.T) {
 	// Source message read from stdin via positional "-".
 	res = cliRunOK(t, work, "Stdin message\n", "--root", root, "add", "-", "--translation", "zh-CN=标准输入")
 	for _, want := range []string{
-		`ain: added message JF34 "Stdin message" variable=EN_JF34_stdin_message`,
-		"ain: set zh-CN translation for JF34",
+		`ai18n: added message JF34 "Stdin message" variable=EN_JF34_stdin_message`,
+		"ai18n: set zh-CN translation for JF34",
 	} {
 		if !strings.Contains(res.Stdout, want) {
 			t.Fatalf("add - stdout missing %q: %s", want, res.Stdout)
@@ -874,8 +875,8 @@ func TestCLIAddInputsAndModes(t *testing.T) {
 	// Source message read via --stdin.
 	res = cliRunOK(t, work, "Stdin flag message\n", "add", "--stdin", "--translation", "zh-CN=标准输入消息", "--root", root)
 	for _, want := range []string{
-		`ain: added message JehP "Stdin flag message" variable=EN_JehP_stdin_flag_message`,
-		"ain: set zh-CN translation for JehP",
+		`ai18n: added message JehP "Stdin flag message" variable=EN_JehP_stdin_flag_message`,
+		"ai18n: set zh-CN translation for JehP",
 	} {
 		if !strings.Contains(res.Stdout, want) {
 			t.Fatalf("add --stdin stdout missing %q: %s", want, res.Stdout)
@@ -893,7 +894,7 @@ func TestCLIAddInputsAndModes(t *testing.T) {
 		t.Fatalf("add --interactive stderr = %q", res.Stderr)
 	}
 	res = cliRunOK(t, work, "", "--root", root, "set", "zh-CN", "--source", "Interactive message", "--text", "交互消息")
-	if !strings.Contains(res.Stdout, `ain: set zh-CN translation for "Interactive message"`) {
+	if !strings.Contains(res.Stdout, `ai18n: set zh-CN translation for "Interactive message"`) {
 		t.Fatalf("set interactive translation stdout = %s", res.Stdout)
 	}
 
@@ -901,7 +902,7 @@ func TestCLIAddInputsAndModes(t *testing.T) {
 		t.Fatalf("go_output=none still wrote messages_gen.go: %v", err)
 	}
 	res = cliRunOK(t, work, "", "--root", root, "check")
-	wantOK := "ain: ok locales=en-US,zh-CN messages=4 vars=4 usages=0 unused_entries=4\n"
+	wantOK := "ai18n: ok locales=en-US,zh-CN messages=4 vars=4 usages=0 unused_entries=4\n"
 	if res.Stdout != wantOK || res.Stderr != "" {
 		t.Fatalf("check stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantOK)
 	}
@@ -917,7 +918,7 @@ func TestCLIAddInputsAndModes(t *testing.T) {
 	} {
 		res = cliRun(t, work, tc.stdin, "--root", root, "add", "--interactive")
 		if res.Code != 1 || !strings.Contains(res.Stdout, "Enter canonical source message: ") ||
-			!strings.Contains(res.Stderr, "ain: no source message entered") {
+			!strings.Contains(res.Stderr, "ai18n: no source message entered") {
 			t.Fatalf("%s code=%d stdout=%q stderr=%q", tc.name, res.Code, res.Stdout, res.Stderr)
 		}
 	}
@@ -954,7 +955,7 @@ func TestCLIAddInputsAndModes(t *testing.T) {
 		{"empty dash source", "", []string{"--root", root, "add", "-"}},
 	} {
 		res = cliRun(t, work, tc.stdin, tc.args...)
-		if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "ain: source message must not be empty") {
+		if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "ai18n: source message must not be empty") {
 			t.Fatalf("%s code=%d stdout=%q stderr=%q", tc.name, res.Code, res.Stdout, res.Stderr)
 		}
 	}
@@ -978,7 +979,7 @@ func TestCLIAddInputsAndModes(t *testing.T) {
 	for _, want := range []string{
 		"Enter canonical source message: ",
 		`"Interactive translated"`,
-		`ain: set zh-CN translation for `,
+		`ai18n: set zh-CN translation for `,
 	} {
 		if !strings.Contains(res.Stdout, want) {
 			t.Fatalf("interactive with translation stdout missing %q: %s", want, res.Stdout)
@@ -994,7 +995,7 @@ func TestCLIAddInputsAndModes(t *testing.T) {
 
 	// No codegen targets and disabled Go output -> generate reports a helpful error.
 	res = cliRun(t, work, "", "--root", root, "generate")
-	wantErr := "ain: no generate targets configured in " + filepath.Join(root, ai18n.ConfigFile)
+	wantErr := "ai18n: no generate targets configured in " + filepath.Join(root, ai18n.ConfigFile)
 	if res.Code != 1 || res.Stdout != "" || strings.TrimSpace(res.Stderr) != wantErr {
 		t.Fatalf("generate without targets code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
@@ -1020,7 +1021,7 @@ func TestCLIAddTranslationsAndValidation(t *testing.T) {
 		"--translation", "it-IT=Rimborsare il prestito azionario",
 		"--root", root)
 	for _, want := range []string{
-		`ain: added message DrFj "Repay Shareholder Loan" variable=EN_DrFj_repay_shareholder_loan`,
+		`ai18n: added message DrFj "Repay Shareholder Loan" variable=EN_DrFj_repay_shareholder_loan`,
 		"  Go usage: i18n.M(i18n.EN_DrFj_repay_shareholder_loan)",
 	} {
 		if !strings.Contains(res.Stdout, want) {
@@ -1040,7 +1041,7 @@ func TestCLIAddTranslationsAndValidation(t *testing.T) {
 	orderedLocales := []string{"fr-FR", "it-IT", "ja-JP", "ko-KR", "zh-CN"}
 	last := -1
 	for _, locale := range orderedLocales {
-		line := fmt.Sprintf("ain: set %s translation for DrFj", locale)
+		line := fmt.Sprintf("ai18n: set %s translation for DrFj", locale)
 		idx := strings.Index(res.Stdout, line)
 		if idx < 0 {
 			t.Fatalf("add stdout missing %q: %s", line, res.Stdout)
@@ -1066,10 +1067,10 @@ func TestCLIAddTranslationsAndValidation(t *testing.T) {
 		"--translation", "it-IT=Benvenuto, {name}",
 		"--root", root)
 	for _, want := range []string{
-		`ain: added message JF34 "Welcome, {name}" variable=EN_JF34_welcome_name`,
-		"ain: set it-IT translation for JF34",
-		"ain: set ja-JP translation for JF34",
-		"ain: set zh-CN translation for JF34",
+		`ai18n: added message JF34 "Welcome, {name}" variable=EN_JF34_welcome_name`,
+		"ai18n: set it-IT translation for JF34",
+		"ai18n: set ja-JP translation for JF34",
+		"ai18n: set zh-CN translation for JF34",
 	} {
 		if !strings.Contains(res.Stdout, want) {
 			t.Fatalf("second add stdout missing %q: %s", want, res.Stdout)
@@ -1097,8 +1098,8 @@ func TestCLIAddTranslationsAndValidation(t *testing.T) {
 
 	// An "=" inside the translation text is preserved after the first separator.
 	res = cliRunOK(t, work, "", "add", "Token", "--translation", "zh-CN=value=token", "--root", root)
-	if !strings.Contains(res.Stdout, `ain: added message JehP "Token" variable=EN_JehP_token`) ||
-		!strings.Contains(res.Stdout, "ain: set zh-CN translation for JehP") {
+	if !strings.Contains(res.Stdout, `ai18n: added message JehP "Token" variable=EN_JehP_token`) ||
+		!strings.Contains(res.Stdout, "ai18n: set zh-CN translation for JehP") {
 		t.Fatalf("equals-in-text add stdout = %s", res.Stdout)
 	}
 	if got := cliReadJSONMap(t, filepath.Join(localesDir, "zh-CN.json"))["JehP"]; got != "value=token" {
@@ -1107,7 +1108,8 @@ func TestCLIAddTranslationsAndValidation(t *testing.T) {
 
 	// Re-adding an existing source is idempotent and prints the existing tag.
 	res = cliRunOK(t, work, "", "add", "Repay Shareholder Loan", "--root", root)
-	wantExisting := "ain: existing message DrFj \"Repay Shareholder Loan\" variable=EN_DrFj_repay_shareholder_loan\n"
+	wantExisting := "ai18n: existing message DrFj \"Repay Shareholder Loan\" variable=EN_DrFj_repay_shareholder_loan\n" +
+		"  metadata: key=\"repay_shareholder_loan\"\n"
 	if res.Stdout != wantExisting || res.Stderr != "" {
 		t.Fatalf("existing add stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantExisting)
 	}
@@ -1115,8 +1117,9 @@ func TestCLIAddTranslationsAndValidation(t *testing.T) {
 		t.Fatalf("existing add printed new-message hints: %s", res.Stdout)
 	}
 	res = cliRunOK(t, work, "", "add", "Welcome, {name}", "--translation", "ko-KR=환영합니다, {name}", "--root", root)
-	wantExistingSet := "ain: existing message JF34 \"Welcome, {name}\" variable=EN_JF34_welcome_name\n" +
-		"ain: set ko-KR translation for JF34\n"
+	wantExistingSet := "ai18n: existing message JF34 \"Welcome, {name}\" variable=EN_JF34_welcome_name\n" +
+		"  metadata: key=\"welcome_name\"\n" +
+		"ai18n: set ko-KR translation for JF34\n"
 	if res.Stdout != wantExistingSet {
 		t.Fatalf("existing add with translation stdout=%q, want %q", res.Stdout, wantExistingSet)
 	}
@@ -1247,7 +1250,7 @@ func TestCLIMissingJSONAndNewLocale(t *testing.T) {
 	}
 
 	res = cliRunOK(t, work, "", "--root", root, "set", "zh-CN", "--source", "Beta", "--text", "贝塔")
-	if res.Stdout != "ain: set zh-CN translation for \"Beta\"\n" || res.Stderr != "" {
+	if res.Stdout != "ai18n: set zh-CN translation for \"Beta\"\n" || res.Stderr != "" {
 		t.Fatalf("set stdout=%q stderr=%q", res.Stdout, res.Stderr)
 	}
 	res = cliRunOK(t, work, "", "--root", root, "missing")
@@ -1265,7 +1268,7 @@ func TestCLIMissingJSONAndNewLocale(t *testing.T) {
 
 	// new-locale scaffolds every manifest tag with empty translations.
 	res = cliRunOK(t, work, "", "new-locale", "ja-JP", "--root", root)
-	if res.Stdout != "ain: created ja-JP.json\n" || res.Stderr != "" {
+	if res.Stdout != "ai18n: created ja-JP.json\n" || res.Stderr != "" {
 		t.Fatalf("new-locale stdout=%q stderr=%q", res.Stdout, res.Stderr)
 	}
 	ja := cliReadJSONMap(t, filepath.Join(localesDir, "ja-JP.json"))
@@ -1335,7 +1338,7 @@ func TestCLIMissingJSONAndNewLocale(t *testing.T) {
 		{"blank text", []string{"--root", root, "set", "zh-CN", "--source", "Beta", "--text", "  "}},
 	} {
 		res = cliRun(t, work, "", tc.args...)
-		if res.Code != 2 || res.Stdout != "" || !strings.Contains(res.Stderr, "usage: ain set <locale> --source <text> --text <text>") {
+		if res.Code != 2 || res.Stdout != "" || !strings.Contains(res.Stderr, "usage: ai18n set <locale> --source <text> --text <text>") {
 			t.Fatalf("%s code=%d stdout=%q stderr=%q", tc.name, res.Code, res.Stdout, res.Stderr)
 		}
 	}
@@ -1374,7 +1377,7 @@ func TestCLICheckJSONAndGlobalFlags(t *testing.T) {
 	// Check failure: missing translation, human output.
 	res := cliRun(t, work, "", "--root", root, "check")
 	hint := `hint: run 'ain missing' to list untranslated sources, then 'ain set <locale> --source "<Source>" --text "<translation>"'`
-	wantFail := "ain: FAIL (1)\n  - locale zh-CN tag DrFj: empty translation\n" + hint + "\n"
+	wantFail := "ai18n: FAIL (1)\n  - locale zh-CN tag DrFj: empty translation\n" + hint + "\n"
 	if res.Code != 1 || res.Stdout != "" || res.Stderr != wantFail {
 		t.Fatalf("failing check code=%d stdout=%q stderr=%q, want stderr %q", res.Code, res.Stdout, res.Stderr, wantFail)
 	}
@@ -1400,11 +1403,11 @@ func TestCLICheckJSONAndGlobalFlags(t *testing.T) {
 
 	// Fix and verify clean check output in both formats.
 	res = cliRunOK(t, work, "", "--root", root, "set", "zh-CN", "--source", "Hello", "--text", "你好")
-	if !strings.Contains(res.Stdout, `ain: set zh-CN translation for "Hello"`) {
+	if !strings.Contains(res.Stdout, `ai18n: set zh-CN translation for "Hello"`) {
 		t.Fatalf("set output = %s", res.Stdout)
 	}
 	res = cliRunOK(t, work, "", "--root", root, "check")
-	wantClean := "ain: ok locales=en-US,zh-CN messages=1 vars=1 usages=0 unused_entries=1\n"
+	wantClean := "ai18n: ok locales=en-US,zh-CN messages=1 vars=1 usages=0 unused_entries=1\n"
 	if res.Stdout != wantClean || res.Stderr != "" {
 		t.Fatalf("clean check stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantClean)
 	}
@@ -1428,7 +1431,7 @@ func TestCLICheckJSONAndGlobalFlags(t *testing.T) {
 	cliSaveConfig(t, configPath, cfg)
 	targetPath := filepath.Join(root, "gen", "messages.py")
 	res = cliRun(t, work, "", "--root", root, "check")
-	wantTargetFail := "ain: FAIL (1)\n  - generated python interface " + targetPath + " is stale or missing (run \"ain generate\")\n"
+	wantTargetFail := "ai18n: FAIL (1)\n  - generated python interface " + targetPath + " is stale or missing (run \"ain generate\")\n"
 	if res.Code != 1 || res.Stdout != "" || res.Stderr != wantTargetFail {
 		t.Fatalf("stale target check code=%d stdout=%q stderr=%q, want %q", res.Code, res.Stdout, res.Stderr, wantTargetFail)
 	}
@@ -1451,7 +1454,7 @@ func TestCLICheckJSONAndGlobalFlags(t *testing.T) {
 		t.Fatal(err)
 	}
 	cliWriteFile(t, filepath.Join(root, "custom.json"), string(configRaw))
-	wantCheckOK := "ain: ok locales=en-US,zh-CN messages=1 vars=1 usages=0 unused_entries=1\n"
+	wantCheckOK := "ai18n: ok locales=en-US,zh-CN messages=1 vars=1 usages=0 unused_entries=1\n"
 	for _, args := range [][]string{
 		{"--root", root, "--config", "custom.json", "check"},
 		{"check", "--root", root, "--config", "custom.json"},
@@ -1468,13 +1471,13 @@ func TestCLICheckJSONAndGlobalFlags(t *testing.T) {
 	// Explicit config errors.
 	missingConfig := filepath.Join(root, "missing.json")
 	res = cliRun(t, work, "", "--root", root, "--config", "missing.json", "check")
-	wantMissingConfig := "ain: config file not found: " + missingConfig + "\n"
+	wantMissingConfig := "ai18n: config file not found: " + missingConfig + "\n"
 	if res.Code != 1 || res.Stdout != "" || res.Stderr != wantMissingConfig {
 		t.Fatalf("missing explicit config code=%d stdout=%q stderr=%q, want %q", res.Code, res.Stdout, res.Stderr, wantMissingConfig)
 	}
 	cliWriteFile(t, filepath.Join(root, "bad.json"), "{invalid")
 	res = cliRun(t, work, "", "--root", root, "--config", "bad.json", "check")
-	if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "ain: invalid config "+filepath.Join(root, "bad.json")) {
+	if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "ai18n: invalid config "+filepath.Join(root, "bad.json")) {
 		t.Fatalf("invalid config code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
 	configDir := filepath.Join(root, "configdir")
@@ -1482,13 +1485,13 @@ func TestCLICheckJSONAndGlobalFlags(t *testing.T) {
 		t.Fatal(err)
 	}
 	res = cliRun(t, work, "", "--root", root, "--config", "configdir", "check")
-	wantDirErr := "ain: config path is a directory: " + configDir + "\n"
+	wantDirErr := "ai18n: config path is a directory: " + configDir + "\n"
 	if res.Code != 1 || res.Stdout != "" || res.Stderr != wantDirErr {
 		t.Fatalf("config path directory code=%d stdout=%q stderr=%q, want %q", res.Code, res.Stdout, res.Stderr, wantDirErr)
 	}
 
 	// Version command and --version global flag.
-	wantVersion := "ain " + cliTestVersion + "\n"
+	wantVersion := "ai18n " + cliTestVersion + "\n"
 	for _, args := range [][]string{{"version"}, {"--version"}} {
 		res = cliRunOK(t, work, "", args...)
 		if res.Stdout != wantVersion || res.Stderr != "" {
@@ -1515,7 +1518,7 @@ func TestCLICheckFailureLimit(t *testing.T) {
 	if len(lines) != 1+80+1 {
 		t.Fatalf("failing check printed %d lines, want header + 80 violations + hint = 82:\n%s", len(lines), res.Stderr)
 	}
-	if lines[0] != fmt.Sprintf("ain: FAIL (%d)", messageCount) {
+	if lines[0] != fmt.Sprintf("ai18n: FAIL (%d)", messageCount) {
 		t.Fatalf("failing check header = %q", lines[0])
 	}
 	bulletCount := 0
@@ -1569,7 +1572,7 @@ func Message() string {
 `)
 
 	// New usage not reflected in the manifest locations -> check fails, no missing hint.
-	wantStale := "ain: FAIL (1)\n  - manifest locations stale for DrFj (run \"ain update\"): want [backend/server/handler.go] got []\n"
+	wantStale := "ai18n: FAIL (1)\n  - manifest locations stale for DrFj (run \"ain update\"): want [backend/server/handler.go] got []\n"
 	res := cliRun(t, work, "", "--root", root, "check")
 	if res.Code != 1 || res.Stdout != "" || res.Stderr != wantStale {
 		t.Fatalf("stale locations check code=%d stdout=%q stderr=%q, want %q", res.Code, res.Stdout, res.Stderr, wantStale)
@@ -1586,7 +1589,7 @@ func Message() string {
 
 	// update records the usage location and check passes.
 	res = cliRunOK(t, work, "", "--root", root, "update")
-	if res.Stdout != "ain: updated manifest messages=1 usages=1 vars=1 new_tags=map[]\n" || res.Stderr != "" {
+	if res.Stdout != "ai18n: updated manifest messages=1 usages=1 vars=1 new_tags=map[]\n" || res.Stderr != "" {
 		t.Fatalf("update stdout=%q stderr=%q", res.Stdout, res.Stderr)
 	}
 	msg := cliManifestMessageFor(t, manifestPath, "Repay Shareholder Loan")
@@ -1594,7 +1597,7 @@ func Message() string {
 		t.Fatalf("manifest locations = %v, want [backend/server/handler.go]", msg.Locations)
 	}
 	res = cliRunOK(t, work, "", "--root", root, "check")
-	if res.Stdout != "ain: ok locales=en-US,zh-CN messages=1 vars=1 usages=1 unused_entries=0\n" {
+	if res.Stdout != "ai18n: ok locales=en-US,zh-CN messages=1 vars=1 usages=1 unused_entries=0\n" {
 		t.Fatalf("check after update = %q", res.Stdout)
 	}
 
@@ -1609,7 +1612,7 @@ func Literal() string {
 }
 `)
 	res = cliRun(t, work, "", "--root", root, "check")
-	wantLiteral := "ain: FAIL (1)\n  - backend/server/literal.go:6 i18n.M must use a generated message variable, not a string literal\n"
+	wantLiteral := "ai18n: FAIL (1)\n  - backend/server/literal.go:6 i18n.M must use a generated message variable, not a string literal\n"
 	if res.Code != 1 || res.Stdout != "" || res.Stderr != wantLiteral {
 		t.Fatalf("raw literal check code=%d stdout=%q stderr=%q, want %q", res.Code, res.Stdout, res.Stderr, wantLiteral)
 	}
@@ -1639,14 +1642,14 @@ func Message() string {
 }
 `)
 	res = cliRun(t, work, "", "--root", root, "check")
-	wantUnknownCheck := "ain: FAIL (2)\n" +
+	wantUnknownCheck := "ai18n: FAIL (2)\n" +
 		"  - backend/server/handler.go:6 unknown message variable EN_XXXX_missing\n" +
 		"  - manifest locations stale for DrFj (run \"ain update\"): want [] got [backend/server/handler.go]\n"
 	if res.Code != 1 || res.Stdout != "" || res.Stderr != wantUnknownCheck {
 		t.Fatalf("unknown variable check code=%d stdout=%q stderr=%q, want %q", res.Code, res.Stdout, res.Stderr, wantUnknownCheck)
 	}
 	res = cliRun(t, work, "", "--root", root, "update")
-	wantUnknownUpdate := "ain: unknown message variables:\n  backend/server/handler.go:6 unknown message variable EN_XXXX_missing\n"
+	wantUnknownUpdate := "ai18n: unknown message variables:\n  backend/server/handler.go:6 unknown message variable EN_XXXX_missing\n"
 	if res.Code != 1 || res.Stdout != "" || res.Stderr != wantUnknownUpdate {
 		t.Fatalf("unknown variable update code=%d stdout=%q stderr=%q, want %q", res.Code, res.Stdout, res.Stderr, wantUnknownUpdate)
 	}
@@ -1659,14 +1662,14 @@ func Message() string {
 		t.Fatal(err)
 	}
 	res = cliRunOK(t, work, "", "--root", root, "update")
-	if res.Stdout != "ain: updated manifest messages=1 usages=0 vars=1 new_tags=map[]\n" {
+	if res.Stdout != "ai18n: updated manifest messages=1 usages=0 vars=1 new_tags=map[]\n" {
 		t.Fatalf("update after removing usage = %q", res.Stdout)
 	}
 	if msg = cliManifestMessageFor(t, manifestPath, "Repay Shareholder Loan"); len(msg.Locations) != 0 {
 		t.Fatalf("locations after removing usage = %v, want empty", msg.Locations)
 	}
 	res = cliRunOK(t, work, "", "--root", root, "check")
-	if res.Stdout != "ain: ok locales=en-US,zh-CN messages=1 vars=1 usages=0 unused_entries=1\n" {
+	if res.Stdout != "ai18n: ok locales=en-US,zh-CN messages=1 vars=1 usages=0 unused_entries=1\n" {
 		t.Fatalf("check after clearing usage = %q", res.Stdout)
 	}
 
@@ -1692,7 +1695,7 @@ import "example.com/project/backend/i18n"
 func use() string { return i18n.M(i18n.EN_DrFj_hello) }
 `)
 	res = cliRunOK(t, work, "", "--root", root2, "update")
-	if res.Stdout != "ain: updated manifest messages=1 usages=1 vars=1 new_tags=map[]\n" {
+	if res.Stdout != "ai18n: updated manifest messages=1 usages=1 vars=1 new_tags=map[]\n" {
 		t.Fatalf("update with go_source_dirs app = %q", res.Stdout)
 	}
 	if msg = cliManifestMessageFor(t, manifest2, "Hello"); len(msg.Locations) != 1 || msg.Locations[0] != "app/main.go" {
@@ -1701,14 +1704,14 @@ func use() string { return i18n.M(i18n.EN_DrFj_hello) }
 	cfg2.GoSourceDirs = []string{"app", "internal/ignored"}
 	cliSaveConfig(t, configPath2, cfg2)
 	res = cliRunOK(t, work, "", "--root", root2, "update")
-	if res.Stdout != "ain: updated manifest messages=1 usages=2 vars=1 new_tags=map[]\n" {
+	if res.Stdout != "ai18n: updated manifest messages=1 usages=2 vars=1 new_tags=map[]\n" {
 		t.Fatalf("update with two go_source_dirs = %q", res.Stdout)
 	}
 	if msg = cliManifestMessageFor(t, manifest2, "Hello"); strings.Join(msg.Locations, ",") != "app/main.go,internal/ignored/ignored.go" {
 		t.Fatalf("go_source_dirs two locations = %v", msg.Locations)
 	}
 	res = cliRunOK(t, work, "", "--root", root2, "check")
-	if res.Stdout != "ain: ok locales=en-US messages=1 vars=1 usages=2 unused_entries=0\n" {
+	if res.Stdout != "ai18n: ok locales=en-US messages=1 vars=1 usages=2 unused_entries=0\n" {
 		t.Fatalf("check with go_source_dirs = %q", res.Stdout)
 	}
 }
@@ -1723,7 +1726,7 @@ func TestCLIUpdate(t *testing.T) {
 
 	// update without configured targets only refreshes catalog data and Go output.
 	res := cliRunOK(t, work, "", "--root", root, "update")
-	if res.Stdout != "ain: updated manifest messages=1 usages=0 vars=1 new_tags=map[]\n" || res.Stderr != "" {
+	if res.Stdout != "ai18n: updated manifest messages=1 usages=0 vars=1 new_tags=map[]\n" || res.Stderr != "" {
 		t.Fatalf("plain update stdout=%q stderr=%q", res.Stdout, res.Stderr)
 	}
 	cliRunOK(t, work, "", "--root", root, "check")
@@ -1741,8 +1744,8 @@ func TestCLIUpdate(t *testing.T) {
 	}
 
 	res = cliRunOK(t, work, "", "--root", root, "update")
-	wantUpdate := "ain: updated manifest messages=1 usages=0 vars=1 new_tags=map[]\n" +
-		"ain: generated python interface -> " + targetPath + "\n"
+	wantUpdate := "ai18n: updated manifest messages=1 usages=0 vars=1 new_tags=map[]\n" +
+		"ai18n: generated python interface -> " + targetPath + "\n"
 	if res.Stdout != wantUpdate || res.Stderr != "" {
 		t.Fatalf("update stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantUpdate)
 	}
@@ -1756,8 +1759,8 @@ func TestCLIUpdate(t *testing.T) {
 	cliWriteFile(t, targetPath, string(raw)+"\n# stale edit\n")
 	cliWriteFile(t, filepath.Join(root, "backend", "i18n", "locales", "en-US.json"), "{}\n")
 	res = cliRunOK(t, work, "", "--root", root, "update")
-	wantRepair := "ain: updated manifest messages=1 usages=0 vars=1 new_tags=map[en-US:1]\n" +
-		"ain: generated python interface -> " + targetPath + "\n"
+	wantRepair := "ai18n: updated manifest messages=1 usages=0 vars=1 new_tags=map[en-US:1]\n" +
+		"ai18n: generated python interface -> " + targetPath + "\n"
 	if res.Stdout != wantRepair || res.Stderr != "" {
 		t.Fatalf("repair update stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantRepair)
 	}
@@ -1768,7 +1771,7 @@ func TestCLIUpdate(t *testing.T) {
 		t.Fatalf("update did not repair en-US source translation: %v", got)
 	}
 	res = cliRunOK(t, work, "", "--root", root, "check")
-	if res.Stdout != "ain: ok locales=en-US,zh-CN messages=1 vars=1 usages=0 unused_entries=1\n" {
+	if res.Stdout != "ai18n: ok locales=en-US,zh-CN messages=1 vars=1 usages=0 unused_entries=1\n" {
 		t.Fatalf("check after repair update = %q", res.Stdout)
 	}
 }
@@ -1791,9 +1794,11 @@ func TestCLIGenerateAllTargets(t *testing.T) {
 		}
 	}
 
-	lowerIdents := []string{"EN_JehP_hello", "EN_DrFj_repay_shareholder_loan", "EN_JF34_welcome_name"}
-	upperIdents := []string{"EN_JehP_hello", "EN_DrFj_repay_shareholder_loan", "EN_JF34_welcome_name"}
-	goIdents := []string{"EN_JehP_hello", "EN_DrFj_repay_shareholder_loan", "EN_JF34_welcome_name"}
+	// Deterministic shuffled display order (SHA-256 of stable tags), the same
+	// order across every generated target/language.
+	lowerIdents := []string{"EN_JehP_hello", "EN_JF34_welcome_name", "EN_DrFj_repay_shareholder_loan"}
+	upperIdents := []string{"EN_JehP_hello", "EN_JF34_welcome_name", "EN_DrFj_repay_shareholder_loan"}
+	goIdents := []string{"EN_JehP_hello", "EN_JF34_welcome_name", "EN_DrFj_repay_shareholder_loan"}
 
 	type genCase struct {
 		name        string
@@ -1812,7 +1817,7 @@ func TestCLIGenerateAllTargets(t *testing.T) {
 			wants: []string{
 				"// Code generated by ai18n for go. DO NOT EDIT.",
 				"package myi18n",
-				`// EN_JehP_hello is "Hello" (JehP).`,
+				`// EN_JehP_hello is "Hello" (JehP) [key=hello].`,
 				`const EN_JehP_hello = "JehP"`,
 				`const EN_DrFj_repay_shareholder_loan = "DrFj"`,
 				`const EN_JF34_welcome_name = "JF34"`,
@@ -1834,7 +1839,7 @@ func TestCLIGenerateAllTargets(t *testing.T) {
 			name: "javascript", language: "javascript", outRel: "oneoff/messages.js", wantOutLang: "javascript",
 			wants: []string{
 				"// Code generated by ai18n. DO NOT EDIT.",
-				`/** Hello */`,
+				`/** Hello [key=hello]. Translations: en-US="Hello"; zh-CN="你好". */`,
 				`export const EN_JehP_hello = "JehP";`,
 				`export const EN_DrFj_repay_shareholder_loan = "DrFj";`,
 				`export const EN_JF34_welcome_name = "JF34";`,
@@ -1982,7 +1987,7 @@ func TestCLIGenerateAllTargets(t *testing.T) {
 			args = append(args, "--root", root)
 			res := cliRunOK(t, work, "", args...)
 			outPath := filepath.Join(root, tc.outRel)
-			wantLine := "ain: generated " + tc.wantOutLang + " interface -> " + outPath + "\n"
+			wantLine := "ai18n: generated " + tc.wantOutLang + " interface -> " + outPath + "\n"
 			if res.Stdout != wantLine || res.Stderr != "" {
 				t.Fatalf("generate stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantLine)
 			}
@@ -2003,7 +2008,7 @@ func TestCLIGenerateAllTargets(t *testing.T) {
 					t.Fatalf("generated %s missing ordered identifier %q:\n%s", outPath, ident, content)
 				}
 				if idx <= last {
-					t.Fatalf("generated %s is not sorted by source at %q:\n%s", outPath, ident, content)
+					t.Fatalf("generated %s is not in shuffled tag order at %q:\n%s", outPath, ident, content)
 				}
 				last = idx
 			}
@@ -2028,7 +2033,7 @@ func TestCLIGenerateAllTargets(t *testing.T) {
 		t.Run("defaults_"+tc.name, func(t *testing.T) {
 			res := cliRunOK(t, work, "", "generate", "--language", tc.lang, "--out", tc.outRel, "--root", root)
 			outPath := filepath.Join(root, tc.outRel)
-			if res.Stdout != "ain: generated "+tc.lang+" interface -> "+outPath+"\n" || res.Stderr != "" {
+			if res.Stdout != "ai18n: generated "+tc.lang+" interface -> "+outPath+"\n" || res.Stderr != "" {
 				t.Fatalf("stdout=%q stderr=%q", res.Stdout, res.Stderr)
 			}
 			raw, err := os.ReadFile(outPath)
@@ -2068,7 +2073,7 @@ func TestCLIGenerateAllTargets(t *testing.T) {
 		t.Run("alias_"+tc.name, func(t *testing.T) {
 			res := cliRunOK(t, work, "", "generate", "--language", tc.lang, "--out", tc.outRel, "--root", root)
 			outPath := filepath.Join(root, tc.outRel)
-			if res.Stdout != "ain: generated "+tc.wantOutLang+" interface -> "+outPath+"\n" || res.Stderr != "" {
+			if res.Stdout != "ai18n: generated "+tc.wantOutLang+" interface -> "+outPath+"\n" || res.Stderr != "" {
 				t.Fatalf("stdout=%q stderr=%q", res.Stdout, res.Stderr)
 			}
 			raw, err := os.ReadFile(outPath)
@@ -2104,10 +2109,10 @@ func TestCLIGenerateAllTargets(t *testing.T) {
 	phpPath2 := filepath.Join(root2, "gen", "Messages.php")
 	reactPath2 := filepath.Join(root2, "web", "messages.ts")
 	res := cliRunOK(t, work, "", "generate", "--root", root2)
-	wantConfigured := "ain: generated go interface -> " + goPath2 + "\n" +
-		"ain: generated python interface -> " + pyPath2 + "\n" +
-		"ain: generated php interface -> " + phpPath2 + "\n" +
-		"ain: generated react interface -> " + reactPath2 + "\n"
+	wantConfigured := "ai18n: generated go interface -> " + goPath2 + "\n" +
+		"ai18n: generated python interface -> " + pyPath2 + "\n" +
+		"ai18n: generated php interface -> " + phpPath2 + "\n" +
+		"ai18n: generated react interface -> " + reactPath2 + "\n"
 	if res.Stdout != wantConfigured || res.Stderr != "" {
 		t.Fatalf("configured generate stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantConfigured)
 	}
@@ -2132,7 +2137,7 @@ func TestCLIGenerateAllTargets(t *testing.T) {
 		}
 	}
 	res = cliRunOK(t, work, "", "--root", root2, "check")
-	if res.Stdout != "ain: ok locales=en-US,zh-CN messages=1 vars=1 usages=0 unused_entries=1\n" {
+	if res.Stdout != "ai18n: ok locales=en-US,zh-CN messages=1 vars=1 usages=0 unused_entries=1\n" {
 		t.Fatalf("check after configured generate = %q", res.Stdout)
 	}
 	if tags := cliManifestTagFor(t, manifest2, "Repay Shareholder Loan"); tags != "DrFj" {
@@ -2149,14 +2154,14 @@ func TestCLIGenerateAllTargets(t *testing.T) {
 	cfg3.Generate = []ai18n.CodegenTarget{{Language: "python", Output: "gen/messages.py"}}
 	cliSaveConfig(t, config3, cfg3)
 	res = cliRunOK(t, work, "", "generate", "--root", root3)
-	if res.Stdout != "ain: generated python interface -> "+pyPath3+"\n" || res.Stderr != "" {
+	if res.Stdout != "ai18n: generated python interface -> "+pyPath3+"\n" || res.Stderr != "" {
 		t.Fatalf("generate with go disabled stdout=%q stderr=%q", res.Stdout, res.Stderr)
 	}
 	if raw, err := os.ReadFile(pyPath3); err != nil || !strings.Contains(string(raw), `EN_DrFj_hello = "DrFj"`) {
 		t.Fatalf("configured python with go disabled: err=%v content=%s", err, raw)
 	}
 	res = cliRunOK(t, work, "", "--root", root3, "check")
-	if res.Stdout != "ain: ok locales=en-US messages=1 vars=1 usages=0 unused_entries=1\n" {
+	if res.Stdout != "ai18n: ok locales=en-US messages=1 vars=1 usages=0 unused_entries=1\n" {
 		t.Fatalf("check after go-disabled configured generate = %q", res.Stdout)
 	}
 
@@ -2171,7 +2176,7 @@ func TestCLIGenerateAllTargets(t *testing.T) {
 	}
 	unsupportedPath := filepath.Join(root, "oneoff", "unsupported.swift")
 	res = cliRun(t, work, "", "--root", root, "generate", "--language", "swift", "--out", "oneoff/unsupported.swift")
-	wantUnsupported := `ain: unsupported target language "swift" (supported: go, go_runtime, namespace_manifest, python, javascript, typescript, react, vue, angular, rust, php, java, csharp, ruby, kotlin, key_map, locale_json, locale_json_keyed, markdown, template, vue_runtime)`
+	wantUnsupported := `ai18n: unsupported target language "swift" (supported: go, go_runtime, namespace_manifest, python, javascript, typescript, react, vue, angular, rust, php, java, csharp, ruby, kotlin, key_map, locale_json, locale_json_keyed, markdown, template, vue_runtime)`
 	if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, wantUnsupported) {
 		t.Fatalf("generate unsupported code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
@@ -2191,7 +2196,7 @@ func TestCLIGenerateAllTargets(t *testing.T) {
 	root4 := t.TempDir()
 	noManifestOut := filepath.Join(root4, "out.py")
 	res = cliRun(t, work, "", "--root", root4, "generate", "--language", "python", "--out", "out.py")
-	if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "ain:") {
+	if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "ai18n:") {
 		t.Fatalf("generate without manifest code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
 	if _, err := os.Stat(noManifestOut); !os.IsNotExist(err) {
@@ -2253,7 +2258,7 @@ func TestCLIConfigDiscoveryPriority(t *testing.T) {
 	cliInitProject(t, root2)
 	cliWriteFile(t, filepath.Join(root2, ".ai18n.yaml"), "schema_version: 99\n")
 	res = cliRun(t, work, "", "--root", root2, "status", "--json")
-	if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "ain: invalid config "+filepath.Join(root2, ".ai18n.yaml")) {
+	if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "ai18n: invalid config "+filepath.Join(root2, ".ai18n.yaml")) {
 		t.Fatalf("auto-discovered invalid YAML code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
 	res = cliRunOK(t, work, "", "--root", root2, "--config", ".ai18n.json", "status", "--json")
@@ -2308,10 +2313,10 @@ func TestCLIYAMLConfigInitAutoDiscoveryAndGenerate(t *testing.T) {
 		"--translation", "zh-CN=支付失败",
 		"--translation", "ja-JP=支払いに失敗しました")
 	for _, want := range []string{
-		`ain: added message DrFj "Paiement échoué" variable=FR_DrFj_paiement_échoué`,
+		`ai18n: added message DrFj "Paiement échoué" variable=FR_DrFj_paiement_échoué`,
 		"  Go usage: i18n.M(i18n.FR_DrFj_paiement_échoué)",
-		"ain: set ja-JP translation for DrFj",
-		"ain: set zh-CN translation for DrFj",
+		"ai18n: set ja-JP translation for DrFj",
+		"ai18n: set zh-CN translation for DrFj",
 	} {
 		if !strings.Contains(res.Stdout, want) {
 			t.Fatalf("YAML-discovered add missing %q: %s", want, res.Stdout)
@@ -2330,7 +2335,7 @@ func TestCLIYAMLConfigInitAutoDiscoveryAndGenerate(t *testing.T) {
 		t.Fatalf("zh-CN file = %v", got)
 	}
 	res = cliRunOK(t, work, "", "--root", root, "check")
-	if res.Stdout != "ain: ok locales=fr-FR,ja-JP,zh-CN messages=1 vars=1 usages=0 unused_entries=1\n" {
+	if res.Stdout != "ai18n: ok locales=fr-FR,ja-JP,zh-CN messages=1 vars=1 usages=0 unused_entries=1\n" {
 		t.Fatalf("check with YAML config = %q", res.Stdout)
 	}
 	res = cliRunOK(t, work, "", "--root", root, "status", "--json")
@@ -2356,9 +2361,9 @@ generate:
 	reactPath := filepath.Join(root, "web", "src", "i18n", "messages.ts")
 	vuePath := filepath.Join(root, "admin", "src", "i18n", "messages.ts")
 	res = cliRunOK(t, work, "", "--root", root, "generate")
-	wantGen := "ain: generated go interface -> " + goPath + "\n" +
-		"ain: generated react interface -> " + reactPath + "\n" +
-		"ain: generated vue interface -> " + vuePath + "\n"
+	wantGen := "ai18n: generated go interface -> " + goPath + "\n" +
+		"ai18n: generated react interface -> " + reactPath + "\n" +
+		"ai18n: generated vue interface -> " + vuePath + "\n"
 	if res.Stdout != wantGen || res.Stderr != "" {
 		t.Fatalf("YAML generate stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantGen)
 	}
@@ -2373,7 +2378,7 @@ generate:
 		t.Fatalf("YAML vue target: err=%v content=%s", err, vueRaw)
 	}
 	res = cliRunOK(t, work, "", "--root", root, "check")
-	if res.Stdout != "ain: ok locales=fr-FR,ja-JP,zh-CN messages=1 vars=1 usages=0 unused_entries=1\n" {
+	if res.Stdout != "ai18n: ok locales=fr-FR,ja-JP,zh-CN messages=1 vars=1 usages=0 unused_entries=1\n" {
 		t.Fatalf("check after YAML generate = %q", res.Stdout)
 	}
 
@@ -2381,9 +2386,9 @@ generate:
 	higher := strings.Replace(yamlCfg, "go_output: backend/i18n/messages_gen.go", "go_output: internal/custom/messages_gen.go", 1)
 	cliWriteFile(t, filepath.Join(root, ".ai18n.yaml"), higher)
 	res = cliRunOK(t, work, "", "--root", root, "update")
-	wantUpdate := "ain: updated manifest messages=1 usages=0 vars=1 new_tags=map[]\n" +
-		"ain: generated react interface -> " + reactPath + "\n" +
-		"ain: generated vue interface -> " + vuePath + "\n"
+	wantUpdate := "ai18n: updated manifest messages=1 usages=0 vars=1 new_tags=map[]\n" +
+		"ai18n: generated react interface -> " + reactPath + "\n" +
+		"ai18n: generated vue interface -> " + vuePath + "\n"
 	if res.Stdout != wantUpdate || res.Stderr != "" {
 		t.Fatalf("update with .ai18n.yaml stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantUpdate)
 	}
@@ -2402,7 +2407,7 @@ generate:
 	cliWriteFile(t, filepath.Join(root, ".ai18n.yaml"), "schema_version: 1\ntypo_field: true\n")
 	res = cliRun(t, work, "", "--root", root, "check")
 	if res.Code != 1 || res.Stdout != "" ||
-		!strings.Contains(res.Stderr, "ain: invalid config "+filepath.Join(root, ".ai18n.yaml")) ||
+		!strings.Contains(res.Stderr, "ai18n: invalid config "+filepath.Join(root, ".ai18n.yaml")) ||
 		!strings.Contains(res.Stderr, "typo_field") {
 		t.Fatalf("unknown YAML key code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
@@ -2440,7 +2445,7 @@ func TestCLIConfigValidation(t *testing.T) {
 			if res.Code != 1 || res.Stdout != "" {
 				t.Fatalf("config validation code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 			}
-			if !strings.Contains(res.Stderr, "ain: invalid config "+path) {
+			if !strings.Contains(res.Stderr, "ai18n: invalid config "+path) {
 				t.Fatalf("config validation stderr missing path %q: %s", path, res.Stderr)
 			}
 			if tc.wantPart != "" && !strings.Contains(res.Stderr, tc.wantPart) {
@@ -2454,7 +2459,7 @@ func TestCLIConfigValidation(t *testing.T) {
 	validRel := filepath.Join("badcases", "valid.yaml")
 	cliWriteFile(t, filepath.Join(root, validRel), "schema_version: 1\nsource_locale: en-US\n")
 	res := cliRunOK(t, work, "", "--root", root, "--config", validRel, "status")
-	if !strings.Contains(res.Stdout, "ain: status ") {
+	if !strings.Contains(res.Stdout, "ai18n: status ") {
 		t.Fatalf("valid explicit config status = %q", res.Stdout)
 	}
 }
@@ -2481,7 +2486,7 @@ func TestCLIPathResolution(t *testing.T) {
 		t.Fatalf("relative root init stderr = %q", res.Stderr)
 	}
 	for _, want := range []string{
-		"ain: initialized " + filepath.Join(rootRel, "catalog", "manifest.json"),
+		"ai18n: initialized " + filepath.Join(rootRel, "catalog", "manifest.json"),
 		"source_locale=en-US",
 		"seed=ai18n",
 		"config=" + filepath.Join(rootRel, configRel),
@@ -2518,7 +2523,7 @@ func TestCLIPathResolution(t *testing.T) {
 
 	// Explicit config resolves relative to root from any cwd.
 	res = cliRunOK(t, work, "", "--root", rootRel, "--config", configRel, "add", "Hello", "--translation", "zh-CN=你好")
-	if !strings.Contains(res.Stdout, `ain: added message DrFj "Hello" variable=EN_DrFj_hello`) {
+	if !strings.Contains(res.Stdout, `ai18n: added message DrFj "Hello" variable=EN_DrFj_hello`) {
 		t.Fatalf("add with relative root/config = %s", res.Stdout)
 	}
 	if _, err := os.Stat(goPath); err != nil {
@@ -2541,7 +2546,7 @@ func TestCLIPathResolution(t *testing.T) {
 	cliWriteFile(t, filepath.Join(work, "msg.txt"), "From working directory\n")
 	res = cliRunOK(t, work, "", "--root", rootRel, "--config", configRel,
 		"add", "--file", "msg.txt", "--translation", "zh-CN=来自当前目录")
-	for _, want := range []string{`"From working directory"`, "ain: set zh-CN translation for "} {
+	for _, want := range []string{`"From working directory"`, "ai18n: set zh-CN translation for "} {
 		if !strings.Contains(res.Stdout, want) {
 			t.Fatalf("add --file relative cwd missing %q: %s", want, res.Stdout)
 		}
@@ -2554,7 +2559,7 @@ func TestCLIPathResolution(t *testing.T) {
 		t.Fatalf("work/rootonly.txt unexpectedly exists: %v", err)
 	}
 	res = cliRun(t, work, "", "--root", rootRel, "--config", configRel, "add", "--file", "rootonly.txt")
-	if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "rootonly.txt") || !strings.Contains(res.Stderr, "ain:") {
+	if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "rootonly.txt") || !strings.Contains(res.Stderr, "ai18n:") {
 		t.Fatalf("add --file project-root-only code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
 	if got := len(cliReadManifest(t, manifestPath).Messages); got != 2 {
@@ -2563,7 +2568,7 @@ func TestCLIPathResolution(t *testing.T) {
 
 	// export path is relative to cwd, not root.
 	res = cliRunOK(t, work, "", "--root", rootRel, "--config", configRel, "export", "table.csv")
-	if res.Stdout != "ain: exported table table.csv rows=2 locales=en-US,zh-CN\n" || res.Stderr != "" {
+	if res.Stdout != "ai18n: exported table table.csv rows=2 locales=en-US,zh-CN\n" || res.Stderr != "" {
 		t.Fatalf("relative export stdout=%q stderr=%q", res.Stdout, res.Stderr)
 	}
 	tablePath := filepath.Join(work, "table.csv")
@@ -2575,7 +2580,7 @@ func TestCLIPathResolution(t *testing.T) {
 	}
 	// Default export name is also relative to cwd.
 	res = cliRunOK(t, work, "", "--root", rootRel, "--config", configRel, "export")
-	if res.Stdout != "ain: exported table translations.csv rows=2 locales=en-US,zh-CN\n" || res.Stderr != "" {
+	if res.Stdout != "ai18n: exported table translations.csv rows=2 locales=en-US,zh-CN\n" || res.Stderr != "" {
 		t.Fatalf("default relative export stdout=%q stderr=%q", res.Stdout, res.Stderr)
 	}
 	if _, err := os.Stat(filepath.Join(work, "translations.csv")); err != nil {
@@ -2612,7 +2617,7 @@ func TestCLIPathResolution(t *testing.T) {
 		t.Fatal(err)
 	}
 	res = cliRunOK(t, work, "", "--root", rootRel, "--config", configRel, "import", "table.csv")
-	if res.Stdout != "ain: imported table table.csv rows=2 changed=1 locales=en-US,zh-CN\n" || res.Stderr != "" {
+	if res.Stdout != "ai18n: imported table table.csv rows=2 changed=1 locales=en-US,zh-CN\n" || res.Stderr != "" {
 		t.Fatalf("relative import stdout=%q stderr=%q", res.Stdout, res.Stderr)
 	}
 	if got := cliReadJSONMap(t, filepath.Join(localesDir, "zh-CN.json"))["DrFj"]; got != "您好" {
@@ -2625,14 +2630,14 @@ func TestCLIPathResolution(t *testing.T) {
 		t.Fatalf("work/onlyroot.csv unexpectedly exists: %v", err)
 	}
 	res = cliRun(t, work, "", "--root", rootRel, "--config", configRel, "import", "onlyroot.csv")
-	if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "onlyroot.csv") || !strings.Contains(res.Stderr, "ain:") {
+	if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "onlyroot.csv") || !strings.Contains(res.Stderr, "ai18n:") {
 		t.Fatalf("import project-root-only code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
 
 	// One-off and configured generate outputs resolve relative to root, not cwd.
 	res = cliRunOK(t, work, "", "--root", rootRel, "--config", configRel,
 		"generate", "--language", "python", "--out", "generated/messages.py")
-	wantOneOffLine := "ain: generated python interface -> " + filepath.Join(rootRel, "generated", "messages.py") + "\n"
+	wantOneOffLine := "ai18n: generated python interface -> " + filepath.Join(rootRel, "generated", "messages.py") + "\n"
 	if res.Stdout != wantOneOffLine || res.Stderr != "" {
 		t.Fatalf("one-off generate stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantOneOffLine)
 	}
@@ -2645,8 +2650,8 @@ func TestCLIPathResolution(t *testing.T) {
 	cfg.Generate = []ai18n.CodegenTarget{{Language: "python", Output: "cfg/messages.py"}}
 	cliSaveConfig(t, configPath, cfg)
 	res = cliRunOK(t, work, "", "--root", rootRel, "--config", configRel, "generate")
-	wantConfigured := "ain: generated go interface -> " + filepath.Join(rootRel, "catalog", "messages_gen.go") + "\n" +
-		"ain: generated python interface -> " + filepath.Join(rootRel, "cfg", "messages.py") + "\n"
+	wantConfigured := "ai18n: generated go interface -> " + filepath.Join(rootRel, "catalog", "messages_gen.go") + "\n" +
+		"ai18n: generated python interface -> " + filepath.Join(rootRel, "cfg", "messages.py") + "\n"
 	if res.Stdout != wantConfigured || res.Stderr != "" {
 		t.Fatalf("configured generate stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantConfigured)
 	}
@@ -2657,7 +2662,7 @@ func TestCLIPathResolution(t *testing.T) {
 		t.Fatalf("configured output created under cwd: %v", err)
 	}
 	res = cliRunOK(t, work, "", "--root", rootRel, "--config", configRel, "check")
-	if res.Stdout != "ain: ok locales=en-US,zh-CN messages=2 vars=2 usages=0 unused_entries=2\n" {
+	if res.Stdout != "ai18n: ok locales=en-US,zh-CN messages=2 vars=2 usages=0 unused_entries=2\n" {
 		t.Fatalf("relative paths final check = %q", res.Stdout)
 	}
 }
@@ -2689,7 +2694,7 @@ func TestCLIExportImportTSVAndErrors(t *testing.T) {
 	// TSV export includes quotes, commas and empty cells faithfully.
 	tsvPath := filepath.Join(root, "table.tsv")
 	res := cliRunOK(t, work, "", "export", tsvPath, "--root", root)
-	wantExport := fmt.Sprintf("ain: exported table %s rows=3 locales=en-US,ja-JP,zh-CN\n", tsvPath)
+	wantExport := fmt.Sprintf("ai18n: exported table %s rows=3 locales=en-US,ja-JP,zh-CN\n", tsvPath)
 	if res.Stdout != wantExport || res.Stderr != "" {
 		t.Fatalf("export TSV stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantExport)
 	}
@@ -2742,7 +2747,7 @@ func TestCLIExportImportTSVAndErrors(t *testing.T) {
 	outFile.Close()
 
 	res = cliRunOK(t, work, "", "import", tsvPath, "--root", root)
-	wantImport := fmt.Sprintf("ain: imported table %s rows=3 changed=1 locales=en-US,ja-JP,zh-CN ignored_columns=de-DE,note\n", tsvPath)
+	wantImport := fmt.Sprintf("ai18n: imported table %s rows=3 changed=1 locales=en-US,ja-JP,zh-CN ignored_columns=de-DE,note\n", tsvPath)
 	if res.Stdout != wantImport || res.Stderr != "" {
 		t.Fatalf("import TSV stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantImport)
 	}
@@ -2755,12 +2760,12 @@ func TestCLIExportImportTSVAndErrors(t *testing.T) {
 		t.Fatalf("zh-CN changed unexpectedly by TSV import: %v", got)
 	}
 	res = cliRunOK(t, work, "", "import", tsvPath, "--root", root)
-	wantReimport := fmt.Sprintf("ain: imported table %s rows=3 changed=0 locales=en-US,ja-JP,zh-CN ignored_columns=de-DE,note\n", tsvPath)
+	wantReimport := fmt.Sprintf("ai18n: imported table %s rows=3 changed=0 locales=en-US,ja-JP,zh-CN ignored_columns=de-DE,note\n", tsvPath)
 	if res.Stdout != wantReimport {
 		t.Fatalf("TSV re-import stdout=%q, want %q", res.Stdout, wantReimport)
 	}
 	res = cliRunOK(t, work, "", "--root", root, "check")
-	if res.Stdout != "ain: ok locales=en-US,ja-JP,zh-CN messages=3 vars=3 usages=0 unused_entries=3\n" {
+	if res.Stdout != "ai18n: ok locales=en-US,ja-JP,zh-CN messages=3 vars=3 usages=0 unused_entries=3\n" {
 		t.Fatalf("check after TSV import = %q", res.Stdout)
 	}
 
@@ -2833,7 +2838,7 @@ func TestCLIExportImportTSVAndErrors(t *testing.T) {
 	// Export failure (missing parent directory) is a runtime error.
 	badExport := filepath.Join(root, "no-such-dir", "table.csv")
 	res = cliRun(t, work, "", "--root", root, "export", badExport)
-	if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "ain:") || !strings.Contains(res.Stderr, "table.csv") {
+	if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "ai18n:") || !strings.Contains(res.Stderr, "table.csv") {
 		t.Fatalf("export failure code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
 }
@@ -2847,7 +2852,7 @@ func TestCLIStatusAndCompletion(t *testing.T) {
 	cliRunOK(t, work, "", "--root", root, "add", "Hello", "--translation", "zh-CN=你好")
 
 	res := cliRunOK(t, work, "", "--root", root, "status")
-	wantStatus := fmt.Sprintf("ain: status messages=1 locales=2 missing=0 violations=0\n  manifest=%s seed=ai18n profile=basic primary=en-US\n  locales=en-US,zh-CN\n  missing: none\n  check: ok\n", manifestPath)
+	wantStatus := fmt.Sprintf("ai18n: status messages=1 locales=2 missing=0 violations=0\n  manifest=%s seed=ai18n profile=basic primary=en-US\n  locales=en-US,zh-CN\n  missing: none\n  check: ok\n", manifestPath)
 	if res.Stdout != wantStatus || res.Stderr != "" {
 		t.Fatalf("status stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantStatus)
 	}
@@ -2873,7 +2878,7 @@ func TestCLIStatusAndCompletion(t *testing.T) {
 	cliRunOK(t, work, "", "--root", root, "new-locale", "fr-FR")
 	cliRunOK(t, work, "", "--root", root, "new-locale", "ja-JP")
 	res = cliRunOK(t, work, "", "--root", root, "status")
-	wantViolatingStatus := fmt.Sprintf("ain: status messages=1 locales=4 missing=2 violations=2\n  manifest=%s seed=ai18n profile=basic primary=en-US\n  locales=en-US,fr-FR,ja-JP,zh-CN\n  missing: fr-FR=1 ja-JP=1\n  check: 2 violation(s); run 'ain check'\n", manifestPath)
+	wantViolatingStatus := fmt.Sprintf("ai18n: status messages=1 locales=4 missing=2 violations=2\n  manifest=%s seed=ai18n profile=basic primary=en-US\n  locales=en-US,fr-FR,ja-JP,zh-CN\n  missing: fr-FR=1 ja-JP=1\n  check: 2 violation(s); run 'ain check'\n", manifestPath)
 	if res.Stdout != wantViolatingStatus || res.Stderr != "" {
 		t.Fatalf("violating status stdout=%q stderr=%q, want %q", res.Stdout, res.Stderr, wantViolatingStatus)
 	}
@@ -2898,7 +2903,7 @@ func TestCLIStatusAndCompletion(t *testing.T) {
 
 	res = cliRun(t, work, "", "--root", root, "status", "extra")
 	if res.Code != 2 || res.Stdout != "" || !strings.Contains(res.Stderr, "status does not take positional arguments") ||
-		!strings.Contains(res.Stderr, "Usage: ain status") {
+		!strings.Contains(res.Stderr, "Usage: ai18n status") {
 		t.Fatalf("status extra arg code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
 	res = cliRunOK(t, work, "", "help", "status")
@@ -2941,9 +2946,9 @@ func TestCLIStatusAndCompletion(t *testing.T) {
 	}
 
 	res = cliRun(t, t.TempDir(), "", "completion", "csh")
-	wantUnsupported := `ain: unsupported shell "csh" (supported: bash, zsh, fish, powershell)`
+	wantUnsupported := `ai18n: unsupported shell "csh" (supported: bash, zsh, fish, powershell)`
 	if res.Code != 2 || res.Stdout != "" || !strings.Contains(res.Stderr, wantUnsupported) ||
-		!strings.Contains(res.Stderr, "Usage: ain completion") {
+		!strings.Contains(res.Stderr, "Usage: ai18n completion") {
 		t.Fatalf("completion unsupported code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
 	for _, args := range [][]string{
@@ -2979,7 +2984,7 @@ func TestCLIGlobalFlagsHelpAndExitCodes(t *testing.T) {
 			t.Fatalf("%v stderr = %q, want empty", args, res.Stderr)
 		}
 		for _, want := range []string{
-			"ain <command> [flags] [args]", "Commands:", "Global flags:",
+			"ai18n <command> [flags] [args]", "Commands:", "Global flags:",
 			"--root", "--config", "-h, --help", `Run "ain help <command>" for command details.`,
 		} {
 			if !strings.Contains(res.Stdout, want) {
@@ -3011,7 +3016,7 @@ func TestCLIGlobalFlagsHelpAndExitCodes(t *testing.T) {
 			if res.Stderr != "" {
 				t.Fatalf("%v stderr = %q, want empty", args, res.Stderr)
 			}
-			for _, want := range []string{"Usage: ain " + cmd, "Global flags:"} {
+			for _, want := range []string{"Usage: ai18n " + cmd, "Global flags:"} {
 				if !strings.Contains(res.Stdout, want) {
 					t.Fatalf("%v help missing %q:\n%s", args, want, res.Stdout)
 				}
@@ -3020,7 +3025,7 @@ func TestCLIGlobalFlagsHelpAndExitCodes(t *testing.T) {
 	}
 
 	specificHelp := map[string][]string{
-		"init":       {"--source-locale", "--seed", "--random-seed", "--seed-profile", "--go-output", "resets all tags"},
+		"init":       {"--source-locale", "--seed", "--random-seed", "--go-output", "resets all tags"},
 		"new-locale": {"BCP-47", "scaffolded with every manifest tag"},
 		"add":        {"--translation", "--file", "--stdin", "--interactive", "--no-prompt", `source argument of "-"`},
 		"set":        {"--source", "--text", "--tag", "new-locale"},
@@ -3050,7 +3055,7 @@ func TestCLIGlobalFlagsHelpAndExitCodes(t *testing.T) {
 	}
 
 	// Version output, both command and global flag.
-	wantVersion := "ain " + cliTestVersion + "\n"
+	wantVersion := "ai18n " + cliTestVersion + "\n"
 	for _, args := range [][]string{{"version"}, {"--version"}} {
 		res := cliRunOK(t, work, "", args...)
 		if res.Stdout != wantVersion || res.Stderr != "" {
@@ -3062,7 +3067,7 @@ func TestCLIGlobalFlagsHelpAndExitCodes(t *testing.T) {
 	root2 := t.TempDir()
 	cliInitProject(t, root2)
 	res := cliRunOK(t, work, "", "add", "Hello", "--translation", "zh-CN=你好", "--root", root2)
-	if !strings.Contains(res.Stdout, `ain: added message DrFj "Hello"`) {
+	if !strings.Contains(res.Stdout, `ai18n: added message DrFj "Hello"`) {
 		t.Fatalf("interspersed add output = %s", res.Stdout)
 	}
 	for _, args := range [][]string{
@@ -3080,7 +3085,7 @@ func TestCLIGlobalFlagsHelpAndExitCodes(t *testing.T) {
 	}
 
 	// Bare and unknown invocations.
-	shortUsage := "usage: ain <command> [flags] [args]\ncommands: init, new-locale, add, set, search, update, check, generate, missing, scan, locations, watch, status, doctor, migrate, convert, export, import, completion, version, help\n"
+	shortUsage := "usage: ai18n <command> [flags] [args]\ncommands: init, new-locale, add, set, search, update, check, generate, missing, scan, locations, watch, status, doctor, migrate, convert, export, import, completion, version, help\n"
 	res = cliRun(t, work, "")
 	if res.Code != 2 || res.Stdout != "" || res.Stderr != shortUsage {
 		t.Fatalf("bare invocation code=%d stdout=%q stderr=%q, want %q", res.Code, res.Stdout, res.Stderr, shortUsage)
@@ -3091,44 +3096,44 @@ func TestCLIGlobalFlagsHelpAndExitCodes(t *testing.T) {
 	}
 	res = cliRun(t, work, "", "bogus")
 	if res.Code != 2 || res.Stdout != "" ||
-		!strings.Contains(res.Stderr, `ain: unknown command "bogus"`) ||
+		!strings.Contains(res.Stderr, `ai18n: unknown command "bogus"`) ||
 		!strings.Contains(res.Stderr, shortUsage) {
 		t.Fatalf("unknown command code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
 	res = cliRun(t, work, "", "--bogus", "check")
 	if res.Code != 2 || res.Stdout != "" ||
-		!strings.Contains(res.Stderr, "ain: flag provided but not defined: -bogus") ||
+		!strings.Contains(res.Stderr, "ai18n: flag provided but not defined: -bogus") ||
 		!strings.Contains(res.Stderr, shortUsage) {
 		t.Fatalf("unknown leading flag code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
 	res = cliRun(t, work, "", "--root")
 	if res.Code != 2 || res.Stdout != "" ||
-		!strings.Contains(res.Stderr, "ain: flag needs an argument: --root") ||
+		!strings.Contains(res.Stderr, "ai18n: flag needs an argument: --root") ||
 		!strings.Contains(res.Stderr, shortUsage) {
 		t.Fatalf("missing --root value code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
 	res = cliRun(t, work, "", "--config")
 	if res.Code != 2 || res.Stdout != "" ||
-		!strings.Contains(res.Stderr, "ain: flag needs an argument: --config") ||
+		!strings.Contains(res.Stderr, "ai18n: flag needs an argument: --config") ||
 		!strings.Contains(res.Stderr, shortUsage) {
 		t.Fatalf("missing --config value code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
 	res = cliRun(t, work, "", "--help", "bogus")
 	if res.Code != 2 || res.Stdout != "" ||
-		!strings.Contains(res.Stderr, `ain: unknown command "bogus"`) ||
+		!strings.Contains(res.Stderr, `ai18n: unknown command "bogus"`) ||
 		!strings.Contains(res.Stderr, shortUsage) {
 		t.Fatalf("--help bogus code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
 	res = cliRun(t, work, "", "help", "bogus")
 	if res.Code != 2 || res.Stdout != "" ||
-		!strings.Contains(res.Stderr, `ain: unknown command "bogus"`) ||
+		!strings.Contains(res.Stderr, `ai18n: unknown command "bogus"`) ||
 		!strings.Contains(res.Stderr, "Commands:") {
 		t.Fatalf("help bogus code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
 	res = cliRun(t, work, "", "help", "add", "extra")
 	if res.Code != 2 || res.Stdout != "" ||
-		!strings.Contains(res.Stderr, "ain: help accepts at most one command") ||
-		!strings.Contains(res.Stderr, "Usage: ain help") {
+		!strings.Contains(res.Stderr, "ai18n: help accepts at most one command") ||
+		!strings.Contains(res.Stderr, "Usage: ai18n help") {
 		t.Fatalf("help extra code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
 
@@ -3147,10 +3152,10 @@ func TestCLIGlobalFlagsHelpAndExitCodes(t *testing.T) {
 		{"add dash and stdin", []string{"--root", root, "add", "-", "--stdin"}, "provide exactly one of:"},
 		{"add file missing value", []string{"--root", root, "add", "--file"}, "flag needs an argument: -file"},
 		{"add unknown flag", []string{"--root", root, "add", "Hello", "--zh", "你好"}, "flag provided but not defined: -zh"},
-		{"set missing source", []string{"--root", root, "set", "zh-CN", "--text", "x"}, "usage: ain set <locale> --source <text> --text <text>"},
-		{"set missing text", []string{"--root", root, "set", "zh-CN", "--source", "Hello"}, "usage: ain set <locale> --source <text> --text <text>"},
-		{"set missing locale", []string{"--root", root, "set", "--source", "Hello", "--text", "hi"}, "usage: ain set <locale> --source <text> --text <text>"},
-		{"set extra positional", []string{"--root", root, "set", "zh-CN", "extra", "--source", "Hello", "--text", "hi"}, "usage: ain set <locale> --source <text> --text <text>"},
+		{"set missing source", []string{"--root", root, "set", "zh-CN", "--text", "x"}, "usage: ai18n set <locale> --source <text> --text <text>"},
+		{"set missing text", []string{"--root", root, "set", "zh-CN", "--source", "Hello"}, "usage: ai18n set <locale> --source <text> --text <text>"},
+		{"set missing locale", []string{"--root", root, "set", "--source", "Hello", "--text", "hi"}, "usage: ai18n set <locale> --source <text> --text <text>"},
+		{"set extra positional", []string{"--root", root, "set", "zh-CN", "extra", "--source", "Hello", "--text", "hi"}, "usage: ai18n set <locale> --source <text> --text <text>"},
 		{"update positional", []string{"--root", root, "update", "extra"}, "update does not take positional arguments"},
 		{"check positional", []string{"--root", root, "check", "extra"}, "check does not take positional arguments"},
 		{"check unknown flag", []string{"--root", root, "check", "--bogus"}, "flag provided but not defined: -bogus"},
@@ -3201,7 +3206,7 @@ func TestCLIInvalidCatalogFiles(t *testing.T) {
 	}
 	for _, args := range emptyCommands {
 		res := cliRun(t, work, "", args...)
-		if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "ain:") {
+		if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "ai18n:") {
 			t.Fatalf("empty project %v code=%d stdout=%q stderr=%q", args, res.Code, res.Stdout, res.Stderr)
 		}
 	}
@@ -3243,7 +3248,7 @@ func TestCLIInvalidCatalogFiles(t *testing.T) {
 	}
 	for _, args := range corruptManifestCommands {
 		res := cliRun(t, work, "", args...)
-		if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "ain:") || !strings.Contains(res.Stderr, "invalid manifest") {
+		if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "ai18n:") || !strings.Contains(res.Stderr, "invalid manifest") {
 			t.Fatalf("corrupt manifest %v code=%d stdout=%q stderr=%q", args, res.Code, res.Stdout, res.Stderr)
 		}
 	}
@@ -3267,7 +3272,7 @@ func TestCLIInvalidCatalogFiles(t *testing.T) {
 		{"--root", root2, "export", "table.csv"},
 	} {
 		res := cliRun(t, work, "", args...)
-		if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "ain:") ||
+		if res.Code != 1 || res.Stdout != "" || !strings.Contains(res.Stderr, "ai18n:") ||
 			!strings.Contains(res.Stderr, "invalid locale file zh-CN.json") {
 			t.Fatalf("corrupt locale %v code=%d stdout=%q stderr=%q", args, res.Code, res.Stdout, res.Stderr)
 		}
@@ -3364,7 +3369,7 @@ func TestCLIScanLocationsSQLiteAndStrictMode(t *testing.T) {
 
 	// Scanner: warning exits 0, --strict fails on warnings.
 	res = cliRun(t, work, "", "--root", root, "scan")
-	if res.Code != 0 || !strings.Contains(res.Stdout, "ain: scan files=2 errors=0 warnings=1 ignored=0") || !strings.Contains(res.Stdout, `"Submit"`) {
+	if res.Code != 0 || !strings.Contains(res.Stdout, "ai18n: scan files=2 errors=0 warnings=1 ignored=0") || !strings.Contains(res.Stdout, `"Submit"`) {
 		t.Fatalf("scan warning code=%d stdout=%q stderr=%q", res.Code, res.Stdout, res.Stderr)
 	}
 	res = cliRun(t, work, "", "--root", root, "scan", "--strict")
@@ -3423,7 +3428,7 @@ func TestCLIAddendumErgonomics(t *testing.T) {
 	// Exact addendum reproducer: literal percent UI copy.
 	cliRunOK(t, work, "", "--root", root, "add", "Percent 100% complete", "--no-prompt")
 	res := cliRunOK(t, work, "", "--root", root, "set", "zh-CN", "--source", "Percent 100% complete", "--text", "完成 100%")
-	if !strings.Contains(res.Stdout, "ain: set zh-CN translation") {
+	if !strings.Contains(res.Stdout, "ai18n: set zh-CN translation") {
 		t.Fatalf("set percent output = %q", res.Stdout)
 	}
 
@@ -3469,7 +3474,7 @@ func TestCLIWatchOnceAndIntervalBounds(t *testing.T) {
 	}
 	cliRunOK(t, work, "", "--root", root, "add", "Hello", "--translation", "zh-CN=你好")
 	res = cliRunOK(t, work, "", "--root", root, "watch", "--once")
-	if !strings.Contains(res.Stdout, "ain: updated manifest messages=1 usages=0 vars=1") {
+	if !strings.Contains(res.Stdout, "ai18n: updated manifest messages=1 usages=0 vars=1") {
 		t.Fatalf("watch --once output: %q", res.Stdout)
 	}
 	bad := cliRun(t, work, "", "--root", root, "watch", "--once", "--interval", "1ms")
@@ -3499,9 +3504,9 @@ func TestCLISemanticMetadataAndWhitespace(t *testing.T) {
 		"--description", "month picker label", "--namespace", "components", "--scope", "frontend",
 		"--translation", "zh-CN=月份")
 	for _, want := range []string{
-		`ain: added message DrFj "Month" variable=EN_DrFj_components_dateinput_month`,
+		`ai18n: added message DrFj "Month" variable=EN_DrFj_components_dateinput_month`,
 		`metadata: key="components.dateInput.month" context="date input" namespace="components" scope="frontend" description="month picker label"`,
-		`ain: set zh-CN translation for DrFj`,
+		`ai18n: set zh-CN translation for DrFj`,
 	} {
 		if !strings.Contains(res.Stdout, want) {
 			t.Fatalf("add semantic stdout missing %q: %s", want, res.Stdout)
@@ -3535,7 +3540,7 @@ func TestCLISemanticMetadataAndWhitespace(t *testing.T) {
 	}
 	// set --key selects precisely and prints the selector.
 	res = cliRunOK(t, work, "", "--root", root, "set", "zh-CN", "--key", "budgets.month", "--text", "预算月")
-	if !strings.Contains(res.Stdout, `ain: set zh-CN translation for key "budgets.month"`) {
+	if !strings.Contains(res.Stdout, `ai18n: set zh-CN translation for key "budgets.month"`) {
 		t.Fatalf("set --key stdout = %s", res.Stdout)
 	}
 	// Ambiguous --source requires --key or --context.
@@ -3544,7 +3549,7 @@ func TestCLISemanticMetadataAndWhitespace(t *testing.T) {
 		t.Fatalf("ambiguous set code=%d stderr=%q", res.Code, res.Stderr)
 	}
 	res = cliRunOK(t, work, "", "--root", root, "set", "zh-CN", "--source", "Month", "--context", "date input", "--text", "月份（日期输入）")
-	if !strings.Contains(res.Stdout, `ain: set zh-CN translation for "Month"`) {
+	if !strings.Contains(res.Stdout, `ai18n: set zh-CN translation for "Month"`) {
 		t.Fatalf("set context stdout = %s", res.Stdout)
 	}
 	// Key selector usage and missing key errors.
@@ -3553,7 +3558,7 @@ func TestCLISemanticMetadataAndWhitespace(t *testing.T) {
 		t.Fatalf("missing key set code=%d stderr=%q", res.Code, res.Stderr)
 	}
 	res = cliRun(t, work, "", "--root", root, "set", "zh-CN", "--key", "budgets.month", "--source", "Month", "--text", "x")
-	if res.Code != 2 || !strings.Contains(res.Stderr, "usage: ain set <locale> --source <text> --text <text>") {
+	if res.Code != 2 || !strings.Contains(res.Stderr, "usage: ai18n set <locale> --source <text> --text <text>") {
 		t.Fatalf("mixed set selectors code=%d stderr=%q", res.Code, res.Stderr)
 	}
 
@@ -3592,7 +3597,7 @@ func TestCLISemanticMetadataAndWhitespace(t *testing.T) {
 		}
 	}
 	res = cliRunOK(t, work, "", "--root", root, "check")
-	if !strings.Contains(res.Stdout, "ain: ok") || !strings.Contains(res.Stdout, "messages=5") {
+	if !strings.Contains(res.Stdout, "ai18n: ok") || !strings.Contains(res.Stdout, "messages=5") {
 		t.Fatalf("final check = %q", res.Stdout)
 	}
 }
@@ -3605,7 +3610,7 @@ func TestCLIAddBatchAndDryRun(t *testing.T) {
 
 	// Single dry-run and JSON preview do not write files.
 	res := cliRunOK(t, work, "", "--root", root, "add", "--dry-run", "--key", "hello.key", "Hello")
-	if !strings.Contains(res.Stdout, `ain: would add message DrFj "Hello" variable=EN_DrFj_hello_key`) ||
+	if !strings.Contains(res.Stdout, `ai18n: would add message DrFj "Hello" variable=EN_DrFj_hello_key`) ||
 		!strings.Contains(res.Stdout, `metadata: key="hello.key"`) {
 		t.Fatalf("single dry-run stdout = %s", res.Stdout)
 	}
@@ -3629,7 +3634,7 @@ func TestCLIAddBatchAndDryRun(t *testing.T) {
 ]`)
 	res = cliRunOK(t, work, "", "--root", root, "add", "--batch-file", batchFile, "--dry-run")
 	for _, want := range []string{
-		"ain: dry-run batch total=2 added=2 existing=0 translations=2",
+		"ai18n: dry-run batch total=2 added=2 existing=0 translations=2",
 		`[1] add DrFj "Month" variable=EN_DrFj_components_dateinput_month key="components.dateInput.month" context="date input"`,
 		`[2] add JF34 "Month" variable=EN_JF34_budgets_month key="budgets.month" context="budget table"`,
 	} {
@@ -3653,7 +3658,7 @@ func TestCLIAddBatchAndDryRun(t *testing.T) {
 		t.Fatalf("zh-CN after batch = %v", got)
 	}
 	res = cliRunOK(t, work, "", "--root", root, "check")
-	if !strings.Contains(res.Stdout, "ain: ok locales=en-US,zh-CN messages=2 vars=2 usages=0 unused_entries=2") {
+	if !strings.Contains(res.Stdout, "ai18n: ok locales=en-US,zh-CN messages=2 vars=2 usages=0 unused_entries=2") {
 		t.Fatalf("check after batch = %s", res.Stdout)
 	}
 
@@ -3661,7 +3666,7 @@ func TestCLIAddBatchAndDryRun(t *testing.T) {
 	ndjson := filepath.Join(work, "batch.ndjson")
 	cliWriteFile(t, ndjson, "{\"source\":\"Month\",\"key\":\"components.dateInput.month\"}\n{\"source\":\"Third\"}\n")
 	res = cliRunOK(t, work, "", "--root", root, "add", "--batch-file", ndjson, "--no-generate")
-	if !strings.Contains(res.Stdout, "ain: batch total=2 added=1 existing=1 translations=0") {
+	if !strings.Contains(res.Stdout, "ai18n: batch total=2 added=1 existing=1 translations=0") {
 		t.Fatalf("ndjson batch stdout = %s", res.Stdout)
 	}
 	if strings.Contains(res.Stdout, "generated") {
@@ -3710,7 +3715,7 @@ func TestCLIDoctorAndMigrate(t *testing.T) {
 	// the optional SQLite index remains absent.
 	res := cliRunOK(t, work, "", "--root", root, "doctor")
 	for _, want := range []string{
-		"ain: doctor",
+		"ai18n: doctor",
 		"manifest: " + manifestPath,
 		"schema: 1 seed=ai18n profile=basic primary=en-US",
 		"catalog: messages=0 vars=0 usages=0 unused=0",
@@ -3750,7 +3755,7 @@ func TestCLIDoctorAndMigrate(t *testing.T) {
 }`)
 	res = cliRunOK(t, work, "", "--root", root, "migrate", legacyFile, "--dry-run", "--namespace", "legacy")
 	for _, want := range []string{
-		"ain: dry-run migrate " + legacyFile + " total=4 added=4 existing=0 translations=1",
+		"ai18n: dry-run migrate " + legacyFile + " total=4 added=4 existing=0 translations=1",
 		`[1] budgets.month -> DrFj "Month" variable=EN_DrFj_budgets_month (added)`,
 		`[2] ui.filters.month -> JF34 "Month" variable=EN_JF34_ui_filters_month (added)`,
 		`[3] ui.login.submit -> JehP "Sign in" variable=EN_JehP_ui_login_submit (added)`,
@@ -3765,7 +3770,7 @@ func TestCLIDoctorAndMigrate(t *testing.T) {
 	}
 	// Real migrate imports atomically with dotted keys, metadata and namespace.
 	res = cliRunOK(t, work, "", "--root", root, "migrate", legacyFile, "--namespace", "legacy")
-	if !strings.Contains(res.Stdout, "ain: migrated "+legacyFile+" total=4 added=4 existing=0 translations=1") {
+	if !strings.Contains(res.Stdout, "ai18n: migrated "+legacyFile+" total=4 added=4 existing=0 translations=1") {
 		t.Fatalf("migrate stdout = %s", res.Stdout)
 	}
 	doc := cliReadManifest(t, manifestPath)

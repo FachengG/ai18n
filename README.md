@@ -35,7 +35,7 @@
 - **Verifiable** — fail-closed ain check; ain scan finds remaining hardcoded copy.
 - **Human-reviewable by design** — source, translations, generated interfaces, and usage lines visible together in one review.
 - **Any language, equally** — any BCP-47 locale, no default target language; readable Unicode/pinyin identifiers with locale_codes overrides.
-- **13 codegen targets** — Go, Python, JS/TS, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin; plus CSV/TSV tables and agent templates.
+- **13 codegen targets** — Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin — plus `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` outputs, CSV/TSV tables, and agent templates.
 - **Fits real workflows** — YAML/JSON config, incremental SQLite location index, portable metadata-polling watch, gitignore-like ignores, single static CLI.
 
 Design and technical details: [`docs/design.md`](docs/design.md) ([English](docs/design.md) · [简体中文](docs/design.zh-CN.md) · [日本語](docs/design.ja.md) · [한국어](docs/design.ko.md) · [Español](docs/design.es.md)) · [`docs/technical.md`](docs/technical.md).
@@ -46,7 +46,7 @@ Each channel has a full page under [`docs/install/`](docs/install/README.md) and
 
 - **GitHub Releases (recommended for macOS & Linux)** — [guide](docs/install/github-releases.md): precompiled static binaries and archives; on macOS download directly with curl using ain-darwin-arm64 (Apple Silicon) or ain-darwin-amd64 (Intel).
 - **go install** — [guide](docs/install/go-install.md): `go install github.com/FachengG/ai18n/cmd/ain@latest` (Go 1.27+).
-- **npm (JavaScript/TypeScript package)** — [guide](docs/install/npm.md) · [`npm/README.md`](npm/README.md): `npm install -g @good4everyone/ai18n@latest` (Node.js CLI launcher + WebAssembly API; the installed command is ain — shorter/easier to type than ai18n, with no other semantic changes).
+- **npm (JavaScript/TypeScript package)** — [guide](docs/install/npm.md) · [`npm/README.md`](npm/README.md): `npm install -g @good4everyone/ai18n@latest` (Node.js CLI launcher + WebAssembly API; the installed command is ain — shorter/easier to type than ai18n (no digits), with no other semantic changes).
 - **Source** — [guide](docs/install/source.md): Go 1.27+, `make build`.
 
 Linux and macOS are verified; Windows binaries are published but Windows runtime behavior (including watch) is not yet tested.
@@ -72,14 +72,16 @@ See these guides: [`docs/TUTORIAL.md`](docs/TUTORIAL.md) · [`docs/cli.md`](docs
 
 ## Supported stacks and real-world validation
 
-We only mark a stack as real-world validated after actually running ai18n against it and recording the result. Validation does not imply a full production replacement; the original projects below were left untouched and tested with scratch copies.
+We only mark a stack as real-world validated after actually running ai18n against it and recording the result. Scratch-copy validation leaves the original project untouched; adoption entries below use ai18n on the project's real catalog and generated outputs.
 
 | Architecture / stack | Supported codegen | Example / CI | Real-world validation |
 | --- | --- | --- | --- |
-| **Vue 3 + Go** | `vue`, `go` | [`examples/vue/`](examples/vue/README.md) (CI) | Usable for Vue 3 + Go catalogs. Read-only migration/import/check validated on a large scratch copy (not a full runtime replacement yet). |
+| **Vue 3 + Go** | `vue`, `go` | [`examples/vue/`](examples/vue/README.md) (CI) | **In production use by two Vue 3 + Go projects**: full catalog migration completed efficiently, with Vue + Go runtime/codegen and `ain check`/`scan`/`update` gates running on real catalogs. |
 | **React + Python** (Flask / FastAPI / Django adapters) | `react`, `python` | [`examples/react/`](examples/react/README.md) (CI) | Not yet validated on an external project. |
 | **Angular + JavaScript/Node.js** | `angular`, `javascript`, `typescript` | [`examples/angular/`](examples/angular/README.md) (CI) | Not yet validated on an external project. |
 | **Other supported combinations** (Go backend + React/Vue/Angular; Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin codegen + any supported frontend) | All 13 targets | Unit/codegen tests | Not yet validated on real projects — reports welcome. |
+
+Legacy catalog migration is well suited to AI-agent-assisted workflows: ai18n's deterministic catalog, validation, and fail-closed checks make agent-driven migration fast and reliable. Vue 3 + Go has been migrated end to end with good efficiency (two real projects); other stack combinations still need more real-world data points before being marked validated.
 
 The maintainer uses ai18n across different architectures and expands this table as real projects are tested.
 
@@ -114,3 +116,7 @@ Created and maintained by Facheng Guo.
 
 - LinkedIn: [linkedin.com/in/fachengguo](https://www.linkedin.com/in/fachengguo/)
 - Issues and feature requests: [GitHub Issues](https://github.com/FachengG/ai18n/issues)
+
+## License
+
+Released under the MIT License.

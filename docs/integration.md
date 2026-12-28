@@ -25,7 +25,7 @@ the backend and both frontends:
   "go_output": "backend/i18n/messages_gen.go",
   "generate": [
     { "language": "react", "output": "frontend/src/i18n/messages.ts" },
-    { "language": "vue", "output": "frontend/src/i18n/messages.ts" }
+    { "language": "vue", "output": "console/src/i18n/messages.ts" }
   ]
 }
 ```
@@ -33,9 +33,13 @@ the backend and both frontends:
 Add or update a message once; `ain add`, `ain set`, `ain update`, and
 `ain generate` refresh the Go `MessageKey` file and configured frontend
 modules. `ain check` fails
-if any of them is stale. Add project `ignore` patterns or `.ai18nignore` /
-`ai18nIgnore` files when generated, protocol, or vendor paths should stay out
-of Go source discovery, the SQLite index, `watch`, and `scan` (see
+if any of them is stale. Configured generated output paths (`go_output` and
+every `generate[].output`) are automatically skipped by Go source discovery,
+frontend usage scanning, `ain scan`, and the SQLite index/`update`/`watch`, so
+they never self-scan even when placed under source directories. Add project
+`ignore` patterns or `.ai18nignore` / `ai18nIgnore` files for other generated,
+protocol, or vendor paths (for example an optional `frontend/src/i18n/**`
+ignore for broader ad-hoc generated trees; see
 [`configuration.md`](configuration.md#ignore-rules)).
 
 ### Go runtime glue
@@ -55,24 +59,54 @@ Two supported patterns:
    ```
 
    The generated package exports `SourceLocale`, `Locales`, `Messages`,
-   `Normalize`, `MessageKey`, `M`, `Text`, `TKey`, `TranslateMessage`,
-   `Translate`, `TranslateTag`, `TranslateKey`, `TranslateForScope`,
-   `Catalog`, `CatalogForScope`, `CatalogKeyed`, `CatalogSHA256`,
-   `CatalogForScopeSHA256`, `ServerContractVersion`/`ContractVersion`,
-   `Interpolate`, and `T`. Use `i18n.Translate(locale,
-   i18n.M(i18n.EN_DrFj_repay_shareholder_loan))` or `TranslateKey` /
-   `TKey`; `M(...)` returns the exact stable tag so duplicate source texts
-   never collide. `CatalogForScope(locale, "backend")` is strict (unset scope
-   excluded); `TranslateForScope(locale, "backend", value)` resolves a
+   `Normalize`, `MessageKey`, `M`, `Text`, `Source`, `TKey`,
+   `TranslateMessage`, `Translate`, `TranslateTag`, `TranslateKey`,
+   `TranslateForScope`, `Catalog`, `CatalogForScope`, `CatalogKeyed`,
+   `CatalogSHA256`, `CatalogForScopeSHA256`,
+   `ServerContractVersion`/`ContractVersion`, `Interpolate`, and `T`. Use
+   `i18n.Translate(locale, i18n.M(i18n.EN_DrFj_repay_shareholder_loan))` or
+   `TranslateKey` / `TKey`; `M(...)` returns the exact stable tag so duplicate
+   source texts never collide, while `Text(...)` and its alias `Source(...)`
+   return the primary-language canonical source text.
+   `CatalogForScope(locale, "backend")` is strict (unset scope excluded);
+   `TranslateForScope(locale, "backend", value)` resolves a
    duplicate source/key/tag against backend/shared messages first.
    `ServerContractVersion("backend")` / `CatalogSHA256(locale)` provide stable
-   hashes for server contract/signing checks.
+   hashes for server contract/signing checks. Generated `go_output` and
+   generic `go` message comments include all locale translations after the
+   source line, so hovering `i18n.EN_H3JT_deletion_time` shows the source and
+   every translation at once, for example
+   `// EN_H3JT_deletion_time is "Deletion Time" (H3JT) [key=deletion_time; scope=backend]. Translations: en-US="Deletion Time"; zh-CN="删除时间".`
+   (locale order: primary, `locale_order`, then sorted; values single-line
+   escaped). Other codegen targets that emit message comments (Python, JS/TS,
+   React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin) append the same
+   `Translations: ...` list. Because generated comments embed translations,
+   translation/locale edits refresh `go_output` and configured targets via
+   `ain set`/`ain import`/`ain new-locale`, and stale comments are reported by
+   `ain check`.
+
+   **Migration note (`M` vs `Text`/`Source`):** if existing code called
+   `i18n.M(...)` expecting English/source text (for example to log or compose
+   the canonical source), switch those calls to `i18n.Text(...)` or
+   `i18n.Source(...)`. Use `TranslateMessage`/`TKey`/`TranslateTag`/`T` when
+   localized output is wanted. `Translate(locale, value)` is exact-match only
+   (tag, semantic key, or unique source text; ambiguous sources return the
+   input unchanged).
 
 2. **Manual glue over `go_output` (for custom pattern/fragment/label runtimes).**
    The default `go_output` file defines typed `MessageKey{source, tag}`
    variables in `package i18n`; set `go_output_scope` / `go_output_namespace`
    in the config to emit only backend (or another filtered) subset if you do
-   not want frontend variables in the Go file. Keep custom translators as a
+   not want frontend variables in the Go file. `messages_gen.go` is
+   self-contained when needed: it emits a minimal
+   `type MessageKey struct { source string; tag string }` automatically when
+   no generated `go_runtime` target in the same package directory/package and
+   no other non-test `.go` file there (a handwritten runtime or an
+   already-generated runtime file such as `runtime_gen.go`) already defines
+   `MessageKey` (the handwritten runtime below defines it, so the generated
+   fallback type is omitted and there are no duplicate declarations). Pairing `go_output` with a
+   `go_runtime` target is still recommended for the helper functions
+   (`M`/`Text`/`Source`/translation helpers). Keep custom translators as a
    thin adapter over the generated catalog instead of rewriting them in the
    generator:
 
@@ -102,6 +136,9 @@ Two supported patterns:
 
    // Text returns the primary-language canonical source text for a generated key.
    func Text(key MessageKey) string { return key.source }
+
+   // Source is an alias for Text.
+   func Source(key MessageKey) string { return key.source }
 
    type manifestDoc struct {
    	SourceLocale string `json:"source_locale"`
@@ -307,13 +344,42 @@ Two supported patterns:
    }
    ```
 
-   Keep custom pattern/fragment/label helpers (`TranslateLabel`,
-   `TranslateToken`, formatted fragments, etc.) in this adapter: they can call
-   `Catalog(locale)` / `CatalogForScope(locale, "backend")` (or
-   `CatalogKeyed(locale)` in `go_runtime`) rather than reimplementing tag
-   storage. `go_runtime`'s generated `CatalogForScope` excludes unset-scope
-   messages; use `message_scope: backend` on its target so frontend copy is not
-   embedded at all.
+   Keep custom pattern/fragment/label helpers (`Localize`, `TranslateLabel`,
+   `TranslateToken`, formatted fragments, etc.) in this adapter: `Messages()`,
+   `Catalog(locale)`, `CatalogForScope(locale, "backend")`, and
+   `CatalogKeyed(locale)` are the supported extension hooks, so adapters never
+   need to reimplement tag storage or patch the generated runtime. There is no
+   built-in pattern/fragment helper; a small worked example over a
+   `go_runtime`-generated package is:
+
+   ```go
+   // Localize translates a dynamic catalog key/tag/source; TranslateLabel
+   // translates a label and interpolates params.
+   func Localize(locale, key string) string {
+       return i18n.TranslateKey(locale, key)
+   }
+
+   func TranslateLabel(locale, label string, params map[string]string, scope string) string {
+       var text string
+       if scope != "" {
+           text = i18n.TranslateForScope(locale, scope, label)
+       } else {
+           text = i18n.Translate(locale, label)
+       }
+       return i18n.Interpolate(text, params)
+   }
+
+   // Pattern/fragment composition: look up fragments through the catalog maps
+   // (for example CatalogForScope(locale, "backend") or CatalogKeyed(locale))
+   // and assemble the final string in app code.
+   func BackendCatalog(locale string) map[string]string {
+       return i18n.CatalogForScope(locale, "backend")
+   }
+   ```
+
+   `go_runtime`'s generated `CatalogForScope` excludes unset-scope messages;
+   use `message_scope: backend` on its target so frontend copy is not embedded
+   at all.
 
 The committed reference runtime is
 [`examples/vue/backend/i18n/i18n.go`](../examples/vue/backend/i18n/i18n.go)
@@ -519,11 +585,34 @@ For reactive locale switching use `createReactiveI18n` +
 provider; `I18nT` accepts `keypath` as a vue-i18n-compatible alias for
 `i18nKey`. Injection keys use global `Symbol.for("ai18n")` /
 `Symbol.for("ai18n:reactive")`, so separately generated per-namespace Vue
-modules interoperate (provider from one module, consumer from another). For
-leaner chunks add a `vue_runtime` target and set `runtime_import: "./runtime.js"`
-on each namespace `vue` target to re-export the shared runtime instead of
-inlining it (TS/Vite also accepts extensionless `./runtime`, but raw Node ESM
-needs the explicit `.js`/`.ts` extension). A mechanical `i18n.global` migration wrapper is included as
+modules interoperate (provider from one module, consumer from another).
+
+For tests or standalone mounts where wrapping every mount in a parent provider
+is awkward, use the global fallback or Vue plugin:
+
+```ts
+import { createReactiveI18n, setGlobalI18n, clearGlobalI18n, createI18nPlugin } from "./i18n/messages";
+
+// Process-global fallback for direct component mounts in tests:
+const i18n = createReactiveI18n("en", catalogs, "en-US");
+setGlobalI18n(i18n);      // accepts plain createI18n or reactive createReactiveI18n
+clearGlobalI18n();        // remove the fallback when done
+
+// App-level plugin: a reactive context provides both injection keys; a plain
+// context provides the plain key. Both set $t / $i18n global properties.
+const app = createApp(App);
+app.use(createI18nPlugin(i18n));
+```
+
+`useI18n()`, `useReactiveI18n()`, and `I18nT` consult injected contexts first
+(reactive provider, then plain provider), then a context registered with
+`setGlobalI18n`, and throw
+`ai18n: provideI18n() must be called in a parent component...` only when
+neither is available. For leaner chunks add a `vue_runtime` target and
+set `runtime_import: "./runtime.js"` on each namespace `vue` target to
+re-export the shared runtime instead of inlining it (TS/Vite also accepts
+extensionless `./runtime`, but raw Node ESM needs the explicit `.js`/`.ts`
+extension). A mechanical `i18n.global` migration wrapper is included as
 `createVueI18nCompat`:
 
 ```ts
@@ -534,16 +623,46 @@ i18n.global.t("views.expr.lineSuffix", { p0: 7 });
 i18n.global.getLocaleMessage("zh-CN"); // flat tag-keyed catalog map
 ```
 
+**Compat migration detail:** `getLocaleMessage(locale)` returns the **flat**
+tag/semantic-key -> text catalog, not vue-i18n's nested message objects. Apps
+that traversed nested objects from vue-i18n (for example timezone city maps)
+must switch to `t("...")`/flat key lookups or adapt their own traversal over
+the flat map.
+
 `t(key)` resolves both generated tags and semantic keys. Generated tag
 constants use tag-keyed catalogs (`locale_json`); semantic-key call sites can
 also use legacy/generated semantic-key-keyed catalogs (`locale_json_keyed`)
-through the raw-key fallback. Per-namespace lazy chunks use a `vue` target
-per `message_namespace` plus a shared `key_map` target; pass
+through the raw-key fallback.
+
+**Choosing the Vue layout:** a `vue` target emits constants plus its own
+`messageKeys`/`resolveMessageKey`, and `key_map` emits the same shared map
+without constants; configuring both duplicates the map. For legacy
+semantic-key apps that do not import generated constants, use the leanest
+layout: `vue_runtime` + `key_map` + per-namespace `locale_json_keyed` (or
+`locale_json` for tag-keyed catalogs), with **no** `vue` constants target. Use
+`vue` targets when call sites import generated `EN_*` constants, or
+`vue_runtime` + `runtime_import` on per-namespace `vue` targets when chunks need
+shared runtime code. In the semantic-key layout, pass
 `{ resolveKey: resolveMessageKey }` from `keyMap.ts` to
-`createReactiveI18n`/`createI18n` when one runtime instance resolves keys across
-chunks. Use `locale_json_keyed` to emit per-namespace semantic-key-keyed JSON
-slices and `namespace_manifest` for a server authorization map with
+`createReactiveI18n`/`createI18n` when one runtime instance resolves keys
+across chunks. Use `namespace_manifest` for a server authorization map with
 per-namespace locale slices and hashes.
+
+**Thin adapter over the generated runtime:** the generated Vue runtime
+(`createReactiveI18n`, `resolveKey`/`resolveMessageKey` from `key_map`,
+`formatDate`/`formatNumber`/`formatRelativeTime`, `resolveLocale`) covers
+translation and formatting. Keep app-specific contracts in a thin adapter
+instead of rewriting the runtime: for example preserve `DEFAULT_LOCALE = "en"`,
+`SUPPORTED_LOCALES = ["en"]`, an unknown-key throw, `install`/`useI18n`, and
+the entry-reset behavior. `resolveLocale`/`normalizeLocale` match exact
+catalog names first, then case-insensitively, then by base language, and fall
+back to the primary/fallback locale; so `en` resolves to catalog source
+`en-US` when `en-US` is the source locale. The generated Go runtime
+`Normalize` does the same base-language fallback (`Accept-Language: en` →
+`en-US` when the catalog primary locale is `en-US`), so both sides can keep an
+existing `Accept-Language: en` contract while catalogs stay keyed by `en-US`.
+Exact locale tags are always preferred; unknown locales fall back to the
+primary locale.
 
 The committed Vue usage is
 [`examples/vue/frontend/src/App.vue`](../examples/vue/frontend/src/App.vue) and
@@ -554,8 +673,15 @@ The committed Vue usage is
 Set `frontend_source_dirs: [frontend/src]` so `ain check` validates generated
 frontend identifiers (`EN_<UNID>_<slug>`) and semantic calls (`t("key")`,
 `te("key")`, `i18n.t("key")`, `messageKeys["key"]`), reports unknown keys with
-`file:line`, and skips tests, generated outputs, `_pb.ts`/`_pb.js`, comments,
-and ordinary strings. Exact known semantic keys that appear as ordinary string
+`file:line`, and skips tests, configured generated outputs, `_pb.ts`/`_pb.js`,
+comments, and ordinary strings. Configured generated output paths (`go_output`
+and every `generate[].output`, including Vue runtime/key_map/locale JSON or
+template outputs under a source directory) are skipped automatically before
+header/ignore rules, so they never self-scan; `ain check` still verifies their
+freshness separately. You only need an optional `ignore` entry such as
+`frontend/src/i18n/**` for broader ad-hoc generated trees not listed as
+targets. Exact known frontend-visible semantic keys (`frontend`, `shared`, or
+unset scope; backend-only keys are ignored) that appear as ordinary string
 literals (for example view metadata such as `{ key: "admin.backup.kicker" }`
 resolved dynamically through `t(variable)`) are counted as
 `frontend_dynamic_usages` and mark the message used, so metadata-driven pages
@@ -717,8 +843,12 @@ func LoanNotice(locale string) string {
 The committed Go example is
 [`examples/vue/backend/server/handler.go`](../examples/vue/backend/server/handler.go).
 The translator normalizes the requested locale (for example
-`zh-CN,zh;q=0.9`), falls back to the primary locale, then to the source text.
-For placeholder strings, localize first and substitute afterward:
+`zh-CN,zh;q=0.9`), falling back to the primary locale, then to the source text.
+Base-language aliases match catalog locales: `Accept-Language: en` resolves to
+catalog source `en-US` in the generated Go `Normalize` (and in the generated
+Vue `resolveLocale`/`normalizeLocale`), so existing English clients keep their
+contract while catalogs use `en-US`. For placeholder strings, localize first
+and substitute afterward:
 
 ```go
 text := i18n.Translate(locale, i18n.M(i18n.EN_JF34_welcome_name))
@@ -741,6 +871,103 @@ then render the same tag with the same translation.
 - Protect any locale-serving API route with your normal authentication and
   caching rules; only publish the translation maps you intend clients to read.
 
+### Vite JSON-entry locale chunks
+
+`locale_json_keyed` outputs can be Vite build entries directly, with no
+wrapper TypeScript module. Emit one JSON slice per locale and namespace (use
+`message_keys` when a bundle needs only a subset of a shared namespace, as in
+the entry-subset example above):
+
+```yaml
+generate:
+  - language: vue_runtime
+    output: frontend/src/i18n/generated/runtime.ts
+  - language: locale_json_keyed
+    output: frontend/src/i18n/generated/locales/en-US/core.json
+    locale: en-US
+    message_namespace: core
+    message_scope: frontend
+  - language: locale_json_keyed
+    output: frontend/src/i18n/generated/locales/en-US/entry.json
+    locale: en-US
+    message_namespace: core
+    message_scope: frontend
+    message_keys: "entry.*,core.login"
+```
+
+```ts
+// vite.config.ts — Vite 8 / Rolldown build entries
+export default defineConfig({
+  build: {
+    rolldownOptions: {
+      input: {
+        "locales/en-US/core": "src/i18n/generated/locales/en-US/core.json",
+        "locales/en-US/entry": "src/i18n/generated/locales/en-US/entry.json",
+      },
+    },
+  },
+});
+```
+
+- Vite/Rolldown compiles each JSON entry into an opaque JS chunk whose default
+  export is the semantic-key dictionary (`module.default`); the dev loader can
+  dynamically import the same JSON and read `module.default`.
+- The Vite manifest key is the **root-relative JSON path**
+  (`src/i18n/generated/locales/en-US/core.json`). Map the same source paths in
+  the server's Vite-manifest resolver.
+- **Obfuscator caveat:** a post-bundle object-key obfuscator must skip
+  generated locale chunks (treat them as catalog data), or semantic keys are
+  renamed and runtime lookups stop matching.
+- **Formatter/linter caveat:** exclude generated frontend outputs from
+  formatters/linters that rewrite quotes, line width, or object keys
+  (`frontend/src/i18n/generated/`, `internal/i18n/manifest.json`,
+  `internal/i18n/locales/`, `.ai18n.yaml`). Generated Go files are
+  gofmt-clean.
+
+### Generator pipeline
+
+Keep generation in one repository script invoked by developers, agents, and
+CI. `ain update --quiet` prints only the summary line and suppresses the
+per-target `generated ...` listing, keeping logs compact; use plain
+`ain update` when the target list is useful. `--quiet` cannot be combined with
+`--json` (passing both is a usage error, exit `2`).
+
+```bash
+#!/usr/bin/env bash
+# scripts/generate-all.sh — regenerate and stage catalog outputs
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+ain --root "$ROOT" update --quiet
+# stage the generated paths committed by the repository
+git add backend/i18n/messages_gen.go frontend/src/i18n/generated internal/i18n
+```
+
+A `--check` mode runs `ain check` and verifies the committed generated files
+are unchanged (for example `git diff --exit-code` after regeneration), failing
+CI when outputs drift. CI installs the released `ain` (or caches it in the
+backend tool cache) and runs `ain check` before tests/builds. Keep the
+incremental SQLite location index (`internal/i18n/locations.sqlite` or the
+configured `locations_db`) gitignored; it is a local cache rebuilt by
+`ain update`, not a committed artifact. Configured generated output paths are
+automatically excluded from Go source discovery, frontend scanning, `ain scan`,
+and the location index even when they live under scanned source directories;
+an `ignore` entry such as `frontend/src/i18n/**` is optional and only needed
+for extra ad-hoc generated trees not listed as `generate` targets. Long exact
+`message_keys` allowlists can be YAML/JSON lists or a `message_keys_file`; for
+one-off runs use `--message-keys` (comma-separated) or `--message-keys-file`
+(mutually exclusive). A YAML/JSON list must be non-empty
+(`message_keys must not be an empty list`). Because generated comments embed
+all locale translations, `ain set`, `ain import`, and `ain new-locale` refresh
+`go_output` and configured targets; `ain update` also backfills missing
+semantic keys and rewrites shuffled output order deterministically.
+
+If a seed or tag change rotates generated identifiers, `ain check`/`ain update`
+remain fail-closed on stale `EN_<old-tag>_...` references in Go or frontend
+source, but now append a concise `(did you mean EN_<new-tag>_<slug>? the catalog seed changed; generated variable names use the new tag)` candidate
+hint when a manifest message shares the same locale-code prefix and slug (up to
+three sorted candidates; extra matches shown as `...`); rename those references
+and re-run `update`.
+
 ### Daily workflow
 
 | Goal | Command |
@@ -748,7 +975,7 @@ then render the same tag with the same translation.
 | Add a canonical message + translations + regenerate every configured interface | `ain add "Invoice overdue" --translation zh-CN="发票已逾期" --translation ja-JP="請求書の期限が切れています" --translation ko-KR="청구서가 연체되었습니다"` |
 | Modify one translation by source text (refreshes configured codegen targets) | `ain set fr-FR --source "Invoice overdue" --text "Facture en retard."` |
 | Modify many translations (spreadsheet or AI agent) | `ain export translations.csv` → edit → `ain import translations.csv` |
-| Refresh reference locations, incrementally refresh the SQLite location index, scaffold missing tags in existing locales, and regenerate all configured interfaces | `ain update` |
+| Refresh reference locations, incrementally refresh the SQLite location index, scaffold missing tags in existing locales, and regenerate all configured interfaces | `ain update` (add `--quiet` to print only the summary line) |
 | Watch Go sources and run the incremental refresh automatically when metadata changes | `ain watch` (`--interval <duration>`, `--once`) |
 | Regenerate all configured interfaces | `ain generate` |
 | Validate everything (fail-closed) | `ain check` (or `ain check --json`) |
@@ -797,13 +1024,22 @@ files through `ain set` or `ain import`. Use `ain check --json` and
 ### Multi-namespace / scoped catalogs
 
 A single manifest can mix frontend and backend messages with semantic
-`key`, `namespace`, and `scope` metadata. Generate only what each consumer
+`key`, `namespace`, and `scope` metadata. Write paths (`ain add`/batch,
+`ain update`, `ain convert`) deterministically backfill missing semantic keys
+for unkeyed messages (source-slug keys, with an `_<8hex>` suffix when a
+different source/context already uses the slug), so both frontend and backend
+messages end up with keys and appear in key maps; existing keys are preserved
+and source-based generated variable names stay stable. Generate only what each consumer
 needs with target filters (`message_namespace` accepts comma-separated names
-or globs, `message_scope` is strict with `shared` included):
+or globs, `message_scope` is strict with `shared` included, and
+`message_keys` accepts comma-separated semantic-key/tag exact values or
+`path.Match` globs as a string or YAML/JSON list; `message_keys_file` points to
+a root-relative UTF-8 allowlist file with one or more comma-separated patterns
+per line and `#` comments for long exact lists; all filters combine with AND):
 
 ```yaml
 go_output_scope: backend
-metadata_comments: duplicates
+metadata_comments: compact
 generate:
   - language: vue_runtime
     output: frontend/src/i18n/runtime.ts
@@ -823,13 +1059,26 @@ generate:
     output: backend/i18n/runtime_gen.go
     package: i18n
     message_scope: backend
+  - language: locale_json_keyed
+    output: frontend/src/i18n/generated/locales/en-US/entry.json
+    locale: en-US
+    message_namespace: core
+    message_scope: frontend
+    message_keys: "entry.*,core.login"
   - language: namespace_manifest
     output: server/namespaces.json
 ```
 
-For migration from legacy semantic-key catalogs, `locale_json_keyed` emits
-key-keyed slices; generated tag constants use tag-keyed `locale_json` catalogs
-and semantic-key call sites can use either key-keyed or tag-keyed catalogs. For upgrades from legacy `m_` tags/seeds, run
+The `message_keys` example emits an entry subset of the `core` namespace
+without moving keys out of `core`; the full `core` slice stays available for
+signed-in clients. For long exact entry allowlists, write `message_keys` as a
+YAML/JSON list or move it to `message_keys_file` (one key per line, `#` comments
+allowed; mutually exclusive with `message_keys`), keeping the config line
+reviewable. Editing the file makes generated outputs stale until `ain update`
+or `ain generate` refreshes them. For migration from legacy semantic-key catalogs,
+`locale_json_keyed` emits key-keyed slices; generated tag constants use
+tag-keyed `locale_json` catalogs and semantic-key call sites can use either
+key-keyed or tag-keyed catalogs. For upgrades from legacy `m_` tags/seeds, run
 `ain convert --to i18n --layout bundle --seed <legacy-seed>
 --strip-tag-prefix m_ --replace --rename-map rename-map.json`; for legacy
 JSON translations use `ain migrate <legacy.json> --scope frontend
@@ -837,11 +1086,21 @@ JSON translations use `ain migrate <legacy.json> --scope frontend
 report includes duplicate-source collisions/translation conflicts with aligned
 `tags`/`keys`/`contexts`/`namespaces`/`scopes` arrays, and both commands
 produce machine-readable old-key/old-tag -> new tag/variable maps for codemods.
-`.i18n` metadata comments default to `metadata_comments: duplicates` (only
-duplicate-source/contextual entries) to avoid bloating large bundles;
-`compact`, `all`, and `off` are available. `locale_hashes` in
+Generated catalog outputs use deterministic shuffled order (SHA-256 of the
+stable tag), not lexicographic or source-text order: `.i18n` entries,
+`locale_json`/`locale_json_keyed` objects, `namespace_manifest` nested locale
+objects, legacy JSON locale keys, and generic target rows all keep the same
+relative order across every locale/language and across regenerations.
+`manifest.json` and `messages_gen.go` keep manifest slot order. `.i18n`
+metadata comments default to `metadata_comments: compact`, annotating every
+entry that has any metadata (`key`/`context`/`namespace`/`scope`/`description`)
+with one single-line comment — including backend and unique-source entries;
+`duplicates` is a legacy alias for `compact`, `all` emits multi-line fields
+for every metadata entry, and `off` disables them. `locale_hashes` in
 `namespace_manifest` use the portable `ai18n-cjson-v1` canonical JSON defined
-in [`codegen.md`](codegen.md#runtime-targets-namespaces-and-provenance).
+in [`codegen.md`](codegen.md#runtime-targets-namespaces-and-provenance)
+(canonical hashes remain sorted even though displayed JSON uses shuffled
+order).
 
 ## Reference projects
 
@@ -851,7 +1110,7 @@ catalogs in `backend/i18n/` and UI code in `frontend/`, use YAML config, the
 default seed `ai18n`, and four locales (`en-US`, `zh-CN`, `es-ES`, `ja-JP`):
 
 - [`examples/vue/`](../examples/vue/README.md) — Go backend + Vue 3 frontend
-  (`MessageKey` variables, `createI18n`/`provideI18n`/`useI18n`).
+  (`MessageKey` variables, `createReactiveI18n`/`provideReactiveI18n`/`useReactiveI18n`, plus plain `createI18n`/`provideI18n`/`useI18n`).
 - [`examples/react/`](../examples/react/README.md) — Python Flask backend +
   React frontend (`I18nProvider`/`useI18n`).
 - [`examples/angular/`](../examples/angular/README.md) — Node.js Express

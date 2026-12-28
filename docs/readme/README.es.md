@@ -35,7 +35,7 @@
 - **Verificable** — ain check falla cerrado; ain scan encuentra el texto hardcodeado restante.
 - **Revisable por humanos** — texto original, traducciones, interfaces generadas y líneas de uso visibles juntos en una revisión.
 - **Todos los idiomas por igual** — cualquier locale BCP-47, sin idioma destino por defecto; identificadores legibles Unicode/pinyin con sobrescritura locale_codes.
-- **13 destinos de generación** — Go, Python, JS/TS, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin; además tablas CSV/TSV y plantillas para agentes.
+- **13 destinos de generación** — Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin y además salidas `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed` y `markdown`/`template`, tablas CSV/TSV y plantillas para agentes.
 - **Encaja en flujos reales** — config YAML/JSON, índice SQLite incremental de ubicaciones, watch portátil por sondeo de metadatos, exclusiones estilo gitignore y un único CLI estático.
 
 Diseño y detalles técnicos: [`docs/design.md`](../design.md) ([English](../design.md) · [简体中文](../design.zh-CN.md) · [日本語](../design.ja.md) · [한국어](../design.ko.md) · [Español](../design.es.md)) · [`docs/technical.md`](../technical.md).
@@ -46,7 +46,7 @@ Cada canal tiene una página completa en [`docs/install/`](../install/README.md)
 
 - **GitHub Releases (recomendado para macOS y Linux)** — [guía](../install/github-releases.md): binarios estáticos precompilados y archivos; en macOS descarga directamente con curl usando ain-darwin-arm64 (Apple Silicon) o ain-darwin-amd64 (Intel).
 - **go install** — [guía](../install/go-install.md): `go install github.com/FachengG/ai18n/cmd/ain@latest` (Go 1.27+).
-- **npm (paquete JavaScript/TypeScript)** — [guía](../install/npm.md) · [`npm/README.md`](../../npm/README.md): `npm install -g @good4everyone/ai18n@latest` (lanzador CLI en Node.js + API WebAssembly; el comando instalado es ain, elegido solo por ser más corto y fácil de escribir que ai18n (sin dígitos), sin otros cambios).
+- **npm (paquete JavaScript/TypeScript)** — [guía](../install/npm.md) · [`npm/README.md`](../../npm/README.md): `npm install -g @good4everyone/ai18n@latest` (lanzador CLI en Node.js + API WebAssembly; el comando instalado es ain, elegido solo por ser más corto y fácil de escribir que ai18n (sin dígitos), sin otros cambios semánticos).
 - **Código fuente** — [guía](../install/source.md): Go 1.27+, `make build`.
 
 Linux y macOS están verificados; los binarios de Windows se publican, pero el comportamiento en Windows (incluido watch) aún no se ha probado.
@@ -72,14 +72,16 @@ Consulta estas guías: [`docs/TUTORIAL.md`](../TUTORIAL.md) · [`docs/cli.md`](.
 
 ## Pilas compatibles y validación en proyectos reales
 
-Solo marcamos una pila como validada en un proyecto real después de ejecutar ai18n sobre ella y registrar el resultado. La validación no implica un reemplazo completo en producción; los proyectos originales no se modificaron y se probaron con copias temporales.
+Solo marcamos una pila como validada en un proyecto real después de ejecutar ai18n sobre ella y registrar el resultado. La validación con copia temporal no modifica el proyecto original; las entradas de adopción indican proyectos que usan ai18n con su catálogo y salidas generadas reales.
 
 | Arquitectura / pila | Generación compatible | Ejemplo / CI | Validación en proyecto real |
 | --- | --- | --- | --- |
-| **Vue 3 + Go** | `vue`, `go` | [`examples/vue/`](../../examples/vue/README.md) (CI) | Utilizable para proyectos Vue 3 + Go. Migración/importación/check validados en una copia temporal de solo lectura de gran tamaño (todavía no sustituye el runtime completo). |
+| **Vue 3 + Go** | `vue`, `go` | [`examples/vue/`](../../examples/vue/README.md) (CI) | **En uso en producción por dos proyectos Vue 3 + Go**: migración completa del catálogo completada con eficiencia, con runtime/codegen Vue + Go y controles `ain check`/`scan`/`update` sobre catálogos reales. |
 | **React + Python** (adaptadores Flask / FastAPI / Django) | `react`, `python` | [`examples/react/`](../../examples/react/README.md) (CI) | Aún sin validar en un proyecto externo. |
 | **Angular + JavaScript/Node.js** | `angular`, `javascript`, `typescript` | [`examples/angular/`](../../examples/angular/README.md) (CI) | Aún sin validar en un proyecto externo. |
 | **Otras combinaciones compatibles** (backend Go + React/Vue/Angular; generación Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin + cualquier frontend compatible) | Los 13 destinos | Pruebas unitarias / de generación | Aún sin validar en proyectos reales; se agradecen informes. |
+
+La migración de catálogos heredados encaja bien con flujos asistidos por agentes de IA: el catálogo determinista, la validación y las comprobaciones fail-closed de ai18n hacen que la migración dirigida por agentes sea rápida y fiable. Vue 3 + Go se ha migrado de extremo a extremo con buena eficiencia (dos proyectos reales); otras combinaciones de pilas aún necesitan más datos de proyectos reales antes de marcarse como validadas.
 
 El mantenedor usa ai18n en distintas arquitecturas y amplía esta tabla a medida que se prueban proyectos reales.
 
@@ -115,3 +117,7 @@ Creado y mantenido por Facheng Guo.
 - LinkedIn: [linkedin.com/in/fachengguo](https://www.linkedin.com/in/fachengguo/)
 - Problemas y solicitudes de nuevas funciones: [GitHub Issues](https://github.com/FachengG/ai18n/issues)
 - Otras vías de contacto: consulta el [README.md](../../README.md).
+
+## Licencia
+
+Publicado bajo la Licencia MIT.

@@ -269,7 +269,7 @@ void LOADING;
 	cliInitProject(t, cliRoot)
 	cliWriteFile(t, filepath.Join(work, "one.json"), `{"source":"Hello","key":"hello.world"}`)
 	res := cliRunOK(t, work, "", "--root", cliRoot, "add", "--batch-file", filepath.Join(work, "one.json"), "--no-prompt")
-	if !strings.Contains(res.Stdout, "ain: batch") {
+	if !strings.Contains(res.Stdout, "ai18n: batch") {
 		t.Fatalf("add setup output = %q", res.Stdout)
 	}
 	res = cliRun(t, work, "", "--root", cliRoot, "check", "--max-unused", "0")

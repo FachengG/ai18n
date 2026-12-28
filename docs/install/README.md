@@ -17,7 +17,7 @@ every channel has a dedicated page and, where applicable, a channel README.
 > `github.com/FachengG/ai18n/cmd/ain@latest` (assets `ain-<os>-<arch>`). The
 > npm package also provides a legacy `ai18n` bin alias, and Go users can
 > temporarily install the deprecated `cmd/ai18n` wrapper (both aliases share
-> the `ain` CLI and print `ain`-branded help/version/errors; only the invoked
+> the `ain` CLI and print `ai18n`-branded help/version/errors; only the invoked
 > command name is legacy); updating script invocations to `ain` is recommended. See
 > [`go-install.md`](go-install.md#upgrading-from-the-old-ai18n-command).
 

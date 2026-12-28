@@ -23,8 +23,8 @@ import ja from "./locales/ja-JP.json";
 const catalogs = { "en-US": en, "zh-CN": zh, "ja-JP": ja };
 
 function SaveButton() {
-  const { t, locale } = useI18n();
-  return <button onClick={() => setLocale(next)}>{t(EN_r7nj_save)}</button>;
+  const { t } = useI18n();
+  return <button>{t(EN_r7nj_save)}</button>;
 }
 
 export function App({ locale }: { locale: string }) {
@@ -38,14 +38,18 @@ export function App({ locale }: { locale: string }) {
 
 **Vue** — call `provideI18n(createI18n(locale, catalogs, "en-US"))` in a parent
 component; when the locale changes, recreate the provider (keying the provider
-by locale is simplest) so descendant `useI18n()` consumers see the new context:
+by locale is simplest) so descendant `useI18n()` consumers see the new context
+(or `app.use(createI18nPlugin(i18n))` for an app-level plugin, or
+`setGlobalI18n(i18n)`/`clearGlobalI18n()` as a fallback for direct mounts in
+tests; `useI18n`/`useReactiveI18n`/`I18nT` check injected context, then global
+fallback):
 
 ```vue
 <!-- App.vue (parent) -->
 <script setup lang="ts">
 import { createI18n, provideI18n } from "./i18n/messages";
 import SaveButton from "./SaveButton.vue";
-defineProps<{ locale: string }>();
+const props = defineProps<{ locale: string }>();
 provideI18n(createI18n(props.locale, catalogs, "en-US"));
 </script>
 <template><SaveButton /></template>
@@ -227,9 +231,12 @@ source of truth:
   `file:line` and 0-based `start_byte`/`end_byte` range of each generated
   variable selector or recognized semantic-key literal; `ain watch` polls Go
   source file metadata (path, size, nanosecond mtime) and refreshes the index
-  incrementally when it changes. To keep generated, protocol, or vendor files
-  out of Go source discovery, the index, `watch`, and `scan`, add project
-  `ignore` patterns or `.ai18nignore`/`ai18nIgnore` files (see
+  incrementally when it changes. Configured generated output paths
+  (`go_output` and every `generate[].output`) are excluded from Go source
+  discovery, frontend scanning, the index/`watch`, and `scan` automatically; for
+  other generated, protocol, or vendor files add project `ignore` patterns or
+  `.ai18nignore`/`ai18nIgnore` files (for example an optional
+  `frontend/src/i18n/**`; see
   [`configuration.md`](configuration.md#ignore-rules)).
 
 ## Migrating an existing catalog
@@ -238,37 +245,72 @@ See [`frameworks.md#migrating-an-existing-catalog`](frameworks.md#migrating-an-e
 
 ### How are catalog seeds generated and persisted?
 
-The built-in default remains the stable deterministic seed `ai18n`.
-`ain init --random-seed` generates a cryptographically random, high-entropy
-handyid **Structured Seed** (128-bit CSPRNG Master Seed, HKDF-SHA-256 encoding
-seed, canonical config, SHA-256 integrity digest) and writes it to both the
-config `seed` field and `manifest.json`, so it is not lost. By default it uses
-Basic encoding + no-adjacent-identical readability (no checksum, 4–12 chars);
-add `--seed-profile enhanced` to opt into the Enhanced profile (checksum +
-readability, 4–16 chars). Unsigned handyid Structured Seeds are accepted via
-`--seed`; handyid v1.0.8 producer-signature-enabled Structured Seeds are
-rejected because catalog tags are unsigned. `ain check` fails if config `seed`
-and manifest seed disagree.
+The built-in default remains the stable deterministic seed `ai18n`. Seeds are
+plain strings used with handyid Basic mode (4–12-character tags; no
+checksum/readability profiles, cryptographic mode, or signatures). `ain init
+--seed <string>` uses a user-provided plain seed; handyid structured seed
+values (serialized `...HIDSEED1...` form) are rejected. `ain init --random-seed` generates a random plain seed string (32
+lowercase hex characters) and writes it to both the config `seed` field and
+`manifest.json`, so it is not lost. `ain check` fails if config `seed` and
+manifest seed disagree.
 
 ### How do I control `.i18n` translator metadata comments?
 
-Set `metadata_comments` in config: `off` (none), `duplicates` (default:
-duplicate-source or context/description entries), `compact` (one single-line
-`# ai18n key="..." context="..." namespace="..." scope="..." description="..."`
-comment per entry with populated metadata fields), or `all` (multi-line fields
-for every entry with metadata). Both single-line modes include
-context/namespace/scope/description when populated and do not HTML-escape.
-Generated comments are refreshed from the manifest and filtered when user
-comments are preserved.
+Set `metadata_comments` in config: `off` (none), `compact` (default: one
+single-line `# ai18n key="..." context="..." namespace="..." scope="..."`
+comment per entry with any metadata fields, including backend and unique-source
+entries), `duplicates` (legacy alias for `compact`; it no longer limits
+comments to duplicate-source entries), or `all` (multi-line fields for every
+entry with metadata). Single-line comments include context/namespace/scope/
+description when populated and do not HTML-escape. Generated comments are
+refreshed from the manifest and filtered when user comments are preserved.
+
+### Why is generated output order not alphabetical, and why do hover comments show every language?
+
+Generated catalog outputs intentionally use a deterministic pseudo-random
+order (`SHA-256` of the stable tag/key) instead of lexicographic or
+source-text sorting, so large catalogs do not cluster similar keys and cause
+visual fatigue. Every locale/language output sharing the same catalog keys
+keeps the same relative order, and regeneration is byte-for-byte deterministic
+(adding new keys does not reorder existing keys relative to each other).
+`manifest.json` slot order and `messages_gen.go` variable order remain manifest
+order. `locale_hashes` remain canonical sorted bytes.
+
+Generated message comments for `go_output` and every target that emits
+message comments (`go`, `python`, `javascript`, `typescript`, `react`, `vue`,
+`angular`, `rust`, `php`, `java`, `csharp`, `ruby`, `kotlin`) append
+`Translations: en-US="..."; zh-CN="...".` (primary locale first, then
+`locale_order`, then remaining locales sorted; values quoted single-line), so
+hovering `i18n.EN_<UNID>_<slug>` in an IDE shows the primary source and all
+translations. Because comments embed locale values, `ain set`, `ain import`,
+and `ain new-locale` refresh `go_output` and configured targets; `ain check`
+otherwise reports them stale.
+
+Messages with no semantic key get deterministic derived keys automatically on
+`ain add`/batch, `ain update`, and `ain convert`: the romanized source slug
+(for example `invoice_cancellation_time`), or the slug plus `_<8hex>` from
+`SHA-256(source + "\x00" + context)` when a different message identity already
+uses it. Auto-derived keys keep source-based generated variable slugs, so
+existing variable names stay stable.
 
 ### How do I ship only some namespaces or keep frontend copy out of the Go binary?
 
-Use per-target filters: `message_namespace` (comma-separated names/globs) and
-`message_scope` (`frontend`, `backend`, or `shared`; strict, unset excluded).
-Generate one `vue` target per namespace plus a shared `key_map` target; use
-`locale_json_keyed` or `locale_json` for per-namespace locale slices;
+Use per-target filters: `message_namespace` (comma-separated names/globs),
+`message_scope` (`frontend`, `backend`, or `shared`; keeps that scope or `shared`, unset excluded),
+and `message_keys` (semantic-key/tag exact values or globs for entry subsets;
+accepts a comma-separated string or a non-empty YAML/JSON string list; an
+explicit empty list `[]` fails with `message_keys must not be an empty list`). For long exact
+allowlists, put the keys in a root-relative `message_keys_file` (one or more
+comma-separated patterns per line, `#` comments and blank lines ignored;
+mutually exclusive with `message_keys`); editing it marks generated outputs
+stale until regenerated.
+A `vue` target already emits `messageKeys`/`resolveMessageKey`; for legacy
+semantic-key apps prefer `vue_runtime` + `key_map` + per-namespace
+`locale_json_keyed`/`locale_json` without a `vue` constants target to avoid
+duplicating that map. Use `locale_json_keyed` or `locale_json` for
+per-namespace locale slices;
 `namespace_manifest` includes per-namespace locale maps and SHA-256 hashes for
-server authorization/signing; `go_runtime` with `message_scope: backend`
+server authorization/caching/integrity checks; `go_runtime` with `message_scope: backend`
 embeds only backend/shared messages and locale data; `go_output_scope` /
 `go_output_namespace` apply the same filtering to the default Go `MessageKey`
 file. Per-namespace Vue modules can share one runtime via `vue_runtime` +
@@ -280,8 +322,10 @@ file. Per-namespace Vue modules can share one runtime via `vue_runtime` +
 ### Why does `check` show unused messages that are actually used dynamically?
 
 Static scanning sees `t("key")` / `messageKeys["key"]`, generated identifiers,
-and exact known semantic keys appearing as ordinary string literals (view/prop
-metadata, ternary branches, and Vue bound-attribute expressions). Keys built at runtime by concatenation cannot be known
+and exact known frontend-visible semantic keys (`frontend`, `shared`, or
+unset scope; backend-only keys are excluded) appearing as ordinary string
+literals (view/prop metadata, ternary branches, and Vue bound-attribute
+expressions). Keys built at runtime by concatenation cannot be known
 statically; list them explicitly in metadata string literals or use
 `ai18n-ignore` for special cases. `check` reports `frontend_usages`,
 `frontend_dynamic_usages`, `frontend_used`, and `used`; `unused_threshold` /
@@ -289,15 +333,24 @@ statically; list them explicitly in metadata string literals or use
 
 ### How do I translate `.i18n` files when many keys share the same source text?
 
-By default (`metadata_comments: duplicates`) entries in duplicate-source
-groups or with context/description carry generated `# ai18n key: ...` (and
-context/namespace/scope/description) comments; set `metadata_comments: all` to
-annotate every entry, `compact` for single-line comments, or `off` to disable.
-This keeps duplicate-source messages distinguishable without opening
-`manifest.json`. `search` finds by key/tag/
-source/translation, and `set --key`/`--tag` edits one exact message.
+By default (`metadata_comments: compact`) every entry with metadata (including
+backend and unique-source messages) carries a generated single-line
+`# ai18n key="..." context="..." namespace="..." scope="..." description="..."`
+comment; `duplicates` is a legacy alias for `compact`, `all` writes multi-line
+fields, and `off` disables them. This keeps duplicate-source and backend
+messages distinguishable without opening `manifest.json`. `search` finds by
+key/tag/source/translation, and `set --key`/`--tag` edits one exact message.
 
 ### Why does `ain scan` warn on Go error strings, and how do I suppress that noise?
+
+Inner text of HTML/JSX `<code>` and `<pre>` elements is skipped by default
+(for example `<code>POST</code>` or date/time placeholders), so code samples
+are not reported as hardcoded copy, and Go files with the standard
+`// Code generated ... DO NOT EDIT.` header before the package clause (such as
+protobuf/Connect/sqlc outputs) are skipped automatically. Status enum labels, brand names, and
+similar app-specific literals can be listed in `scan_allowlist` (exact text),
+while advisory Go/Python backend error-text kinds can be suppressed with
+`scan_ignore_kinds`. A starter full-stack configuration:
 
 The hardcoded-copy scanner reports pattern-matched Go error text as advisory
 warnings (`go_error_text` for `errors.New`/`fmt.Errorf`, `go_http_error` for
@@ -329,6 +382,21 @@ errors cannot be suppressed by `scan_ignore_kinds` or `scan_allowlist`; line/fil
 usual. Invalid/unknown `scan_ignore_kinds` values fail validation. Use
 `scan_dirs`/`scan_ignore` when whole backend paths should not be scanned at all.
 
+### Why does check/update still fail after a seed or tag change, and what is the `did you mean` hint?
+
+Generated Go/frontend variable names embed the tag (`EN_<tag>_<slug>`). Changing
+the seed or tags rotates those names, and validation stays fail-closed: stale
+Go references remain `unknown message variables` (or `unknown message variable
+...` violations) and stale frontend identifiers remain `unknown frontend
+message variable ...`. When an unknown `EN_<old-tag>_<slug>` has the same
+locale-code prefix and slug as a manifest message, the message appends a
+concise `(did you mean EN_<new-tag>_<slug>? the catalog seed changed; generated
+variable names use the new tag)` candidate hint (sorted; multiple candidates
+are listed as `(did you mean one of A, B, C, ...? the catalog seed changed;
+generated variable names use the new tag)`) so you can rename the references
+and rerun `ain update`.
+Unrelated unknown identifiers get no hint.
+
 ### Why is the CLI command named `ain` instead of `ai18n`?
 
 `ain` is simply shorter and easier to type than `ai18n` (no digits needed);
@@ -337,7 +405,8 @@ convenience only: the project/package/Go module/API name `ai18n`, config
 filename patterns (`.ai18n.*`, `ai18n.yaml`), default seed `ai18n`, generated
 headers/metadata, and WASM global `__ai18n` are unchanged. The legacy
 `cmd/ai18n` wrapper (and npm `ai18n` bin alias) still invokes the same CLI and
-prints `ain`-branded help/version/errors for a transition window.
+prints the same `ai18n`-branded help/version/errors; only the executable name is
+legacy.
 
 ## Related docs
 

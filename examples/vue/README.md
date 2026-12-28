@@ -73,7 +73,7 @@ tested in `en-US`, `zh-CN`, `es-ES`, `ja-JP`. `npm run build` runs strict
 `vue-tsc --noEmit` before Vite bundling; TypeScript stays on 6.x because
 `vue-tsc` 3.4.5's `@volar/typescript` requires `typescript <7`.
 
-Generated ai18n outputs (`backend/i18n/messages_gen.go`, `frontend/src/i18n/messages.ts`, `backend/i18n/generated/locales/*.json`, `backend/i18n/locations.sqlite`) are untracked; run `go run ./cmd/ain --root examples/vue generate` after cloning.
+Generated ai18n outputs (`backend/i18n/messages_gen.go`, `frontend/src/i18n/messages.ts`, `backend/i18n/generated/locales/*.json`) are untracked; run `go run ./cmd/ain --root examples/vue generate` after cloning. The location index (`backend/i18n/locations.sqlite`) is created by `go run ./cmd/ain --root examples/vue update`.
 
 ## Cleanup after testing
 

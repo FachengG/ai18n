@@ -81,6 +81,8 @@ ain export translations.csv   # {{readme.cmd_export}}
 | **Angular + JavaScript/Node.js** | `angular`, `javascript`, `typescript` | [`examples/angular/`](../../examples/angular/README.md) (CI) | {{readme.angular_validation}} |
 | **{{readme.other_stack_title}}** ({{readme.other_stack_desc}}) | {{readme.other_codegen}} | {{readme.other_examples}} | {{readme.other_validation}} |
 
+{{readme.stacks_agent_migration}}
+
 {{readme.stacks_maintainer}}
 
 {{readme.stacks_report}} [{{readme.integration_issue}}](https://github.com/FachengG/ai18n/issues/new?template=integration-report.md).
@@ -115,3 +117,7 @@ make npm-test         # {{readme.dev_cmd_npm_test}}
 - LinkedIn: [linkedin.com/in/fachengguo](https://www.linkedin.com/in/fachengguo/)
 - {{readme.issues_label}}: [GitHub Issues](https://github.com/FachengG/ai18n/issues)
 - {{readme.contact_other_before}}[README.md](../../README.md){{readme.contact_other_after}}
+
+## {{term.license}}
+
+{{readme.license_body}}

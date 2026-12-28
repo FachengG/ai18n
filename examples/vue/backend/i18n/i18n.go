@@ -24,8 +24,14 @@ type MessageKey struct {
 	tag    string
 }
 
-// M returns the stable tag for a generated key (duplicate-source safe); use Text for source text.
+// M returns the stable tag for a generated key (duplicate-source safe).
 func M(key MessageKey) string { return key.tag }
+
+// Text returns the primary-language canonical source text for a generated key.
+func Text(key MessageKey) string { return key.source }
+
+// Source is an alias for Text; it returns the primary-language canonical source text.
+func Source(key MessageKey) string { return key.source }
 
 type manifestDoc struct {
 	SourceLocale string `json:"source_locale"`

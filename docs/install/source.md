@@ -32,6 +32,10 @@ deprecated `ai18n` transition wrapper from the checkout, run
 `make install-legacy` (see
 [`go-install.md`](go-install.md#upgrading-from-the-old-ai18n-command)).
 
+To upgrade a source checkout, pull the newer revision, rebuild/install with
+`make build` or `make install`, and run `ain update` in each project to refresh
+generated outputs and the location index.
+
 ## Quick CLI usage
 
 ```bash

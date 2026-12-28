@@ -114,8 +114,8 @@ backend/i18n/locales/en-US.json
 ```
 
 The configured Go `MessageKey` file (`backend/i18n/messages_gen.go` by
-default) is generated immediately as an empty file by `ain init` and
-refreshed by `ain add`, `ain update`, or `ain generate`.
+default) is scaffolded immediately by `ain init` and refreshed by `ain add`,
+`ain update`, or `ain generate`.
 
 `backend/i18n/manifest.json` starts with the catalog metadata and the seed:
 
@@ -167,27 +167,21 @@ Custom seeds are for projects that intentionally want a separate tag namespace
 seed convention). They are chosen only at init:
 
 ```bash
-# Optional: a deliberate custom seed (for example when sharing catalogs)
+# Optional: a deliberate plain seed string (for example when sharing catalogs)
 ain init --source-locale en-US --seed custom-seed
 
-# Cryptographically random high-entropy Structured Seed (stored in config + manifest)
-ain init --source-locale en-US --random-seed     # e.g. <master_hex32>.HIDSEED1.<config_b64url>.<sha256_hex>
-
-# Optional opt-in Enhanced profile (checksum + readability, 4..16-char tags)
-ain init --source-locale en-US --random-seed --seed-profile enhanced
+# Random plain seed string (32 lowercase hex chars, stored in config + manifest)
+ain init --source-locale en-US --random-seed
 ```
 
-`--seed` accepts any seed containing non-whitespace or an **unsigned** handyid
-Structured Seed (validated for integrity; signature-enabled handyid Structured
-Seeds are rejected because catalog tags are unsigned). `--random-seed` uses handyid's
-128-bit CSPRNG Structured Seed generation with Basic encoding options plus
-no-adjacent-identical readability by default (max_consecutive_same=1, no
-checksum, tags 4–12; HKDF-SHA-256-derived encoding seed + canonical config +
-SHA-256 integrity digest); add `--seed-profile enhanced` to opt into the
-Enhanced profile (checksum + readability, tags 4–16). It writes the seed to
-both the config `seed` field and `manifest.json`. `--seed` and
-`--random-seed` are mutually exclusive; `--seed-profile` requires
-`--random-seed`. On any custom seed human-mode `ain init` prints:
+All catalog seeds use handyid Basic mode (4–12-character tags, no checksum,
+readability filtering, cryptographic mode, or signatures). `--seed` accepts any
+plain seed string containing non-whitespace; handyid structured seed values
+(serialized `...HIDSEED1...` form) are rejected. `--random-seed` generates a random plain seed
+string (32 lowercase hex characters) and writes it to both the config `seed`
+field and `manifest.json`. `--seed` and `--random-seed` are mutually exclusive.
+Catalog seeds are identifiers, not secrets; a familiar memorable plain seed is
+fine. On any custom seed human-mode `ain init` prints:
 
 ```text
 warning: custom seed controls every generated tag; it is stored in the project config seed field and manifest.json; changing or losing it later resets all tags (manifest entries, locale keys, generated constants and code references)
@@ -248,7 +242,7 @@ same file. For example, using the default layout:
     { "language": "go", "package": "i18n", "output": "backend/i18n/messages_gen.go" },
     { "language": "python", "output": "app/i18n/messages.py" },
     { "language": "react", "output": "frontend/src/i18n/messages.ts" },
-    { "language": "vue", "output": "frontend/src/i18n/messages.ts" }
+    { "language": "vue", "output": "console/src/i18n/messages.ts" }
   ]
 }
 ```
@@ -269,7 +263,7 @@ generate:
   - language: react
     output: frontend/src/i18n/messages.ts
   - language: vue
-    output: frontend/src/i18n/messages.ts
+    output: console/src/i18n/messages.ts
 ```
 
 Optional configuration fields also let you adjust more input/output settings:
@@ -280,7 +274,9 @@ variable-location index path (default `backend/i18n/locations.sqlite`),
 default `30s`), `go_skip_dirs` adds directory base names skipped while scanning
 Go sources (on top of the built-in skip list), `ignore` lists project-relative
 paths or gitignore-like patterns excluded from Go source scanning (manifest
-`locations`, SQLite index), `ain watch`, and `ain scan`, and
+`locations`, SQLite index), `ain watch`, and `ain scan` (configured generated
+output paths from `go_output` and `generate[].output` are skipped automatically
+and never self-scan), and
 `scan_dirs`/`scan_ignore` configure what `ain scan` reads and ignores
 (`scan_ignore` is scanner-only), `scan_allowlist` suppresses exact warning
 texts, and `scan_ignore_kinds` suppresses warning kinds (for example
@@ -304,7 +300,10 @@ Patterns support `*`, `**`, `?`, `[...]`, leading `/` anchoring, trailing `/`
 Project patterns apply first, then ignore files from the project root down to
 the file's directory; ignore files themselves are never scanned. As with git,
 `!` cannot re-include a file beneath an ignored parent directory because
-ignored directories are skipped. See
+ignored directories are skipped. Configured generated output paths (`go_output`
+and every `generate[].output`) are excluded automatically before these rules,
+so an `ignore` entry such as `frontend/src/i18n/**` is optional and only needed
+for broader ad-hoc generated trees not listed as targets. See
 [Ignore rules](configuration.md#ignore-rules).
 
 The YAML example keeps the default `MessageKey` file (`go_output`) and adds
@@ -355,10 +354,13 @@ ain add "Invoice overdue" \
 
 Each `ain add` automatically:
 
-1. assigns the next stable handyid PRP tag (4–12 characters by default; 4–16 for opt-in Enhanced; `DrFj` for the
-   first message, `JF34` for the second, `JehP` for the third, under the
-   default seed `ai18n`);
-2. writes the manifest entry and primary-locale text;
+1. assigns the next stable handyid PRP tag (4–12 characters in Basic mode;
+   `DrFj` for the first message, `JF34` for the second, `JehP` for the third,
+   under the default seed `ai18n`);
+2. writes the manifest entry and primary-locale text (when `--key` is omitted,
+   a deterministic semantic key is derived from the source slug and written to
+   the manifest; unkeyed existing messages are backfilled the same way on
+   `add`/`update`/`convert`, and keys keep source-based variable slugs);
 3. adds empty entries for every other existing locale file;
 4. applies every `--translation <locale>=<text>` value, creating missing
    locale files if needed (the order of flags does not matter);
@@ -425,16 +427,19 @@ empty and are filled by `ain update`):
     {
       "tag": "DrFj",
       "source": "Repay Shareholder Loan",
+      "key": "repay_shareholder_loan",
       "locations": []
     },
     {
       "tag": "JF34",
       "source": "Welcome, {name}",
+      "key": "welcome_name",
       "locations": []
     },
     {
       "tag": "JehP",
       "source": "Invoice overdue",
+      "key": "invoice_overdue",
       "locations": []
     }
   ]
@@ -611,7 +616,7 @@ ain check
 The import command prints a summary such as:
 
 ```text
-ain: imported table translations.csv rows=3 changed=6 locales=en-US,fr-FR,it-IT,ja-JP,ko-KR,zh-CN
+ai18n: imported table translations.csv rows=3 changed=6 locales=en-US,fr-FR,it-IT,ja-JP,ko-KR,zh-CN
 ```
 
 Import is atomic for validation failures: unknown tags, duplicate tags, a
@@ -646,28 +651,30 @@ ain check
 
 ## Part 3 — Generate interfaces for common stacks
 
+Target-level `message_namespace`, `message_scope`, `message_keys` (comma-separated string or non-empty YAML/JSON list; an explicit `[]` is rejected with `message_keys must not be an empty list`), and `message_keys_file` (one or more comma-separated patterns per line, blank/`#` lines ignored; mutually exclusive with `message_keys`) let each generated interface include only the messages it needs; one-off `ain generate` exposes the same filters as `--message-namespace`, `--message-scope`, `--message-keys`, and `--message-keys-file`. Stale frontend `EN_<old-tag>_<slug>` identifiers likewise report a sorted candidate hint `(did you mean EN_<new-tag>_<slug>? the catalog seed changed; generated variable names use the new tag)` when a manifest message matches the locale-code prefix and slug (up to three candidates shown, then `...`; multiple use `(did you mean one of A, B, C, ...? the catalog seed changed; generated variable names use the new tag)`).
+
 Generation rules are the same for every target: constants hold the stable tag
 (for example `"DrFj"`), and runtime code resolves that tag in the active
 locale JSON, falling back to the primary locale. This keeps code independent
 from translated text while retaining compile-time-checked references.
 
-Generated identifiers follow `<PRIMARY>_<UNID>_<slug>`. The primary locale
+Generated identifiers follow `<PRIMARY>_<UNID>_<slug>` (lowercase slug for every target). The primary locale
 code comes from `Manifest.LocaleIdentifierCode`: an optional `manifest.json`
 `locale_codes` override (exact locale first, then language subtag), then the
 built-in table in `internal/localeid` (`en`→`EN`, `zh`→`CN`, `ja`→`JP`,
 `ko`→`KR`, `fr`→`FR`, `it`→`IT`, ...; unknown subtags uppercase as-is; empty →
-`XX`). Go exported `MessageKey` variables and lowercase-target modules
-(Python/JS/TS/React/Vue/Angular) use lowercase slug words
-(`EN_DrFj_repay_shareholder_loan`); uppercase-constant targets
-(Rust/PHP/Java/C#/Ruby/Kotlin) use `<PRIMARY>_<UNID>_<SLUG>`. Up to 8 source
-words (or semantic key segments) are lowercased and joined by `_` (64 runes
-max, fallback `message`; `Welcome, {name}` becomes `welcome_name`).
+`XX`). All targets, including Go `MessageKey` variables and constant-style modules
+(Rust/PHP/Java/C#/Ruby/Kotlin), use lowercase slug words
+(`EN_DrFj_repay_shareholder_loan`). Up to 8 source words (or semantic key
+segments) are lowercased and joined by `_` (64 runes max, fallback `message`;
+`Welcome, {name}` becomes `welcome_name`).
 
 Original scripts are kept when the target compiler accepts Unicode identifiers.
 Every currently supported target accepts Unicode identifiers, so source words
 are kept as written on all of them: `CN_eH3P_美好的一天` (Go),
-`JP_5yjP_こんにちは` (Python/JS/TS/React/Vue/Angular), and uppercase-constant forms
-such as `RU_rjjj_привет` (Rust/PHP/Java/C#/Ruby/Kotlin). The implementation
+`JP_5yjP_こんにちは` (Python/JS/TS/React/Vue/Angular), and the same
+lowercase-slug form in constant-style modules such as `RU_rjjj_привет`
+(Rust/PHP/Java/C#/Ruby/Kotlin). The implementation
 also has a fallback for a target that cannot accept the original characters:
 words are then automatically romanized/pinyinized via Unidecode
 (`github.com/mozillazg/go-unidecode`), for example `美好的一天` →
@@ -675,7 +682,13 @@ words are then automatically romanized/pinyinized via Unidecode
 `CN_eH3P_mei_hao_de_yi_tian`), `こんにちは` → `konnichiha`, `Привет` →
 `privet`, and `Paiement échoué` → `paiement_echoue`. No supported target
 currently triggers that fallback. IDE hover and go-to-definition show the
-readable source comment either way.
+readable source comment either way; generated comments also include a
+`Translations: en-US="..."; zh-CN="...".` list with the primary source and all
+locale translations (locale order: primary, `locale_order`, then sorted), so
+hover over a generated variable shows every language. Generated catalog outputs
+use deterministic shuffled order (SHA-256 of the stable tag) rather than
+source-text or lexicographic order, identical across locales; `manifest.json`
+slot order and `messages_gen.go` variable order stay manifest order.
 
 Supported languages: `go`, `python`, `javascript` (alias `js`), `typescript`
 (alias `ts`), `react`, `vue`, `angular`, `rust`, `php`, `java`, `csharp` (aliases `cs`,
@@ -696,7 +709,7 @@ This project uses the default `go_output` file. In `.ai18n.json`:
   "go_output": "backend/i18n/messages_gen.go",
   "generate": [
     { "language": "react", "output": "frontend/src/i18n/messages.ts" },
-    { "language": "vue", "output": "frontend/src/i18n/messages.ts" }
+    { "language": "vue", "output": "console/src/i18n/messages.ts" }
   ]
 }
 ```
@@ -705,21 +718,47 @@ Generated `backend/i18n/messages_gen.go`:
 
 ```go
 // Code generated by ai18n. DO NOT EDIT.
+// ai18n schema=1 seed=ai18n version=<version>
 
 package i18n
 
 // Generated message keys (source text + stable variable-length tag suffix).
 var (
-	// EN_DrFj_repay_shareholder_loan is "Repay Shareholder Loan" (DrFj).
+	// EN_DrFj_repay_shareholder_loan is "Repay Shareholder Loan" (DrFj) [key=repay_shareholder_loan]. Translations: en-US="Repay Shareholder Loan"; fr-FR="Rembourser le prêt de l'actionnaire"; ja-JP="株主ローンを返済する"; zh-CN="偿还股东借款".
 	EN_DrFj_repay_shareholder_loan = MessageKey{source: "Repay Shareholder Loan", tag: "DrFj"}
 
-	// EN_JF34_welcome_name is "Welcome, {name}" (JF34).
+	// EN_JF34_welcome_name is "Welcome, {name}" (JF34) [key=welcome_name]. Translations: en-US="Welcome, {name}"; fr-FR=""; ja-JP="ようこそ、{name}さん"; zh-CN="欢迎，{name}".
 	EN_JF34_welcome_name = MessageKey{source: "Welcome, {name}", tag: "JF34"}
 
-	// EN_JehP_invoice_overdue is "Invoice overdue" (JehP).
+	// EN_JehP_invoice_overdue is "Invoice overdue" (JehP) [key=invoice_overdue]. Translations: en-US="Invoice overdue"; fr-FR="Facture en retard"; ja-JP="請求書の期限が切れています"; zh-CN="发票已逾期".
 	EN_JehP_invoice_overdue = MessageKey{source: "Invoice overdue", tag: "JehP"}
 )
+
+// Semantic message keys (key -> generated MessageKey variable).
+var MessageKeys = map[string]MessageKey{
+	"repay_shareholder_loan": EN_DrFj_repay_shareholder_loan,
+	"welcome_name":           EN_JF34_welcome_name,
+}
 ```
+
+Real generated files also carry the conditional minimal `MessageKey` type when
+no other file in the package declares it, and long declarations wrap across
+lines; the listing above is abbreviated.
+
+`messages_gen.go` includes a minimal
+`type MessageKey struct { source string; tag string }` automatically when no
+`go_runtime` target generates the same package directory/package and no other
+non-test `.go` file there (a handwritten runtime or an already-generated
+runtime file such as `runtime_gen.go`) already declares `MessageKey` (the
+runtime below defines it, so the generated fallback type is omitted and the
+package compiles without duplicates). Pairing `go_output` with a
+`go_runtime` target is recommended for the helper functions. If a tag/seed
+change renames generated variables, `ain check`/`ain update` still fail closed
+on stale `EN_<old-tag>_...` references but append a `(did you mean
+EN_<new-tag>_<slug>? the catalog seed changed; generated variable names use
+the new tag)` candidate hint when a manifest message shares the same
+locale-code prefix and slug (sorted candidates when several match; up to three
+shown, then `...`).
 
 Runtime glue in `backend/i18n/i18n.go` (same package; embeds the manifest and
 locale JSON files next to it):
@@ -750,6 +789,9 @@ func M(key MessageKey) string { return key.tag }
 // Text returns the primary-language canonical source text for a generated key.
 func Text(key MessageKey) string { return key.source }
 
+// Source is an alias for Text.
+func Source(key MessageKey) string { return key.source }
+
 type manifest struct {
 	SourceLocale string `json:"source_locale"`
 	Messages     []struct {
@@ -761,6 +803,7 @@ type manifest struct {
 var (
 	catalogs     = map[string]map[string]string{}
 	tagBySource  = map[string]string{}
+	knownTags    = map[string]bool{}
 	sourceLocale string
 )
 
@@ -776,6 +819,7 @@ func init() {
 	sourceLocale = doc.SourceLocale
 	for _, msg := range doc.Messages {
 		tagBySource[msg.Source] = msg.Tag
+		knownTags[msg.Tag] = true
 	}
 	entries, err := catalogFS.ReadDir("locales")
 	if err != nil {
@@ -818,14 +862,18 @@ func Normalize(locale string) string {
 	return sourceLocale
 }
 
-// Translate localizes a canonical message produced by M.
-func Translate(locale, text string) string {
-	if text == "" {
-		return text
+// Translate localizes a stable tag produced by M (or an exact source text).
+func Translate(locale, value string) string {
+	if value == "" {
+		return value
 	}
-	tag, ok := tagBySource[text]
-	if !ok {
-		return text // runtime-assembled string, not a catalog message
+	tag := value
+	if !knownTags[value] {
+		var ok bool
+		tag, ok = tagBySource[value]
+		if !ok {
+			return value // runtime-assembled string, not a catalog message
+		}
 	}
 	if out := catalogs[Normalize(locale)][tag]; out != "" {
 		return out
@@ -833,7 +881,7 @@ func Translate(locale, text string) string {
 	if out := catalogs[sourceLocale][tag]; out != "" {
 		return out
 	}
-	return text
+	return value
 }
 
 // Catalog returns the tag -> translation map for a locale. React and Vue
@@ -914,6 +962,16 @@ func main() {
 }
 ```
 
+`M(key)` returns the stable tag (used for lookup), while `Text(key)` and its
+alias `Source(key)` return the canonical source text; older call sites that
+expected source text from `i18n.M(...)` should switch to `Text`/`Source`, and
+localized output uses `Translate`/`TranslateMessage`/`TKey`. `Translate` itself
+remains exact-match only; build custom pattern/fragment label helpers over the
+documented `Messages()`/`Catalog` extension hooks. With a generated
+`go_runtime` target, the same `M`/`Text`/`Source` helpers are exported and
+`go_output` omits its fallback `MessageKey` type when `go_runtime` (or a
+handwritten runtime) defines it.
+
 `ain check` scans `go_source_dirs` (default `backend` and `cmd`) and rejects
 raw calls such as `i18n.M("Repay Shareholder Loan")` in files that import a
 package whose import path is `i18n` or ends in `/i18n`. Always reference the
@@ -924,7 +982,10 @@ check`; the index row carries the 1-based line and 0-based `start_byte`/
 `ain watch` (or `ain watch --interval 2s`) to poll source metadata and
 refresh incrementally when it changes, or `ain watch --once` for a single
 update. Files matching `ignore` or `.ai18nignore`/`ai18nIgnore` rules are not
-scanned or indexed.
+scanned or indexed; configured generated output paths (`go_output` and every
+`generate[].output`) are excluded automatically even inside source directories
+(use `ignore`, for example `frontend/src/i18n/**`, only for extra ad-hoc
+generated trees).
 
 If you prefer constants that hold the tag instead of `MessageKey` variables,
 set `"go_output": "none"` and configure a generic Go target:
@@ -933,22 +994,22 @@ set `"go_output": "none"` and configure a generic Go target:
 { "language": "go", "package": "i18n", "output": "backend/i18n/messages_gen.go" }
 ```
 
-Generated `backend/i18n/messages_gen.go` then contains (messages are sorted
-by source text):
+Generated `backend/i18n/messages_gen.go` then contains (messages use
+deterministic shuffled tag order, not source-text order):
 
 ```go
 // Code generated by ai18n for go. DO NOT EDIT.
 
 package i18n
 
-// EN_JehP_invoice_overdue is "Invoice overdue" (JehP).
+// EN_JehP_invoice_overdue is "Invoice overdue" (JehP) [key=invoice_overdue]. Translations: en-US="Invoice overdue"; fr-FR="Facture en retard"; ja-JP="請求書の期限が切れています"; zh-CN="发票已逾期".
 const EN_JehP_invoice_overdue = "JehP"
 
-// EN_DrFj_repay_shareholder_loan is "Repay Shareholder Loan" (DrFj).
-const EN_DrFj_repay_shareholder_loan = "DrFj"
-
-// EN_JF34_welcome_name is "Welcome, {name}" (JF34).
+// EN_JF34_welcome_name is "Welcome, {name}" (JF34) [key=welcome_name]. Translations: en-US="Welcome, {name}"; fr-FR=""; ja-JP="ようこそ、{name}さん"; zh-CN="欢迎，{name}".
 const EN_JF34_welcome_name = "JF34"
+
+// EN_DrFj_repay_shareholder_loan is "Repay Shareholder Loan" (DrFj) [key=repay_shareholder_loan]. Translations: en-US="Repay Shareholder Loan"; fr-FR="Rembourser le prêt de l'actionnaire"; ja-JP="株主ローンを返済する"; zh-CN="偿还股东借款".
+const EN_DrFj_repay_shareholder_loan = "DrFj"
 ```
 
 Look up the constant value (`"DrFj"`) directly in the locale map for the
@@ -1103,6 +1164,21 @@ const { t } = useI18n();
 
 Changing `locale` re-renders the provider with the new `:key`, which recreates
 the context and re-runs `provideI18n` for all descendant components.
+
+For reactive switching use `createReactiveI18n`/`provideReactiveI18n`/
+`useReactiveI18n`. For tests or standalone mounts without a parent provider,
+`setGlobalI18n(i18n)` registers a global fallback (`clearGlobalI18n()` removes
+it) and `app.use(createI18nPlugin(i18n))` provides the injection key(s)
+(reactive contexts provide reactive plus derived plain; plain contexts provide
+plain) plus `$t`/`$i18n`; `useI18n`/`useReactiveI18n`/`I18nT` prefer injected
+contexts (reactive, then plain), then the global fallback, otherwise throw
+`ai18n: provideI18n() must be called in a parent component...`.
+`createVueI18nCompat(i18n).global.getLocaleMessage(locale)` returns a flat
+tag/key map (not vue-i18n nested objects); switch nested traversals to
+`t("...")`/flat lookups. For semantic-key apps that do not import constants,
+prefer `vue_runtime` + `key_map` + per-namespace `locale_json`/`locale_json_keyed`
+(no `vue` constants target) to avoid duplicating `messageKeys`; use `vue`
+targets when call sites use generated constants.
 
 ### Angular
 
@@ -1286,7 +1362,7 @@ Config target:
 ```
 
 Generated class `App\I18n\Messages` exposes
-`Messages::EN_DrFj_REPAY_SHAREHOLDER_LOAN` (`<PRIMARY>_<UNID>_<SLUG>`). Load the locale JSON with
+`Messages::EN_DrFj_repay_shareholder_loan` (`<PRIMARY>_<UNID>_<slug>`). Load the locale JSON with
 `json_decode(..., true)` and use the constant value as the tag, falling back to
 the primary locale.
 
@@ -1334,11 +1410,11 @@ namespace App.I18n
         // Invoice overdue
         public const string EN_JehP_invoice_overdue = "JehP";
 
-        // Repay Shareholder Loan
-        public const string EN_DrFj_repay_shareholder_loan = "DrFj";
-
         // Welcome, {name}
         public const string EN_JF34_welcome_name = "JF34";
+
+        // Repay Shareholder Loan
+        public const string EN_DrFj_repay_shareholder_loan = "DrFj";
 
     }
 }
@@ -1364,11 +1440,11 @@ Generated `messages.rb`:
 # Invoice overdue
 EN_JehP_invoice_overdue = "JehP"
 
-# Repay Shareholder Loan
-EN_DrFj_repay_shareholder_loan = "DrFj"
-
 # Welcome, {name}
 EN_JF34_welcome_name = "JF34"
+
+# Repay Shareholder Loan
+EN_DrFj_repay_shareholder_loan = "DrFj"
 
 ```
 
@@ -1400,11 +1476,11 @@ object Messages {
     // Invoice overdue
     const val EN_JehP_invoice_overdue = "JehP"
 
-    // Repay Shareholder Loan
-    const val EN_DrFj_repay_shareholder_loan = "DrFj"
-
     // Welcome, {name}
     const val EN_JF34_welcome_name = "JF34"
+
+    // Repay Shareholder Loan
+    const val EN_DrFj_repay_shareholder_loan = "DrFj"
 
 }
 ```
@@ -1451,7 +1527,7 @@ and 87 keyed messages:
 
 | Example | Backend | Frontend | Tests |
 | --- | --- | --- | --- |
-| [`examples/vue/`](../examples/vue/README.md) | Go (`backend/i18n`, `backend/server`) | Vue 3 (`createI18n`/`provideI18n`/`useI18n`) | `go test ./examples/vue/...` |
+| [`examples/vue/`](../examples/vue/README.md) | Go (`backend/i18n`, `backend/server`) | Vue 3 (`createReactiveI18n`/`provideReactiveI18n`/`useReactiveI18n`, plus plain `createI18n`/`provideI18n`/`useI18n`) | `go test ./examples/vue/...` |
 | [`examples/react/`](../examples/react/README.md) | Python (`backend/app`, Flask) | React (`I18nProvider`/`useI18n`) | `python3 -m unittest` in `examples/react/backend/tests` |
 | [`examples/angular/`](../examples/angular/README.md) | JavaScript/Node.js (`backend/server`, Express) | Angular (`@Injectable` `I18nService`) | `node --test examples/angular/backend/server/test.mjs` |
 | [`examples/readme/`](../examples/readme/README.md) | — | Generated root README + 4 localized READMEs | `ain --root examples/readme check` |
@@ -1499,13 +1575,13 @@ key literals (`TranslateKey`), which count as Go usages alongside frontend
 references.
 
 After generating/updating, `ain update` creates the ignored local SQLite index
-(`locations.sqlite`; `--locations-db none` disables it); inspect it with:
+(`locations.sqlite`; set `locations_db: none` or `-` in config to disable it); inspect it with:
 
 ```bash
 ain --root examples/vue update
 ain --root examples/vue locations
 # backend/...go:line<TAB>start-end<TAB>tag<TAB>variable-or-key:<key><TAB>source
-ain: N location(s)
+ai18n: N location(s)
 ```
 
 Mutating commands change the committed fixtures, so copy the example first:
@@ -1513,19 +1589,18 @@ Mutating commands change the committed fixtures, so copy the example first:
 ```bash
 cp -R examples/vue /tmp/ai18n-vue
 
-# 4. Add a message with translations; Go and Vue outputs refresh automatically.
+# 4. Add a message with translations for every existing example locale;
+# Go and Vue outputs refresh automatically.
 go run ./cmd/ain --root /tmp/ai18n-vue add "Invoice overdue" \
   --translation zh-CN="发票已逾期" \
-  --translation ja-JP="請求書の期限が切れています" \
-  --translation ko-KR="청구서가 연체되었습니다" \
-  --translation fr-FR="Facture en retard" \
-  --translation it-IT="Fattura scaduta"
-# -> slot 3: tag JehP, variable EN_JehP_invoice_overdue; generated Go and Vue refresh
+  --translation es-ES="Factura vencida" \
+  --translation ja-JP="請求書の期限が切れています"
+# -> next slot (88): tag H5JP, variable EN_H5JP_invoice_overdue; generated Go and Vue refresh
 go run ./cmd/ain --root /tmp/ai18n-vue check
 
 # 5. Modify a translation, or batch-edit through a CSV/TSV table.
-go run ./cmd/ain --root /tmp/ai18n-vue set fr-FR \
-  --source "Invoice overdue" --text "Facture en retard."
+go run ./cmd/ain --root /tmp/ai18n-vue set zh-CN \
+  --source "Invoice overdue" --text "发票已逾期。"
 go run ./cmd/ain --root /tmp/ai18n-vue export translations.csv
 # edit translations.csv in the current directory, then:
 go run ./cmd/ain --root /tmp/ai18n-vue import translations.csv
@@ -1555,7 +1630,7 @@ for the cross-platform and WSL2 notes.
 | Modify many translations (spreadsheet or AI agent) | `ain export translations.csv` → edit → `ain import translations.csv` |
 | Refresh reference locations, incrementally refresh the SQLite location index, refresh locale scaffolds, and regenerate all generated files | `ain update` |
 | Watch Go sources and run the incremental refresh automatically when metadata changes | `ain watch` (`--interval <duration>`, default `watch_interval`/`30s`, allowed `100ms..24h`; `--once` for one update) |
-| Exclude generated/vendor paths from Go source scanning, the SQLite index, `watch`, and `scan` | `ignore` in config or `.ai18nignore`/`ai18nIgnore` files (gitignore-like; see [Ignore rules](configuration.md#ignore-rules)) |
+| Exclude generated/vendor paths from Go source scanning, the SQLite index, `watch`, and `scan` | Configured `go_output`/`generate[].output` paths are excluded automatically; for additional paths use `ignore` in config or `.ai18nignore`/`ai18nIgnore` files (gitignore-like; see [Ignore rules](configuration.md#ignore-rules)) |
 | Regenerate every configured interface (Go/Python/JS/TS/React/Vue/Angular/Rust/PHP/Java/C#/Ruby/Kotlin) | `ain generate` |
 | Fail-closed validation | `ain check` (`--json` for CI/agents) |
 | Find hardcoded copy (reported errors exit `1`; `--strict` fails warnings too) | `ain scan` (`--json` for CI/agents) |
@@ -1747,18 +1822,17 @@ files through `ain set` or `ain import`. Use `ain check --json` and
 | `locations database not found: ... (run "ain update" first)` / `locations index is disabled (locations_db: none)` | `ain update` has not created `backend/i18n/locations.sqlite` (or the `locations_db` path) yet, or the index is disabled with `locations_db: none`/`-`. Run `ain update` before `ain locations`, configure an index path, or rely on `ain check` rather than the SQLite query. |
 | `--watch-interval must be a duration` / `--interval must be a duration in 100ms..24h` / `watch_interval: watch interval ... out of range` | A watch interval is not a valid Go duration or is outside `100ms..24h` (for example `1ms` or `48h`). Use a value such as `500ms`, `2s`, or `30s`. |
 | `ignore[<n>]: pattern must not be empty` / `scan_ignore[<n>]: pattern must not be empty` | A config `ignore` or `scan_ignore` entry is blank. Remove it or provide a non-empty pattern. |
-| Ignored file still scanned/indexed, or an expected file missing from `locations`/manifest locations | Check precedence: project `ignore` (root-relative) applies first, then `.ai18nignore`/`ai18nIgnore` files from the project root down to the file's directory, with later matches and `!` negation winning. A `!` rule cannot re-include a file whose parent directory is ignored. `scan_ignore` is scanner-only; built-in skips still apply. |
+| Ignored file still scanned/indexed, or an expected file missing from `locations`/manifest locations | Configured generated output paths (`go_output` + every `generate[].output`) are always excluded from source discovery, frontend scanning, `ain scan`, and the location index/watch (freshness is still checked). For other paths, check precedence: project `ignore` (root-relative) applies first, then `.ai18nignore`/`ai18nIgnore` files from the project root down to the file's directory, with later matches and `!` negation winning. A `!` rule cannot re-include a file whose parent directory is ignored. `scan_ignore` is scanner-only; built-in skips still apply. |
 | `ain watch` misses an edit | Watch polls metadata (path, size, nanosecond mtime); an edit preserving both size and mtime is not observed until metadata changes. Run `ain update` or touch/edit again, and use `ain check` for full AST validation. |
 | `open .../manifest.json: no such file or directory` | The project has no catalog yet. Run `ain init --source-locale <locale>` from the project root (or pass `--root`). |
 | `--seed and --random-seed cannot be used together` | The two custom seed options are mutually exclusive. Pick one: `--seed <seed>` or `--random-seed`; omit both for the stable default `ai18n`. |
 | `--seed must not be empty` | `--seed` was passed with a blank value. Provide a seed containing non-whitespace, use `--random-seed`, or omit both for the default `ai18n`. |
-| `--seed-profile requires --random-seed` / `--seed-profile must be basic, custom, or enhanced` | `--seed-profile` selects the generated seed profile (`basic`/`custom` default, or `enhanced`) and only applies together with `--random-seed` (not `--seed`). |
-| `field ... not found in type ai18n.Config` / `unknown field` / invalid YAML or JSON in config | Both YAML (`.yaml`/`.yml`) and JSON configs are strict; fix the misspelled field name or syntax. Discovery order is `.ai18n.yaml`, `.ai18n.yml`, `ai18n.yaml`, `ai18n.yml`, `.ai18n.json`, `ai18n.json`; `--config` overrides it. |
+| `field ... not found in type core.Config` / `unknown field` / invalid YAML or JSON in config | Both YAML (`.yaml`/`.yml`) and JSON configs are strict; fix the misspelled field name or syntax. Discovery order is `.ai18n.yaml`, `.ai18n.yml`, `ai18n.yaml`, `ai18n.yml`, `.ai18n.json`, `ai18n.json`; `--config` overrides it. |
 | `configured source_locale ... does not match manifest` | Config and manifest disagree. Use the primary locale recorded by `ain init`, or reinitialize intentionally before first use. |
 | `no primary locale configured` | The manifest has no primary locale. Run `ain init --source-locale <locale>` first. |
 | `cannot add a translation for the primary locale` | You passed `--translation` for the primary locale itself. Omit that locale; the primary locale file is filled with the canonical source automatically. |
 | `locale ... does not exist` | `ain set` only writes to an existing locale file. Create it with `ain new-locale <locale>` first, or let `ain add --translation <locale>=<text>` create it. |
-| `manifest seed is required` / `invalid manifest seed` / `unsupported catalog seed` | The manifest's `"seed"` is missing, blank, invalid, or a handyid Structured Seed with the producer-signature feature enabled (ai18n catalog tags are unsigned; generate an unsigned Structured Seed). Restore the original seed from version control; do not invent a new one for an existing catalog, because that resets every tag. A lost random seed cannot be reconstructed from the default `ai18n`. |
+| `manifest seed is required` / `invalid manifest seed` / `unsupported catalog seed` | The manifest's `"seed"` is missing, blank, invalid, or a handyid structured seed value (serialized `...HIDSEED1...` form). ai18n supports plain string seeds with handyid Basic mode only. Restore the original seed from version control; do not invent a new one for an existing catalog, because that resets every tag. A lost random seed cannot be reconstructed from the default `ai18n`. |
 | `invalid message tag ... for seed ...` / `does not match the sequential slot for seed ...` | A tag in the manifest does not decode under the manifest seed or no longer matches its slot (edited manifest, merged catalogs, or changed seed). Restore the manifest from version control or do a full migration. |
 | `locale ... missing tag ...` / `empty translation` | Run `ain missing`, then fill with `ain set`, `ain add --translation`, an interactive prompt, or export/edit/import a table. |
 | `CJK in en* translation` | Locale tags starting with `en` reject CJK characters (including full-width punctuation). Use the correct locale or translate accordingly. |
@@ -1768,11 +1842,11 @@ files through `ain set` or `ain import`. Use `ain check --json` and
 | `source column does not match canonical source` | A table editor changed `source` or a row is stale. Re-export and retry. |
 | `unknown message tag` in import | The table has a tag not in the manifest. Re-export the current table before editing. A table exported before a seed change can hit this or a manifest slot error (`does not match the sequential slot for seed ...`); restore the original seed or do a full migration and re-export. |
 | `ignored_columns=...` | The imported column is not an existing locale file. Create it with `ain new-locale xx-YY` first. |
-| `messages_gen.go is stale or missing` | Run `ain update` (or `ain add`) and commit the regenerated file. Set `"go_output": "none"` if you do not want it. |
+| `messages_gen.go is stale or missing` | Run `ain update` (or `ain add`/`ain set`/`ain import`/`ain new-locale`) and commit the regenerated file. Generated hover comments embed every locale translation, so translation/locale changes also stale it. Set `"go_output": "none"` if you do not want it. |
 | `generated ... interface is stale or missing` | Run `ain generate` (or `ain update`/`ain add`) and commit the configured target file. |
 | `i18n.M must use a generated message variable, not a string literal` | Replace `i18n.M("literal")` with the generated `i18n.EN_...` variable printed by `ain add`. |
 | `invalid <locale> translation: ...` | A `--translation` value violates a rule (for example wrong fmt verbs or `{placeholders}`, or the `en*` CJK rule). An empty `--translation <locale>=` is rejected as `translation text is required`; an empty `set --text ""` is a usage error. |
-| `tag space exhausted` | All handyid tag segments are full; Basic/default seeds cap at 12 characters; Enhanced-profile seeds cap at 16 characters. |
+| `tag space exhausted` | All handyid tag segments are full; Basic seeds cap at 12 characters. |
 
 ## P.S. Common locale identifier codes (reference)
 

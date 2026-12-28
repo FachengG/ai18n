@@ -25,7 +25,7 @@
 ## アーキテクチャ
 
 ```text
-config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/all.i18n (JSON generated)
+config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON または .i18n ソース)
                                    │
         ┌──────────────────────────┼───────────────────────────┐
         ▼                          ▼                           ▼
@@ -36,8 +36,14 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/all.i18n (J
 ```
 
 - **`internal/core/catalog.go`**：manifest／ロケール管理、決定的タグコーデック、変数命名、検証、Go AST 使用箇所スキャン。
-- **`internal/core/tools.go`**：厳格な JSON/YAML 設定（既定レイアウトは `backend/i18n`）、CSV/TSV テーブル往復、13 ターゲットのコード生成。
+- **`internal/core/tools.go`**：厳格な JSON/YAML 設定（既定レイアウトは `backend/i18n`）、CSV/TSV テーブル往復、13 ターゲットとランタイム/テンプレートのコード生成。
 - **`internal/core/scan.go`**：ハードコード文言スキャナー（エラー／警告の階層化）。
+- **`internal/core/frontend.go`**：`frontend_source_dirs` のフロントエンド使用箇所／未知参照スキャナー。
+- **`internal/core/backfill.go`**：決定的な意味キー自動バックフィル。
+- **`internal/core/comments.go`**：全言語 `Translations:` 生成コメント整形。
+- **`internal/core/order.go`**：決定的 SHA-256 シャッフル出力順。
+- **`internal/core/retag_hint.go`**：古い生成変数の再タグ候補ヒント。
+- **`internal/core/doctor.go`**：読み取り専用の `ain doctor` 診断。
 - **`internal/core/ignore.go`**：gitignore 風の共有無視マッチャー。
 - **`internal/core/locations.go` / `internal/core/locations_db.go`**：増分 SQLite 位置インデックス。
 - **`internal/core/watch.go`**：メタデータポーリング watcher。
@@ -47,33 +53,33 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/all.i18n (J
 ## カタログと識別子
 
 - **設定優先：** `ain init --source-locale <locale>` が設定、`manifest.json`、プライマリロケールファイルを作成します。設定は厳格な JSON/YAML（未知フィールドは拒否）です。任意の BCP-47 風ロケールが使え、既定のターゲット言語はありません。既定レイアウトは `backend/i18n/`、`go_source_dirs` の既定は `backend` と `cmd` で、すべて設定可能です。
-- **安定したタグ：** 既定 4〜12 文字（任意の Enhanced は 4〜16 文字、プレフィックスなし）。`github.com/FachengG/handyid v1.0.8` が生成する手書き向け 20 文字アルファベット（シャッフル済みアルファベット＋4 ラウンド Feistel 置換、約 4.3×10¹⁵ スロット）を使用します。seed は `manifest.json` に保存されます。組み込みの既定 seed は `ai18n` で、カスタム seed（`--seed` または `--random-seed` → 高エントロピー handyid Structured Seed）は init 時にのみ選択し、すべてのタグの名前空間を分けます。任意で `--random-seed --seed-profile enhanced` を指定すると Enhanced プロファイルの seed（チェックサム + 可読性、4〜16 文字）を生成できます（既定は Basic + 可読性、4〜12 文字）。seed を変更・紛失すると全タグがリセットされます。CLI は警告し、`check` はずれを検出して失敗します。
-- **可読な変数名：** `<PRIMARY>_<UNID>_<slug>`（例：`EN_DrFj_repay_shareholder_loan`、`EN_DrFj_repay_shareholder_loan`、`CN_eH3P_美好的一天`）。ターゲットコンパイラが受け付ける場合は元の Unicode を保持し、そうでなければ Unidecode によるローマ字化／拼音にフォールバックします。内蔵 `localeid` テーブルは 88 言語のサブタグをカバーし（後述の P.S. 参考表は世界の主要言語 20 以上を掲載）、未知のサブタグはそのまま大文字化、manifest の `locale_codes` で上書き／追加できます。
+- **安定したタグ：** 4〜12 文字（handyid Basic モード、プレフィックスなし）。`github.com/FachengG/handyid v1.0.8` が生成する手書き向け 20 文字アルファベット（シャッフル済みアルファベット＋4 ラウンド Feistel 置換、約 4.3×10¹⁵ スロット）を使用します。seed は `manifest.json` に保存されます。組み込みの既定 seed は `ai18n` で、カスタムの平文文字列 seed（`--seed` またはランダムな平文 `--random-seed`）は init 時にのみ選択し、すべてのタグの名前空間を分けます。handyid の構造化 seed 値、Enhanced/チェックサムプロファイル、暗号モード、署名は使用しません。seed を変更・紛失すると全タグがリセットされます。CLI は警告し、`check` はずれを検出して失敗します。
+- **可読な変数名：** `<PRIMARY>_<UNID>_<slug>`（例：`EN_DrFj_repay_shareholder_loan`、`JP_5yjP_こんにちは`、`CN_eH3P_美好的一天`）。ターゲットコンパイラが受け付ける場合は元の Unicode を保持し、そうでなければ Unidecode によるローマ字化／拼音にフォールバックします。内蔵 `localeid` テーブルは 88 言語のサブタグをカバーし（後述の P.S. 参考表参照）、未知のサブタグはそのまま大文字化、manifest の `locale_codes` で上書き／追加できます。
 - **検証：** `ain check` は manifest／seed／タグの整合性、ロケールの完全性、英語ロケールの CJK ルール、Go の `%` 書式動詞、`{name}` プレースホルダーの数と順序、参照位置、生成ファイルの鮮度、Go の `i18n.EN_*` 使用（生の `i18n.M("literal")` は失敗）を検証します。
 
 ## 増分位置インデックスと watch
 
 - **SQLite インデックス：** `backend/i18n/locations.sqlite` に `indexed_files(file, sha256, size, mtime_ns, scanned_at)` と `message_locations(tag, variable, source, file, line, start_byte, end_byte)` を保存します。`line` は人間向けの 1 始まり、`start_byte..end_byte` は `i18n.VarName` セレクタまたは意味キーの文字列リテラルを正確に表す 0 始まりのオフセットで、AI やエディタからの直接編集に使えます。
-- **増分更新：** `ain update` はまず `size` と `mtime_ns` を比較し、不変ならファイルを読まずに保存行を再利用します。メタデータ変化時は SHA-256 でメタデータのみの変更（行を保持）と内容変更／新規ファイル（再解析）を区別し、削除ファイルの行を削除します。`ain check` は常に完全な独立スキャンです。v1.0.x では Go ソース参照のみをインデックスします。
+- **増分更新：** `ain update` はまず `size` と `mtime_ns` を比較し、不変ならファイルを読まずに保存行を再利用します。メタデータ変化時は SHA-256 でメタデータのみの変更（行を保持）と内容変更／新規ファイル（再解析）を区別し、削除ファイルの行を削除します。`ain check` は常に完全な独立スキャンです。インデックスするのは Go ソース参照のみで、フロントエンドの使用箇所はソースファイルを直接スキャンします。
 - **無視ルール：** 設定 `ignore` とディレクトリごとの `.ai18nignore`／`ai18nIgnore` が gitignore 風パターン（`*`、`**`、`?`、`[...]`、先頭 `/`、末尾 `/`、末尾 `/**`、`!` による再包含）をサポートし、Go スキャン、位置インデックス、`watch`、`scan` に適用されます。`scan_ignore` はスキャナ専用です。
 - **Watch（air 風ポーリング）：** `ain watch` は常に可搬なメタデータポーリング（パス、サイズ、ナノ秒 mtime）を使い、fsnotify/inotify の OS イベントに依存しません。air の `poll = true`／`poll_interval` と同じトレードオフです。Docker Desktop、WSL2、`/mnt/c`（9P）境界ではネイティブイベントが信頼できないためです。間隔は既定 30s、100ms〜24h で設定可能（`watch_interval`、`--interval`）。サイズとナノ秒 mtime の両方が変わらない編集はメタデータが変わるまで検出できません。macOS と Linux は検証済み、Windows バイナリはビルド・公開されますが Windows での watch は**未テスト**です（[`configuration.md#watch-platform-behavior`](configuration.md#watch-platform-behavior)）。
 
 ## スキャナとコード生成
 
-- **スキャナ：** `ain scan` は生の `i18n.M("literal")` をエラー、ヒューリスティックに検出したハードコード UI／エラー文言を警告として報告します。`ai18n-ignore`／`ai18n-ignore-file`、共有無視ルール、`--strict` に対応します。
-- **コード生成：** 13 の言語ターゲット（`go`、`python`、`javascript`/`js`、`typescript`/`ts`、`react`、`vue`、`angular`、`rust`、`php`、`java`、`csharp`、`ruby`、`kotlin`）とランタイム/テンプレート対象（`go_runtime`、`namespace_manifest`、`key_map`、`locale_json`、`locale_json_keyed`、`vue_runtime`、`markdown`/`template`）がネイティブ定数とランタイムヘルパー（Go の `MessageKey`、React の `I18nProvider`/`useI18n`、Vue の `createI18n`/`provideI18n`/`useI18n`、Angular の `@Injectable` `I18nService` など）を生成します。設定済みターゲットは `add`/`set`/`update`/`generate` で更新され、check で鮮度を検証します。
+- **スキャナ：** `ain scan` は生の `i18n.M("literal")` をエラー、ヒューリスティックに検出したハードコード UI／エラー文言を警告として報告します。`ai18n-ignore`／`ai18n-ignore-file`、共有無視ルール、`--strict` に対応します。HTML/JSX の `<code>`/`<pre>` 内部テキストはマスクし、`package` 節より前に標準の `// Code generated ... DO NOT EDIT.` ヘッダを持つ Go ファイルはスキップし、JSX/Vue テキストや文字列属性の日時プレースホルダートークンは報告しません。
+- **コード生成：** 13 の言語ターゲット（`go`、`python`、`javascript`/`js`、`typescript`/`ts`、`react`、`vue`、`angular`、`rust`、`php`、`java`、`csharp`、`ruby`、`kotlin`）とランタイム/テンプレート対象（`go_runtime`、`namespace_manifest`、`key_map`、`locale_json`、`locale_json_keyed`、`vue_runtime`、`markdown`/`template`）がネイティブ定数とランタイムヘルパー（Go の `MessageKey`、React の `I18nProvider`/`useI18n`、Vue の `createI18n`/`provideI18n`/`useI18n`/`createReactiveI18n`、Angular の `@Injectable` `I18nService` など）を生成します。`message_namespace`/`message_scope`/`message_keys`/`message_keys_file` でフィルタでき、設定済みターゲットは `add`/`set`/`update`/`generate` で更新され、check で鮮度を検証します。生成メッセージコメントには全言語の `Translations:` リストが付き、`.i18n` メタデータコメントは既定で `compact`（メタデータを持つ全項目に 1 行、`duplicates` は `compact` の旧エイリアス）、カタログ由来の出力はロケール/ターゲット間で同一の決定的 SHA-256 シャッフル順を使用します。
 - **翻訳テーブル：** `export`/`import` による CSV/TSV の往復、原子的検証、タグとプレースホルダーの保持。表計算ソフトや AI エージェントのワークフローに利用できます。
 
 ## 意味論的メタデータ、一括移行、診断
 
-- **任意メタデータ：** メッセージは `key`（一意な意味識別子）、`context`（同一原文の区別）、`description`、`namespace`、`scope`（`frontend`/`backend`/`shared`）を持てます。メタデータなしの場合、manifest と生成物はバイト単位で従来と同一です。gettext の `msgctxt` や Fluent の ID と同様、原文を変えずに同一英文へ文脈別の翻訳を割り当てられます。
+- **任意メタデータ：** メッセージは `key`（一意な意味識別子）、`context`（同一原文の区別）、`description`、`namespace`、`scope`（`frontend`/`backend`/`shared`）を持てます。書き込み経路は key のないメッセージへ決定的な意味キーを自動バックフィルし（既存 key は保持）、キーマップとメタデータコメントを常に利用可能にします。その他のメタデータがない場合の内容は変わりません。gettext の `msgctxt` や Fluent の ID と同様、原文を変えずに同一英文へ文脈別の翻訳を割り当てられます。
 - **識別子とキーマップ：** key 付きメッセージは key から変数名を作ります（`sync.readiness.title` → `EN_DrFj_sync_readiness_title`）。key 付きカタログは意味キーマップ（Go `MessageKeys`、JS/TS/React/Vue/Angular `messageKeys`、Python `MESSAGE_KEYS`）を出力し、生成フロントエンドの `t()` は tag と意味キーの両方を受け付けます。
 - **空白の完全保持：** `Add` / `AddMessage` / `SetTranslation` は原文・翻訳の空白を保持します。CLI のファイル/stdin 入力は `--exact` 指定時を除き末尾の改行を 1 つだけ除きます。
 - **一括追加と移行：** `ain add --batch-file`（JSON 配列/NDJSON）と `ain migrate`（ネストしたレガシー JSON）は全項目を原子的に検証し、manifest/locale/生成物を 1 回だけ書き込みます（線形）。`--dry-run`、`--no-generate`、`--json` に対応し、同一 key+source は再利用され再実行は冪等です。
-- **診断：** `ain doctor [--json]` は読み取り専用のヘルスチェックと実用的なヒントを提供します。`locations_db: none` で任意の SQLite インデックスを無効化しても、Go ソース走査による manifest 位置更新は継続します。
-- **調査元：** gettext（`msgctxt`/`msgmerge`）、Fluent（ID と値の分離）、vue-i18n/i18next（キー・名前空間・ランタイム）、Lingui（明示 ID とカタログ）、goi18n（マージ）、フロントエンド抽出ツールを参考にしました。残項目（Go runtime 生成、リアクティブ Vue runtime、namespace 遅延チャンク、フロントエンド使用スキャン、生成器バージョンヘッダ、プレースホルダー順序/ICU 方針）はローカル計画で追跡します。
+- **診断：** `ain doctor [--json]` は読み取り専用のヘルスチェックと実用的なヒントを提供します。`locations_db: none` で任意の SQLite インデックスを無効化しても、Go ソース走査による manifest 位置更新は継続します。古い `EN_<old-tag>_<slug>` 参照には、同じ locale-code プレフィックスと slug の manifest メッセージがあればソート済みの `(did you mean EN_...? ...)` 候補ヒントを追記します。
+- **調査元：** gettext（`msgctxt`/`msgmerge`）、Fluent（ID と値の分離）、vue-i18n/i18next（キー・名前空間・ランタイム）、Lingui（明示 ID とカタログ）、goi18n（マージ）、フロントエンド抽出ツールを参考にしました。以前の計画項目（Go runtime 生成、リアクティブ Vue runtime、namespace 遅延チャンク、フロントエンド使用スキャン、生成器バージョンヘッダ、プレースホルダー順序対応）は実装済みです。下記のランタイムとワークフローの拡張を参照してください。
 
-- **ランタイムとワークフローの拡張：** 生成される `go_runtime` は manifest/locales を埋め込み、scope 絞り込みカタログと翻訳ヘルパーを提供します。`namespace_manifest` はサーバー可読な namespace/key/tag/scope メタデータを出力します。Vue runtime はリアクティブ locale、Intl フォーマット、`te`、`I18nT` スロット補間を追加します。`frontend_source_dirs` はフロントエンドの使用箇所・未知参照チェックを追加し、`placeholder_order: any` は名前付きプレースホルダーの自然な語順変更を許可しつつ個数検証を維持します。生成ヘッダには schema/seed/version の来歴を記載します。
+- **ランタイムとワークフローの拡張：** 生成される `go_runtime` は manifest/locales を埋め込み、scope 絞り込みカタログと翻訳ヘルパーを提供します。`namespace_manifest` はサーバー可読な namespace/key/tag/scope メタデータを出力します。Vue runtime はリアクティブ locale、Intl フォーマット、`te`、`I18nT` スロット補間を追加します。`frontend_source_dirs` はフロントエンドの使用箇所・未知参照チェックを追加し、`placeholder_order: any` は名前付きプレースホルダーの自然な語順変更を許可しつつ個数検証を維持します。生成ヘッダには schema/seed/version の来歴を記載します。`go_output` は自己完結型（必要時の最小 `MessageKey` 型）で、`go_runtime` は `Source`/`Text` をエクスポートします。Vue runtime はグローバルフォールバックと `createI18nPlugin` を追加します。
 
 ## 配布設計
 
@@ -87,7 +93,7 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/all.i18n (J
 ## レビュー可能性と不変条件
 
 - manifest が唯一の真実の情報源であり、ロケールファイル、生成コード、インデックス行はすべてそこから派生します。
-- 1.0.x 系ではタグと manifest／ロケール形式を凍結します。形式移行なしにタグ／スロットの意味を変更してはいけません。
+- 1.1.x 系ではタグと manifest／ロケール形式を凍結します。形式移行なしにタグ／スロットの意味を変更してはいけません。
 - プライマリ言語と追加言語は対称です。コードやフィクスチャに既定のターゲット言語をハードコードしてはいけません。
 - プロジェクトが init で明示的にカスタム seed を選ばない限り、既定 seed `ai18n` を維持します。seed を変更すると全タグがリセットされます。
 - リポジトリに AI の作者帰属を追加してはいけません。コミットとリリースは人間のメンテナーのみに帰属します。

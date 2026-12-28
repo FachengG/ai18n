@@ -23,9 +23,23 @@ func frontendIdentifier(doc Manifest, msg ManifestMessage) string {
 	return buildMessageVarName(doc.LocaleIdentifierCode(doc.SourceLocale), msg.Tag, slug)
 }
 
+// messageVisibleToFrontend reports whether frontend runtime/locale targets may
+// include this message scope. Explicitly backend-only messages are not
+// available to frontend code; unset legacy scope remains visible to both sides
+// alongside frontend and shared scopes.
+func messageVisibleToFrontend(scope string) bool {
+	switch strings.ToLower(strings.TrimSpace(scope)) {
+	case "", "frontend", "shared":
+		return true
+	default:
+		return false
+	}
+}
+
 func frontendSourceFile(name string) bool {
 	lower := strings.ToLower(name)
-	if strings.HasSuffix(lower, ".d.ts") || frontendTestFile.MatchString(lower) {
+	if strings.HasSuffix(lower, ".d.ts") || strings.HasSuffix(lower, "_pb.ts") ||
+		strings.HasSuffix(lower, "_pb.js") || frontendTestFile.MatchString(lower) {
 		return false
 	}
 	switch strings.ToLower(filepath.Ext(name)) {
@@ -270,18 +284,15 @@ func (m *Manager) scanFrontendUsages(doc Manifest) (frontendScanResult, error) {
 	identToTag := map[string]string{}
 	keyToTag := map[string]string{}
 	for _, msg := range doc.Messages {
+		if !messageVisibleToFrontend(msg.Scope) {
+			continue
+		}
 		identToTag[frontendIdentifier(doc, msg)] = msg.Tag
 		if msg.Key != "" {
 			keyToTag[msg.Key] = msg.Tag
 		}
 	}
-	skipOutputs := map[string]bool{}
-	for _, target := range m.CodegenTargets {
-		skipOutputs[m.resolve(target.Output)] = true
-	}
-	if goOut := m.generatedGoPath(); goOut != "" {
-		skipOutputs[goOut] = true
-	}
+	skipOutputs := m.generatedOutputPaths()
 	ignore := newIgnoreMatcher(m.Root, m.Ignore)
 	seenFiles := map[string]bool{}
 	var files []string
@@ -313,7 +324,7 @@ func (m *Manager) scanFrontendUsages(doc Manifest) (frontendScanResult, error) {
 				}
 				return nil
 			}
-			if !frontendSourceFile(path) || skipOutputs[path] || ignore.ignored(path, false) {
+			if !frontendSourceFile(path) || skipOutputs[filepath.Clean(path)] || ignore.ignored(path, false) {
 				return nil
 			}
 			if !seenFiles[path] {
@@ -387,7 +398,7 @@ func (m *Manager) scanFrontendUsages(doc Manifest) (frontendScanResult, error) {
 			}
 			if frontendUnknownPattern.MatchString(ident) {
 				usages++
-				addViolation(line, "unknown frontend message variable "+ident)
+				addViolation(line, unknownFrontendMessageVariableMessage(doc, ident))
 			}
 		}
 		for _, pattern := range []*regexp.Regexp{frontendKeyPattern, frontendCallKeyPattern} {

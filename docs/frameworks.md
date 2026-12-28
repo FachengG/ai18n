@@ -24,9 +24,9 @@ generate:
   - language: react
     output: frontend/src/i18n/messages.ts
   - language: vue
-    output: frontend/src/i18n/messages.ts
-  - language: angular
     output: console/src/i18n/messages.ts
+  - language: angular
+    output: admin/src/i18n/messages.ts
 ```
 
 Every target emits the same stable tag constants (for example
@@ -93,9 +93,9 @@ embedded catalog JSON:
 
 ```go
 r.GET("/api/i18n/:locale", func(c *gin.Context) {
-    locale := c.Param("locale")
+    locale := i18n.Normalize(c.Param("locale"))
     c.Header("Cache-Control", "public, max-age=300")
-    c.File(filepath.Join("backend/i18n/locales", i18n.Normalize(locale)+".json"))
+    c.JSON(http.StatusOK, i18n.Catalog(locale))
 })
 ```
 
@@ -435,4 +435,4 @@ them in those targets (`scripts/ai/example_matrix.sh`).
 4. Import with `ain migrate legacy.json --namespace <name> --scope frontend` (or `--namespace-from mapping.json` for per-module namespace globs and `--mapping-out migration-map.json` for a ready-to-use mapping file). Reruns reuse keys+source and are idempotent.
 5. For reordered named placeholders (for example `{month}/{day}/{year}` → `{year}-{month}-{day}`), set `placeholder_order: any` in config; counts and placeholder names are still strictly validated. Translation errors name the key/source and locale.
 6. Add `frontend_source_dirs` so `ain check` verifies generated frontend identifiers and semantic calls; exact known semantic keys in metadata string literals, ternary branches, and Vue bound-attribute expressions count as dynamic usage, and `unused_threshold`/`--max-unused` can gate dead entries. Use `ain doctor` before/after migration.
-7. For large Vue apps, configure per-namespace `vue` targets with `message_namespace`/`message_scope`, a shared `key_map`, per-namespace `locale_json_keyed` slices, and `namespace_manifest` (with per-namespace locale slices and portable `ai18n-cjson-v1` SHA-256 hashes) for lazy authorized delivery. Add a `vue_runtime` target plus `runtime_import: ./runtime.js` on namespace targets to share one runtime (TS/Vite also accepts extensionless `./runtime`, but raw Node ESM needs the explicit `.js`/`.ts` extension) (or rely on shared `Symbol.for` injection keys with self-contained modules). `go_runtime` with `message_scope: backend` and `go_output_scope: backend` keeps frontend copy out of Go artifacts. `.i18n` metadata comments default to `metadata_comments: duplicates`/`compact` options so translators see duplicate-source context without large-bundle comment bloat. `set` auto-refreshes configured codegen targets.
+7. For large Vue apps, configure per-namespace `vue` targets with `message_namespace`/`message_scope`, a shared `key_map`, per-namespace `locale_json_keyed` slices, and `namespace_manifest` (with per-namespace locale slices and portable `ai18n-cjson-v1` SHA-256 hashes) for lazy authorized delivery. Add a `vue_runtime` target plus `runtime_import: ./runtime.js` on namespace targets to share one runtime (TS/Vite also accepts extensionless `./runtime`, but raw Node ESM needs the explicit `.js`/`.ts` extension) (or rely on shared `Symbol.for` injection keys with self-contained modules). `go_runtime` with `message_scope: backend` and `go_output_scope: backend` keeps frontend copy out of Go artifacts. `.i18n` metadata comments default to `metadata_comments: compact`, which emits a single-line `# ai18n key="..." ...` comment for every entry with metadata (frontend, backend, unique, and duplicate sources); `duplicates` is a legacy alias for `compact`, `all` emits multi-line fields, and `off` disables them. `set` auto-refreshes configured codegen targets.

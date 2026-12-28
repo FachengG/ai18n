@@ -15,7 +15,7 @@
    ```
    The output prints the tag and variable, e.g. for the third message under the
    default seed `ai18n`:
-   `ain: added message JehP "Invoice overdue" variable=EN_JehP_invoice_overdue`.
+   `ai18n: added message JehP "Invoice overdue" variable=EN_JehP_invoice_overdue`.
 3. **Use the generated variable** instead of a literal:
    - Go: `i18n.M(i18n.EN_JehP_invoice_overdue)` (then translate at the response
      boundary with the shared locale catalog).

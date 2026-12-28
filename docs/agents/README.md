@@ -145,8 +145,8 @@ repository's own gitignored local `CLAUDE.md`/`AGENTS.md`).
   Ignore files themselves are never scanned; as with git, `!` cannot re-include
   a file beneath an ignored parent directory. Built-in skips: dot dirs,
   `node_modules`, `vendor`, `dist`, `build`, `bin`, `tmp`, `testdata`, `tests`,
-  `test`, `__tests__`, `fixtures`, `coverage`, `i18n`, `locales`; test/generated
-  files are skipped.
+  `test`, `__tests__`, `fixtures`, `coverage`, `i18n`, `locales`, `__pycache__`;
+  test/generated files are skipped.
 
 Not every string is user-facing (`logger.Info("payment completed")`,
 `db.Where("user_id = ?", id)`, `http.MethodPost`); the scanner only matches

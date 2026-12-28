@@ -203,7 +203,7 @@ func (m *Manager) refreshLocationsIndex(doc Manifest) ([]varUsage, error) {
 			continue
 		}
 		if _, ok := byName[u.name]; !ok {
-			unknownVars = append(unknownVars, fmt.Sprintf("%s:%d unknown message variable %s", u.file, u.line, u.name))
+			unknownVars = append(unknownVars, unknownGoMessageVariableLine(doc, u.file, u.line, u.name))
 		}
 	}
 	if len(unknownVars) > 0 || len(unknownKeys) > 0 {
@@ -376,7 +376,7 @@ func semanticKeySetFingerprint(doc Manifest) string {
 	}
 	sort.Strings(keys)
 	h := sha256.New()
-	h.Write([]byte("semantic-keys-v2\x00"))
+	h.Write([]byte("semantic-keys-v3\x00"))
 	for _, key := range keys {
 		msg := byKey[key]
 		// Include tag and canonical source because cached key rows store both

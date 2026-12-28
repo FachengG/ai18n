@@ -25,7 +25,7 @@
 ## 아키텍처
 
 ```text
-config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/all.i18n (JSON generated)
+config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON 또는 .i18n 소스)
                                    │
         ┌──────────────────────────┼───────────────────────────┐
         ▼                          ▼                           ▼
@@ -36,8 +36,14 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/all.i18n (J
 ```
 
 - **`internal/core/catalog.go`**: 매니페스트/로케일 관리, 결정적 태그 코덱, 변수 명명, 검증, Go AST 사용 위치 스캔.
-- **`internal/core/tools.go`**: 엄격한 JSON/YAML 설정(기본 레이아웃 `backend/i18n`), CSV/TSV 테이블 왕복, 13개 대상 코드 생성.
+- **`internal/core/tools.go`**: 엄격한 JSON/YAML 설정(기본 레이아웃 `backend/i18n`), CSV/TSV 테이블 왕복, 13개 대상 및 런타임/템플릿 코드 생성.
 - **`internal/core/scan.go`**: 하드코딩 문구 스캐너(오류/경고 계층).
+- **`internal/core/frontend.go`**: `frontend_source_dirs` 프런트엔드 사용/미지 참조 스캐너.
+- **`internal/core/backfill.go`**: 결정적 의미 키 자동 백필.
+- **`internal/core/comments.go`**: 전 언어 `Translations:` 생성 주석 포맷.
+- **`internal/core/order.go`**: 결정적 SHA-256 셔플 출력 순서.
+- **`internal/core/retag_hint.go`**: 오래된 생성 변수 재태그 후보 힌트.
+- **`internal/core/doctor.go`**: 읽기 전용 `ain doctor` 진단.
 - **`internal/core/ignore.go`**: gitignore 스타일의 공유 무시 매처.
 - **`internal/core/locations.go` / `internal/core/locations_db.go`**: 증분 SQLite 위치 인덱스.
 - **`internal/core/watch.go`**: 메타데이터 폴링 워처.
@@ -47,33 +53,33 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/all.i18n (J
 ## 카탈로그와 식별자
 
 - **설정 우선:** `ain init --source-locale <locale>`이 설정, `manifest.json`, 기본 locale 파일을 생성합니다. 설정은 엄격한 JSON/YAML(알 수 없는 필드 거부)입니다. 모든 BCP-47 스타일 locale을 사용할 수 있으며 기본 대상 언어는 없습니다. 기본 레이아웃은 `backend/i18n/`, `go_source_dirs` 기본값은 `backend`와 `cmd`이며 모두 설정 가능합니다.
-- **안정적인 태그:** 기본 4–12자(선택 Enhanced 4–16자, 접두사 없음). `github.com/FachengG/handyid v1.0.8`이 생성하는 필기 친화적 20자 알파벳(셔플 알파벳 + 4라운드 Feistel 치환, 약 4.3×10¹⁵ 슬롯)을 사용합니다. seed는 `manifest.json`에 저장됩니다. 내장 기본 seed는 `ai18n`이며, 사용자 지정 seed(`--seed` 또는 `--random-seed` → 고엔트로피 handyid Structured Seed)는 init 시에만 선택해 모든 태그의 네임스페이스를 분리합니다. 선택적으로 `--random-seed --seed-profile enhanced`는 Enhanced 프로필 seed(체크섬 + 가독성, 4–16자)를 생성하며 기본값은 Basic + 가독성(4–12자)입니다. seed를 변경하거나 잃으면 모든 태그가 재설정됩니다. CLI가 경고하고 `check`가 표류 시 차단합니다.
-- **읽기 쉬운 변수명:** `<PRIMARY>_<UNID>_<slug>`(예: `EN_DrFj_repay_shareholder_loan`, `EN_DrFj_repay_shareholder_loan`, `CN_eH3P_美好的一天`). 대상 컴파일러가 허용하면 원래 Unicode를 유지하고, 그렇지 않으면 Unidecode 로마자화/병음으로 폴백합니다. 내장 `localeid` 표는 88개 언어 하위 태그를 다루며(아래 P.S. 참고 표는 세계 주요 언어 20여 개를 수록), 알 수 없는 하위 태그는 대문자화하고 manifest `locale_codes`로 재정의/확장할 수 있습니다.
+- **안정적인 태그:** 4–12자(handyid Basic 모드, 접두사 없음). `github.com/FachengG/handyid v1.0.8`이 생성하는 필기 친화적 20자 알파벳(셔플 알파벳 + 4라운드 Feistel 치환, 약 4.3×10¹⁵ 슬롯)을 사용합니다. seed는 `manifest.json`에 저장됩니다. 내장 기본 seed는 `ai18n`이며, 사용자 지정 평문 문자열 seed(`--seed` 또는 랜덤 평문 `--random-seed`)는 init 시에만 선택해 모든 태그의 네임스페이스를 분리합니다. handyid 구조화 seed 값, Enhanced/체크섬 프로필, 암호 모드, 서명은 사용하지 않습니다. seed를 변경하거나 잃으면 모든 태그가 재설정됩니다. CLI가 경고하고 `check`가 표류 시 차단합니다.
+- **읽기 쉬운 변수명:** `<PRIMARY>_<UNID>_<slug>`(예: `EN_DrFj_repay_shareholder_loan`, `JP_5yjP_こんにちは`, `CN_eH3P_美好的一天`). 대상 컴파일러가 허용하면 원래 Unicode를 유지하고, 그렇지 않으면 Unidecode 로마자화/병음으로 폴백합니다. 내장 `localeid` 표는 88개 언어 하위 태그를 다루며(아래 P.S. 참고 표 참조), 알 수 없는 하위 태그는 대문자화하고 manifest `locale_codes`로 재정의/확장할 수 있습니다.
 - **검증:** `ain check`는 매니페스트/seed/태그 무결성, locale 완전성, 영어 locale의 CJK 규칙, Go `%` 포맷 동사, `{name}` 플레이스홀더 개수/순서, 참조 위치, 생성 파일 최신성, Go `i18n.EN_*` 사용(원시 `i18n.M("literal")`은 실패)을 검증합니다.
 
 ## 증분 위치 인덱스와 watch
 
 - **SQLite 인덱스:** `backend/i18n/locations.sqlite`에 `indexed_files(file, sha256, size, mtime_ns, scanned_at)`와 `message_locations(tag, variable, source, file, line, start_byte, end_byte)`를 저장합니다. `line`은 사람을 위해 1부터 시작하고, `start_byte..end_byte`는 정확한 `i18n.VarName` 선택자 또는 의미 키 문자열 리터럴을 가리키는 0부터 시작하는 오프셋으로 AI/에디터가 직접 수정하기 좋습니다.
-- **증분 갱신:** `ain update`는 먼저 `size`와 `mtime_ns`를 비교해 변하지 않으면 파일을 읽지 않고 저장된 행을 재사용합니다. 메타데이터가 바뀌면 SHA-256으로 메타데이터만 바뀐 경우(행 유지)와 내용 변경/새 파일(재파싱)을 구분하고 삭제된 파일의 행을 제거합니다. `ain check`는 항상 완전한 독립 스캔입니다. v1.0.x에서는 Go 소스 참조만 인덱싱합니다.
+- **증분 갱신:** `ain update`는 먼저 `size`와 `mtime_ns`를 비교해 변하지 않으면 파일을 읽지 않고 저장된 행을 재사용합니다. 메타데이터가 바뀌면 SHA-256으로 메타데이터만 바뀐 경우(행 유지)와 내용 변경/새 파일(재파싱)을 구분하고 삭제된 파일의 행을 제거합니다. `ain check`는 항상 완전한 독립 스캔입니다. 인덱싱 대상은 Go 소스 참조뿐이며, 프런트엔드 사용은 소스 파일을 직접 스캔합니다.
 - **무시 규칙:** 설정 `ignore`와 디렉터리별 `.ai18nignore`/`ai18nIgnore` 파일이 gitignore 스타일 패턴(`*`, `**`, `?`, `[...]`, 선행 `/`, 후행 `/`, 후행 `/**`, `!` 재포함)을 지원하며 Go 스캔, 위치 인덱스, `watch`, `scan`에 적용됩니다. `scan_ignore`는 스캐너 전용입니다.
 - **Watch(air 스타일 폴링):** `ain watch`는 항상 이식 가능한 메타데이터 폴링(경로, 크기, 나노초 mtime)을 사용하며 fsnotify/inotify OS 이벤트에 의존하지 않습니다. air의 `poll = true` / `poll_interval` 절충과 같습니다. 네이티브 이벤트는 Docker Desktop, WSL2, `/mnt/c`(9P) 경계에서 신뢰할 수 없습니다. 간격은 기본 30s이며 100ms–24h로 설정 가능합니다(`watch_interval`, `--interval`). 트레이드오프: 크기와 나노초 mtime이 모두 같은 편집은 메타데이터가 바뀔 때까지 감지되지 않습니다. macOS와 Linux는 검증되었고, Windows 바이너리는 빌드·게시되지만 Windows watch는 **아직 테스트되지 않았습니다**(`configuration.md#watch-platform-behavior` 참고).
 
 ## 스캐너와 코드 생성
 
-- **스캐너:** `ain scan`은 원시 `i18n.M("literal")`을 오류로, 휴리스틱으로 감지한 하드코딩 UI/오류 문구를 경고로 보고합니다. `ai18n-ignore`/`ai18n-ignore-file`, 공유 무시 규칙, `--strict`를 지원합니다.
-- **코드 생성:** 13개 언어 대상(`go`, `python`, `javascript`/`js`, `typescript`/`ts`, `react`, `vue`, `angular`, `rust`, `php`, `java`, `csharp`, `ruby`, `kotlin`) 및 런타임/템플릿 대상(`go_runtime`, `namespace_manifest`, `key_map`, `locale_json`, `locale_json_keyed`, `vue_runtime`, `markdown`/`template`)이 네이티브 상수와 런타임 헬퍼(Go의 `MessageKey`, React의 `I18nProvider`/`useI18n`, Vue의 `createI18n`/`provideI18n`/`useI18n`, Angular의 `@Injectable` `I18nService` 등)를 생성합니다. 설정된 대상은 `add`/`set`/`update`/`generate`에서 갱신되며 check에서 최신성을 검사합니다.
+- **스캐너:** `ain scan`은 원시 `i18n.M("literal")`을 오류로, 휴리스틱으로 감지한 하드코딩 UI/오류 문구를 경고로 보고합니다. `ai18n-ignore`/`ai18n-ignore-file`, 공유 무시 규칙, `--strict`를 지원합니다. HTML/JSX `<code>`/`<pre>` 내부 텍스트는 마스킹하고, `package` 절 앞에 표준 `// Code generated ... DO NOT EDIT.` 헤더가 있는 Go 파일은 건너뛰며, JSX/Vue 텍스트나 문자열 속성의 날짜/시간 자리표시자 토큰은 보고하지 않습니다.
+- **코드 생성:** 13개 언어 대상(`go`, `python`, `javascript`/`js`, `typescript`/`ts`, `react`, `vue`, `angular`, `rust`, `php`, `java`, `csharp`, `ruby`, `kotlin`) 및 런타임/템플릿 대상(`go_runtime`, `namespace_manifest`, `key_map`, `locale_json`, `locale_json_keyed`, `vue_runtime`, `markdown`/`template`)이 네이티브 상수와 런타임 헬퍼(Go의 `MessageKey`, React의 `I18nProvider`/`useI18n`, Vue의 `createI18n`/`provideI18n`/`useI18n`/`createReactiveI18n`, Angular의 `@Injectable` `I18nService` 등)를 생성합니다. `message_namespace`/`message_scope`/`message_keys`/`message_keys_file` 필터를 지원하며, 설정된 대상은 `add`/`set`/`update`/`generate`에서 갱신되고 check에서 최신성을 검사합니다. 생성 메시지 주석에는 전 언어 `Translations:` 목록이 포함되고, `.i18n` 메타데이터 주석은 기본 `compact`(메타데이터가 있는 모든 항목에 한 줄; `duplicates`는 `compact`의 이전 별칭)이며, 카탈로그 파생 출력은 로케일/대상 전체에서 동일한 결정적 SHA-256 셔플 순서를 사용합니다.
 - **번역 테이블:** `export`/`import` CSV/TSV, 원자적 검증, 태그와 플레이스홀더 보존. 스프레드시트 또는 AI 에이전트 워크플로에 적합합니다.
 
 ## 의미 메타데이터, 배치 마이그레이션, 진단
 
-- **선택적 메타데이터:** 메시지에 `key`(고유 의미 식별자), `context`(동일 원문 구분), `description`, `namespace`, `scope`(`frontend`/`backend`/`shared`)를 지정할 수 있습니다. 메타데이터가 없으면 manifest와 생성 결과는 바이트 단위로 기존과 동일합니다. gettext `msgctxt`와 Fluent ID처럼 원문을 바꾸지 않고 같은 영어 문구에 문맥별 번역을 유지할 수 있습니다.
+- **선택적 메타데이터:** 메시지에 `key`(고유 의미 식별자), `context`(동일 원문 구분), `description`, `namespace`, `scope`(`frontend`/`backend`/`shared`)를 지정할 수 있습니다. 쓰기 경로는 key가 없는 메시지에 결정적 의미 키를 자동 백필하며(기존 key는 보존) 키 맵과 메타데이터 주석을 항상 사용할 수 있게 합니다. 다른 메타데이터가 없는 경우의 내용은 그대로 유지됩니다. gettext `msgctxt`와 Fluent ID처럼 원문을 바꾸지 않고 같은 영어 문구에 문맥별 번역을 유지할 수 있습니다.
 - **식별자와 키 맵:** key가 있는 메시지는 key로 변수명을 만듭니다(`sync.readiness.title` → `EN_DrFj_sync_readiness_title`). key가 있는 카탈로그는 의미 키 맵(Go `MessageKeys`, JS/TS/React/Vue/Angular `messageKeys`, Python `MESSAGE_KEYS`)을 출력하며, 생성된 프런트엔드 `t()`는 태그와 의미 키를 모두 해석합니다.
 - **공백 보존:** `Add` / `AddMessage` / `SetTranslation`은 원문과 번역의 공백을 보존합니다. CLI 파일/stdin 입력은 `--exact`가 아닌 한 마지막 줄바꿈 하나만 제거합니다.
 - **배치 추가와 마이그레이션:** `ain add --batch-file`(JSON 배열/NDJSON)과 `ain migrate`(중첩 레거시 JSON)는 모든 항목을 원자적으로 검증하고 manifest/locale/생성 파일을 한 번만 씁니다(선형). `--dry-run`, `--no-generate`, `--json`을 지원하며 동일 key+source는 재사용되어 재실행이 멱등합니다.
-- **진단:** `ain doctor [--json]`은 읽기 전용 상태 점검과 실행 가능한 힌트를 제공합니다. `locations_db: none`으로 선택적 SQLite 인덱스를 끄더라도 Go 소스 스캔의 manifest 위치 갱신은 계속됩니다.
-- **조사 기반:** gettext(`msgctxt`/`msgmerge`), Fluent(ID와 값 분리), vue-i18n/i18next(키·네임스페이스·런타임), Lingui(명시 ID와 카탈로그), goi18n(병합), 프런트엔드 추출기를 참고했습니다. 남은 항목(Go runtime 생성, 반응형 Vue runtime, namespace 지연 청크, 프런트엔드 사용 스캔, 생성기 버전 헤더, 플레이스홀더 순서/ICU 전략)은 로컬 계획에서 추적합니다.
+- **진단:** `ain doctor [--json]`은 읽기 전용 상태 점검과 실행 가능한 힌트를 제공합니다. `locations_db: none`으로 선택적 SQLite 인덱스를 끄더라도 Go 소스 스캔의 manifest 위치 갱신은 계속됩니다. 오래된 `EN_<old-tag>_<slug>` 참조에는 같은 locale-code 접두사와 slug의 manifest 메시지가 있으면 정렬된 `(did you mean EN_...? ...)` 후보 힌트가 덧붙습니다.
+- **조사 기반:** gettext(`msgctxt`/`msgmerge`), Fluent(ID와 값 분리), vue-i18n/i18next(키·네임스페이스·런타임), Lingui(명시 ID와 카탈로그), goi18n(병합), 프런트엔드 추출기를 참고했습니다. 이전 계획 항목(Go runtime 생성, 반응형 Vue runtime, namespace 지연 청크, 프런트엔드 사용 스캔, 생성기 버전 헤더, 플레이스홀더 순서 처리)은 구현되었습니다. 아래 런타임 및 워크플로 확장을 참고하세요.
 
-- **런타임 및 워크플로 확장:** 생성된 `go_runtime`은 manifest/locales를 embed하고 scope 필터 카탈로그와 번역 헬퍼를 제공합니다. `namespace_manifest`는 서버가 읽을 수 있는 namespace/key/tag/scope 메타데이터를 출력합니다. Vue runtime은 반응형 locale, Intl 포맷, `te`, `I18nT` 슬롯 보간을 추가합니다. `frontend_source_dirs`는 프런트엔드 사용/미지 참조 검사를, `placeholder_order: any`는 이름 있는 플레이스홀더의 자연스러운 재정렬을 허용하면서 개수 검증을 유지합니다. 생성 헤더에는 schema/seed/version 출처가 포함됩니다.
+- **런타임 및 워크플로 확장:** 생성된 `go_runtime`은 manifest/locales를 embed하고 scope 필터 카탈로그와 번역 헬퍼를 제공합니다. `namespace_manifest`는 서버가 읽을 수 있는 namespace/key/tag/scope 메타데이터를 출력합니다. Vue runtime은 반응형 locale, Intl 포맷, `te`, `I18nT` 슬롯 보간을 추가합니다. `frontend_source_dirs`는 프런트엔드 사용/미지 참조 검사를, `placeholder_order: any`는 이름 있는 플레이스홀더의 자연스러운 재정렬을 허용하면서 개수 검증을 유지합니다. 생성 헤더에는 schema/seed/version 출처가 포함됩니다. `go_output`은 자체 완결형(필요 시 최소 `MessageKey` 타입)이고, `go_runtime`은 `Source`/`Text`를 내보냅니다. Vue runtime은 전역 폴백과 `createI18nPlugin`을 추가합니다.
 
 ## 배포 설계
 
@@ -87,7 +93,7 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/all.i18n (J
 ## 검토 가능성과 불변 조건
 
 - 매니페스트가 유일한 진실 공급원이며 locale 파일, 생성 코드, 인덱스 행은 모두 여기서 파생됩니다.
-- 1.0.x 계열에서는 태그와 매니페스트/locale 형식을 동결합니다. 형식 마이그레이션 없이 태그/슬롯 의미를 바꿀 수 없습니다.
+- 1.1.x 계열에서는 태그와 매니페스트/locale 형식을 동결합니다. 형식 마이그레이션 없이 태그/슬롯 의미를 바꿀 수 없습니다.
 - 기본 언어와 추가 언어는 대칭입니다. 코드나 픽스처에 기본 대상 언어를 하드코딩하지 않습니다.
 - 프로젝트가 init에서 명시적으로 사용자 seed를 선택하지 않는 한 기본 seed `ai18n`을 유지합니다. seed를 바꾸면 모든 태그가 재설정됩니다.
 - 저장소에 AI 저자 표기를 추가하지 않습니다. 커밋과 릴리스는 사람 메인테이너에게만 귀속됩니다.

@@ -25,7 +25,7 @@
 ## 架构
 
 ```text
-config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/all.i18n (JSON generated)
+config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON 或 .i18n 源文件)
                                    │
         ┌──────────────────────────┼───────────────────────────┐
         ▼                          ▼                           ▼
@@ -36,8 +36,14 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/all.i18n (J
 ```
 
 - **`internal/core/catalog.go`**：manifest/locale 管理、确定性 tag codec、变量命名、校验、Go AST 使用扫描。
-- **`internal/core/tools.go`**：严格 JSON/YAML 配置（默认布局 `backend/i18n`）、CSV/TSV 表格往返、13 个目标的代码生成。
+- **`internal/core/tools.go`**：严格 JSON/YAML 配置（默认布局 `backend/i18n`）、CSV/TSV 表格往返、13 个目标及运行时/模板的代码生成。
 - **`internal/core/scan.go`**：硬编码文案扫描器（错误与警告分级）。
+- **`internal/core/frontend.go`**：`frontend_source_dirs` 前端使用/未知引用扫描器。
+- **`internal/core/backfill.go`**：确定性自动语义 key 回填。
+- **`internal/core/comments.go`**：全语言 `Translations:` 生成注释格式化。
+- **`internal/core/order.go`**：确定性 SHA-256 乱序输出。
+- **`internal/core/retag_hint.go`**：失效生成变量重定向候选提示。
+- **`internal/core/doctor.go`**：只读 `ain doctor` 诊断。
 - **`internal/core/ignore.go`**：共享的类 gitignore 忽略匹配器。
 - **`internal/core/locations.go` / `internal/core/locations_db.go`**：增量 SQLite 位置索引。
 - **`internal/core/watch.go`**：元数据轮询 watcher。
@@ -47,33 +53,33 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/all.i18n (J
 ## 目录与标识符
 
 - **配置优先：** `ain init --source-locale <locale>` 生成配置、`manifest.json` 和主 locale 文件。配置为严格 JSON/YAML（拒绝未知字段）。任何 BCP-47 风格 locale 都可用，没有默认目标语言。默认布局为 `backend/i18n/`，`go_source_dirs` 默认为 `backend` 和 `cmd`，全部可配置。
-- **稳定 tag：** 默认 4–12 个字符（可选 Enhanced 4–16；无前缀），来自 `github.com/FachengG/handyid v1.0.8` 生成的 20 字符易手写字母表（打乱字母表 + 四轮 Feistel 置换，约 4.3×10¹⁵ 个槽位）。seed 保存在 `manifest.json`。内置默认 seed 为 `ai18n`；自定义 seed（`--seed` 或 `--random-seed` → 高熵 handyid Structured Seed）只在 init 时选择，并为全部 tag 划定命名空间；可选 `--random-seed --seed-profile enhanced` 生成 Enhanced profile seed（校验和 + 可读性，4–16 字符），默认仍为 Basic + 可读性（4–12 字符）。修改或丢失 seed 会重置所有 tag；CLI 会警告，`check` 会在漂移时失败即拦截。
-- **可读变量名：** `<PRIMARY>_<UNID>_<slug>`（例如 `EN_DrFj_repay_shareholder_loan`、`EN_DrFj_repay_shareholder_loan`、`CN_eH3P_美好的一天`）。目标编译器接受时保留原始 Unicode，否则退化为 Unidecode 罗马化/拼音。内置 `localeid` 表覆盖 88 个常见语言子标签（见下文 P.S. 参考表，列出约 20+ 种世界主要语言）；未知子标签按原样大写，manifest 的 `locale_codes` 可覆盖/扩展 token。
+- **稳定 tag：** 4–12 个字符（handyid Basic 模式；无前缀），来自 `github.com/FachengG/handyid v1.0.8` 生成的 20 字符易手写字母表（打乱字母表 + 四轮 Feistel 置换，约 4.3×10¹⁵ 个槽位）。seed 保存在 `manifest.json`。内置默认 seed 为 `ai18n`；自定义纯字符串 seed（`--seed` 或随机纯字符串 `--random-seed`）只在 init 时选择，并为全部 tag 划定命名空间。不使用 handyid 结构化 seed 值、Enhanced/校验和 profile、密码学模式或签名。修改或丢失 seed 会重置所有 tag；CLI 会警告，`check` 会在漂移时失败即拦截。
+- **可读变量名：** `<PRIMARY>_<UNID>_<slug>`（例如 `EN_DrFj_repay_shareholder_loan`、`JP_5yjP_こんにちは`、`CN_eH3P_美好的一天`）。目标编译器接受时保留原始 Unicode，否则退化为 Unidecode 罗马化/拼音。内置 `localeid` 表覆盖 88 个常见语言子标签（见下文 P.S. 参考表）；未知子标签按原样大写，manifest 的 `locale_codes` 可覆盖/扩展 token。
 - **校验：** `ain check` 校验 manifest/seed/tag 完整性、locale 完整性、英文 locale 的 CJK 规则、Go `%` 格式动词、`{name}` 占位符数量/顺序、引用位置、生成文件新鲜度，以及 Go `i18n.EN_*` 使用（原始 `i18n.M("literal")` 直接失败）。
 
 ## 增量位置索引与 watch
 
 - **SQLite 索引：** `backend/i18n/locations.sqlite` 保存 `indexed_files(file, sha256, size, mtime_ns, scanned_at)` 和 `message_locations(tag, variable, source, file, line, start_byte, end_byte)`。`line` 为 1 起始方便人阅读；`start_byte..end_byte` 为 0 起始，精确覆盖 `i18n.VarName` 选择器或语义 key 字符串字面量，方便 AI/编辑器直接修改。
-- **增量更新：** `ain update` 先比较 `size` 与 `mtime_ns`（未变则无需读取内容直接复用行）；元数据变化时用 SHA-256 区分仅元数据变化（保留行）与内容变化/新文件（重新解析），并删除已删除文件的行。`ain check` 始终是完整独立扫描。v1.0.x 仅索引 Go 源码引用。
+- **增量更新：** `ain update` 先比较 `size` 与 `mtime_ns`（未变则无需读取内容直接复用行）；元数据变化时用 SHA-256 区分仅元数据变化（保留行）与内容变化/新文件（重新解析），并删除已删除文件的行。`ain check` 始终是完整独立扫描。仅索引 Go 源码引用；前端使用情况直接扫描源文件。
 - **忽略规则：** 配置 `ignore` 加目录级 `.ai18nignore` / `ai18nIgnore` 文件支持类 gitignore 模式（`*`、`**`、`?`、`[...]`、前导 `/`、结尾 `/`、结尾 `/**`、`!` 反向包含），作用于 Go 扫描、位置索引、`watch` 和 `scan`。`scan_ignore` 仅作用于扫描器。
 - **Watch（air 风格轮询）：** `ain watch` 始终使用可移植的元数据轮询（路径、大小、纳秒 mtime），不使用 fsnotify/inotify 事件——与 air 的 `poll = true` / `poll_interval` 妥协相同。原生事件在 Docker Desktop、WSL2 和 `/mnt/c`（9P）边界上不可靠。间隔默认 30s，可在 100ms–24h 配置（`watch_interval`、`--interval`）。代价：若编辑后大小和纳秒 mtime 都不变，则直到元数据变化才会被发现。macOS 与 Linux 已验证；Windows 二进制会构建，但 Windows 上的 watch **尚未测试**（见 [`configuration.md#watch-platform-behavior`](configuration.md#watch-platform-behavior)）。
 
 ## 扫描器与代码生成
 
-- **扫描器：** `ain scan` 将原始 `i18n.M("literal")` 报为错误，将启发式检测到的硬编码 UI/错误文案报为警告；支持 `ai18n-ignore` / `ai18n-ignore-file`、共享忽略规则和 `--strict`。
-- **代码生成：** 13 个语言目标（`go`、`python`、`javascript`/`js`、`typescript`/`ts`、`react`、`vue`、`angular`、`rust`、`php`、`java`、`csharp`、`ruby`、`kotlin`）以及运行时/模板目标（`go_runtime`、`namespace_manifest`、`key_map`、`locale_json`、`locale_json_keyed`、`vue_runtime`、`markdown`/`template`）生成原生常量与运行时辅助（Go 的 `MessageKey`、React 的 `I18nProvider`/`useI18n`、Vue 的 `createI18n`/`provideI18n`/`useI18n`、Angular 的 `@Injectable` `I18nService` 等）。配置的目标会在 `add`/`set`/`update`/`generate` 时刷新，并在 check 中检查是否过期。
+- **扫描器：** `ain scan` 将原始 `i18n.M("literal")` 报为错误，将启发式检测到的硬编码 UI/错误文案报为警告；支持 `ai18n-ignore` / `ai18n-ignore-file`、共享忽略规则和 `--strict`。会遮蔽 HTML/JSX `<code>`/`<pre>` 内部文本；跳过 `package` 子句前带标准 `// Code generated ... DO NOT EDIT.` 头的 Go 文件；JSX/Vue 文本或字符串属性中的日期时间占位符 token 不会报告。
+- **代码生成：** 13 个语言目标（`go`、`python`、`javascript`/`js`、`typescript`/`ts`、`react`、`vue`、`angular`、`rust`、`php`、`java`、`csharp`、`ruby`、`kotlin`）以及运行时/模板目标（`go_runtime`、`namespace_manifest`、`key_map`、`locale_json`、`locale_json_keyed`、`vue_runtime`、`markdown`/`template`）生成原生常量与运行时辅助（Go 的 `MessageKey`、React 的 `I18nProvider`/`useI18n`、Vue 的 `createI18n`/`provideI18n`/`useI18n`/`createReactiveI18n`、Angular 的 `@Injectable` `I18nService` 等）。支持 `message_namespace`/`message_scope`/`message_keys`/`message_keys_file` 过滤；配置的目标会在 `add`/`set`/`update`/`generate` 时刷新，并在 check 中检查是否过期。生成消息注释包含全语言 `Translations:` 列表；`.i18n` 元数据注释默认 `compact`（每个带元数据条目一行；`duplicates` 是 `compact` 的兼容别名）；目录派生输出使用跨语言/目标一致的确定性 SHA-256 乱序顺序。
 - **翻译表格：** `export`/`import` CSV/TSV，原子校验，适配电子表格或 AI agent 工作流，保留 tag 与占位符。
 
 ## 语义元数据、批量迁移与诊断
 
-- **可选元数据：** 消息可带 `key`（唯一语义标识）、`context`（区分相同原文）、`description`、`namespace`、`scope`（`frontend`/`backend`/`shared`）。未带元数据时 manifest 与生成输出逐字节保持兼容。借鉴 gettext `msgctxt` 与 Fluent ID：相同英文可以按语境拥有不同译文，无需改写原文。
+- **可选元数据：** 消息可带 `key`（唯一语义标识）、`context`（区分相同原文）、`description`、`namespace`、`scope`（`frontend`/`backend`/`shared`）。写入路径会为无 key 消息自动回填确定性语义 key（保留已有 key），因此 key 映射和元数据注释始终可用；没有其他元数据时其余内容保持不变。借鉴 gettext `msgctxt` 与 Fluent ID：相同英文可以按语境拥有不同译文，无需改写原文。
 - **标识符与 key 映射：** 带 key 的消息用 key 派生变量名（`sync.readiness.title` → `EN_DrFj_sync_readiness_title`）。带 key 目录会输出语义 key 映射（Go `MessageKeys`、JS/TS/React/Vue/Angular `messageKeys`、Python `MESSAGE_KEYS`）；生成的前端运行时 `t()` 同时接受 tag 或语义 key。
 - **精确保留空白：** `Add` / `AddMessage` / `SetTranslation` 保留原文和译文空白；文件/stdin CLI 仅去掉一个末尾换行，除非传入 `--exact`。
 - **批量与迁移：** `ain add --batch-file`（JSON 数组或 NDJSON）和 `ain migrate`（嵌套遗留 JSON）原子校验所有条目，只写一次 manifest/locale/生成文件（线性复杂度），支持 `--dry-run`、`--no-generate`、`--json`。相同 key+source 会被复用，重复执行幂等。
-- **诊断：** `ain doctor [--json]` 做只读健康检查并给出可操作提示；`locations_db: none` 可关闭可选 SQLite 索引，同时 Go 源码扫描仍刷新 manifest 位置。
-- **调研来源：** 参考 gettext（`msgctxt`/`msgmerge`）、Fluent（ID 与值分离）、vue-i18n/i18next（key、命名空间、运行时）、Lingui（显式 ID 与目录）、goi18n（合并流程）以及前端抽取器。其余项（生成 Go runtime、响应式 Vue runtime、namespace 懒加载分块、前端使用扫描、生成器版本头、占位符顺序/ICU 策略）记录在本地计划中。
+- **诊断：** `ain doctor [--json]` 做只读健康检查并给出可操作提示；`locations_db: none` 可关闭可选 SQLite 索引，同时 Go 源码扫描仍刷新 manifest 位置。失效的 `EN_<old-tag>_<slug>` 引用在存在同 locale-code 前缀和 slug 的 manifest 消息时，会附加排序后的 `(did you mean EN_...? ...)` 候选提示。
+- **调研来源：** 参考 gettext（`msgctxt`/`msgmerge`）、Fluent（ID 与值分离）、vue-i18n/i18next（key、命名空间、运行时）、Lingui（显式 ID 与目录）、goi18n（合并流程）以及前端抽取器。早期计划项（生成 Go runtime、响应式 Vue runtime、namespace 懒加载分块、前端使用扫描、生成器版本头、占位符顺序处理）均已实现，见下文运行时与工作流增强。
 
-- **运行时与工作流增强：** 生成的 `go_runtime` 嵌入 manifest/locales 并提供按 scope 过滤的目录视图与翻译辅助；`namespace_manifest` 输出服务器可读的 namespace/key/tag/scope 元数据；Vue 运行时增加响应式 locale、Intl 格式化、`te` 与 `I18nT` 插槽插值；`frontend_source_dirs` 增加前端使用与未知引用检查；`placeholder_order: any` 支持命名占位符自然语序重排且仍严格校验数量；生成文件头携带 schema/seed/version 来源信息。
+- **运行时与工作流增强：** 生成的 `go_runtime` 嵌入 manifest/locales 并提供按 scope 过滤的目录视图与翻译辅助；`namespace_manifest` 输出服务器可读的 namespace/key/tag/scope 元数据；Vue 运行时增加响应式 locale、Intl 格式化、`te` 与 `I18nT` 插槽插值；`frontend_source_dirs` 增加前端使用与未知引用检查；`placeholder_order: any` 支持命名占位符自然语序重排且仍严格校验数量；生成文件头携带 schema/seed/version 来源信息；`go_output` 自包含（按需生成最小 `MessageKey` 类型），`go_runtime` 导出 `Source`/`Text`；Vue 运行时增加全局回退与 `createI18nPlugin`。
 
 ## 分发设计
 
@@ -87,7 +93,7 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/all.i18n (J
 ## 可审查性与不变量
 
 - manifest 是唯一事实来源；locale 文件、生成代码和索引行都由它派生。
-- 1.0.x 系列冻结 tag 与 manifest/locale 格式；不经过格式迁移不得改变 tag/槽位语义。
+- 1.1.x 系列冻结 tag 与 manifest/locale 格式；不经过格式迁移不得改变 tag/槽位语义。
 - 主语言与附加语言对称；不得在代码或 fixture 中硬编码默认目标语言。
 - 除非项目在 init 时明确选择自定义 seed，否则保持默认 seed `ai18n`；修改 seed 会重置全部 tag。
 - 仓库中不得添加 AI 作者身份；提交与发布只署名人类维护者。

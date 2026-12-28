@@ -37,9 +37,14 @@ Facheng Guo (contact link in the README).
   </thead>
   <tbody>
     <tr>
-      <td align="center"><code>1.0.x</code></td>
+      <td align="center"><code>1.1.x</code></td>
       <td align="center">Yes</td>
-      <td align="center">First public release line; the seeded tag format and default seed behavior are frozen.</td>
+      <td align="center">Current release line: plain-string Basic-mode seeds and `ai18n` CLI self-identification; the seeded tag format and default seed behavior are frozen.</td>
+    </tr>
+    <tr>
+      <td align="center"><code>1.0.x</code></td>
+      <td align="center">No</td>
+      <td align="center">Superseded by the 1.1.x line; upgrade for the current behavior and fixes.</td>
     </tr>
     <tr>
       <td align="center"><code>&lt; 1.0.0</code></td>
@@ -55,7 +60,7 @@ generated tag codes or the persisted manifest/locale format cannot be applied in
 place; such a change requires a new format version and a migration path.
 Security fixes in CLI parsing, config loading, table import/export, scanning,
 the SQLite location index, code generation, and packaging can be fixed within
-1.0.x.
+1.1.x.
 
 ## Security model
 
@@ -73,22 +78,22 @@ limited and documented.
 - Do not use `ai18n` tags, seed values, or identifiers as authentication
   tokens, password-reset tokens, API keys, session identifiers, encryption
   keys, or any secret expected to resist an active attacker.
-- Generated `--random-seed` values use handyid Structured Seeds with a 128-bit
-  CSPRNG Master Seed and SHA-256 integrity digest. Default generated seeds use
-  Basic encoding + no-adjacent-identical readability (no checksum, 4–12 chars);
-  opt-in `--seed-profile enhanced` uses checksum + readability (4–16 chars).
-  They are stored in the config `seed` field and `manifest.json`. Treat them as
-  sensitive project metadata and never commit them if your threat model treats
-  the seed as secret. Explicit `--seed` accepts legacy seeds and **unsigned**
-  handyid Structured Seed strings; signature-enabled handyid Structured Seeds
-  (producer-signature feature) are rejected because catalog tags are unsigned.
-  Handyid's Ed25519 Structured Seed signatures are accepted as seed metadata
-  and do not change tag generation. Readability reduces accidental input
-  errors but is not authentication.
-- The seed is a namespace/permutation parameter, not a secret key. Changing or
-  losing the seed resets every tag mapping (and `ain check` fails closed when
-  persisted tags no longer match the seed), but this is integrity against
-  accidental drift, not tamper-proofing.
+- Seeds are plain strings used with handyid Basic mode (4–12-character tags, no
+  checksum, readability, cryptographic mode, or signatures). Generated
+  `--random-seed` values are random 32-character lowercase hex strings; explicit
+  `--seed` accepts any user-provided plain string, while handyid structured
+  seed values (serialized `...HIDSEED1...` form) are rejected. Seeds are stored in the config `seed`
+  field and `manifest.json` and are namespace/permutation parameters, not
+  secrets; there is nothing in a catalog seed that needs confidentiality.
+- The seed is a namespace/permutation parameter, not a secret key. Catalog
+  tags only need to be short deterministic identifiers that are hard to
+  mistype; there is no confidentiality, unpredictability, checksum, or
+  signature requirement. ai18n uses handyid in its most basic mode only
+  (plain string seed, 4–12-character format-v1 tags): structured seed values,
+  Enhanced/checksum profiles, cryptographic mode, and signatures are not
+  supported or needed. Changing or losing the seed resets every tag mapping
+  (and `ain check` fails closed when persisted tags no longer match the seed),
+  but this is integrity against accidental drift, not tamper-proofing.
 
 ### Catalog files and generated code are trusted repository inputs
 
@@ -159,8 +164,9 @@ limited and documented.
   `backend/i18n/locations.sqlite`) is a derived local artifact maintained
   incrementally by `ain update` and `ain watch` using pure-Go
   `modernc.org/sqlite`: unchanged size and nanosecond mtime reuse stored rows
-  without reading content, and SHA-256 content hashes decide whether to
-  re-parse changed files. It is not an authentication store or integrity
+  without reading content when the `index_meta.semantic_keys` extraction
+  fingerprint matches, and SHA-256 content hashes decide whether to re-parse
+  changed files. It is not an authentication store or integrity
   proof; treat it as regenerable cache data. `ain watch` only polls local
   scanned Go file metadata (path, size, nanosecond mtime) and runs the same
   local update when it changes; it makes no network requests.
@@ -179,9 +185,9 @@ limited and documented.
 - `ai18n` wraps handyid's deterministic identifier format; security properties
   and tradeoffs of that format (wrong-seed/cross-seed decoding, no integrity
   checksum in format v1, etc.) are documented in the handyid project. Treat
-  tags as identifiers, not credentials. The optional handyid v1.0.8 producer
-  signature is not used: ai18n catalog tags are unsigned and signature-enabled
-  Structured Seeds are rejected with a clear error.
+  tags as identifiers, not credentials. ai18n uses handyid Basic mode only:
+  structured seed values, checksum/Enhanced profiles, cryptographic mode, and
+  producer signatures are not used from seed values.
 
 ### Human-factors and accessibility
 
@@ -200,7 +206,10 @@ attacks.
   management.
 - The generated files and locale JSON are plain text by design so other tools
   and AI agents can edit them; integrity and access control belong to the
-  surrounding repository, CI, and deployment systems.
+  surrounding repository, CI, and deployment systems. Generated code comments
+  include the primary source and every locale translation for each emitted
+  message (and generated JSON/i18n files contain localized copy), so treat
+  generated source files with the same confidentiality as locale files.
 
 ## Out of scope
 

@@ -78,7 +78,7 @@ Import rules:
 On success the import prints a summary:
 
 ```text
-ain: imported table translations.csv rows=3 changed=6 locales=en-US,fr-FR,it-IT,ja-JP,ko-KR,zh-CN
+ai18n: imported table translations.csv rows=3 changed=6 locales=en-US,fr-FR,it-IT,ja-JP,ko-KR,zh-CN
 ```
 
 With ignored columns it appends ` ignored_columns=one,two`. Import failures
