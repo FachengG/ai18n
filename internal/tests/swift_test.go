@@ -80,8 +80,7 @@ func TestSwiftCodegenAndRuntime(t *testing.T) {
 
 func check(_ condition: Bool, _ message: String) {
     if !condition {
-        fputs("FAILED: \(message)\n", stderr)
-        exit(1)
+        fatalError("FAILED: \(message)")
     }
 }
 
@@ -105,12 +104,27 @@ check(I18n.setLocale("fr-FR") == false, "invalid locale rejected")
 check(I18n.locale == "zh-CN", "invalid locale leaves current")
 check(I18n.catalog("en-US")["DrFj"] == "Saved successfully", "catalog")
 check(I18n.catalogKeyed("zh-CN")["welcome"] == "欢迎，{name}", "catalogKeyed")
-var notified: [String] = []
+final class NotificationLog: @unchecked Sendable {
+    private let lock = NSLock()
+    private var locales: [String] = []
+    func append(_ locale: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        locales.append(locale)
+    }
+    func snapshot() -> [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return locales
+    }
+}
+let notified = NotificationLog()
 let token = NotificationCenter.default.addObserver(forName: I18n.didChangeNotification, object: nil, queue: nil) { note in
     if let locale = note.userInfo?["locale"] as? String { notified.append(locale) }
 }
 check(I18n.setLocale("en-US"), "set en-US")
 NotificationCenter.default.removeObserver(token)
+check(notified.snapshot() == ["en-US"], "notification")
 print("OK runtime")
 `)
 	build := exec.Command(swiftc, "-swift-version", "6", "I18n.swift", "main.swift", "-o", "probe")
