@@ -45,6 +45,8 @@ for complete runtime examples per stack.
 | `csharp` | `cs`, `c#` | — | Yes | Yes (default `Messages`) | `public const string EN_DrFj_hello_world = "DrFj";` in `public static class` |
 | `ruby` | `rb` | — | — | — | `EN_DrFj_hello_world = "DrFj"` (top-level) |
 | `kotlin` | `kt` | Yes | — | Yes (default `Messages`) | `const val EN_DrFj_hello_world = "DrFj"` in `object` |
+| `swift` | — | — | — | Yes (default `Messages`) | `public static let <PRIMARY>_DrFj_hello_world = "DrFj"` (e.g. `EN_...` for en-US, `CN_...` for zh-CN) in `enum` + self-contained Foundation-only `I18n` runtime with embedded catalog (`I18n.t`, locale switching, interpolation) for macOS/AppKit/SwiftUI apps |
+| `apple_strings` | — | — | — | Yes (strings table, default `Localizable`; use `InfoPlist` for `InfoPlist.strings`) | Apple `.strings` files for all locales (or one with `--locale`): `<out>/<locale-dir>.lproj/<Class>.strings` (Apple directory aliases by default, e.g. `en.lproj`/`zh-Hans.lproj`) or a `{locale}`/`{locale_dir}` output pattern |
 | `go_runtime` | — | Yes (default `i18n`) | — | — | Self-contained Go runtime with inline manifest/locale data (`Translate`, `TranslateForScope`, `Catalog`, `CatalogForScope`, `CatalogKeyed`, `CatalogSHA256`, `ServerContractVersion`, `MessageKey`) |
 | `namespace_manifest` | — | — | — | — | JSON `{schema_version, source_locale, namespaces: [{name, messages, locales, locale_hashes}]}` grouped by namespace |
 | `key_map` | — | — | — | — | TS `export const messageKeys` (semantic key -> tag) plus `resolveMessageKey` for shared lazy chunks |
@@ -54,8 +56,11 @@ for complete runtime examples per stack.
 
 Every target accepts optional `message_namespace` (comma-separated names/globs;
 `*` = all; unset namespace is `default`), `message_scope`
-(`frontend`/`backend`/`shared`, strict: unset-scope messages are excluded when
-set), and `message_keys` filters. `message_keys` accepts a comma-separated
+(`frontend`/`backend`/`shared`: `frontend` and `backend` include `shared`,
+`shared` matches only shared, unset-scope messages are excluded when set),
+`exclude_shared` (drop `shared`-scoped messages in addition to the other
+filters; combine with `message_scope: frontend` for strict frontend-only web
+bundles with no native/shared leakage), and `message_keys` filters. `message_keys` accepts a comma-separated
 string or a YAML/JSON list of strings containing semantic-key/tag exact values
 or `path.Match` globs (`*` = all; a pattern matches when it matches the
 message's semantic key or stable tag). For long exact allowlists, the config
@@ -64,9 +69,41 @@ root; one or more comma-separated patterns per line, blank lines and
 `#` comment lines ignored; mutually exclusive with `message_keys`). All filters
 combine with AND, work in config targets, and apply to one-off `ain generate`
 via `--message-namespace` / `--message-scope` / `--message-keys` /
-`--message-keys-file`. A YAML/JSON list form must be non-empty
-(`message_keys must not be an empty list`); omit the field or use an empty
-string for no filter.
+`--message-keys-file` / `--exclude-shared` / `--allow-empty`. A YAML/JSON list
+form must be non-empty (`message_keys must not be an empty list`); omit the
+field or use an empty string for no filter. A filtered target that selects
+zero messages fails generation and `ain check` unless `allow_empty: true` (or
+`--allow-empty`) is set, catching mismatched scope/namespace filters early. The
+full error appends migration guidance:
+`target <lang> (<output>) filter selected 0 messages; check message_scope/message_namespace/message_keys/exclude_shared or set allow_empty: true (--allow-empty); if a message namespace/scope/key change emptied this target, update the target's message_namespace/message_scope/message_keys accordingly (empty-target guard triggered by this batch) — migrate in two steps with ain add --batch-file ... --no-generate, update the target config, then run ain update`.
+`allow_empty: true` is only a temporary escape hatch: because the guard rejects
+atomically, a one-step batch that changes message metadata fails when the old
+target filter matches zero messages. Migrate in two steps: (1) update metadata
+with `ain add --batch-file moves.json --no-generate` (batch items select
+existing messages by `tag`/`unid`, or by `key` with matching
+`source`/`context`, for example
+`[{"tag":"DrFj","namespace":"macapp_resources","usage":"resource"}]`;
+`--no-generate` skips codegen targets while still updating manifest/locales/Go
+output); (2) update the target's
+`message_namespace`/`message_scope`/`message_keys`, then run `ain update` to
+regenerate the targets (if `go_output` is also affected, disable it with
+`go_output: none` before step 1 or update its
+`go_output_scope`/`go_output_namespace` first, because `--no-generate` still
+refreshes Go output and `go_output` has no `allow_empty` bypass). `go_output` has its own zero-filter error
+`go_output filter selected 0 messages (go_output_scope="...", go_output_namespace="..."); check the filter; if a message namespace/scope change emptied go_output, update go_output_scope/go_output_namespace accordingly (empty-target guard triggered by this batch) or disable go_output with go_output: none`
+(no `allow_empty` bypass). `message_keys` matches semantic keys
+or stable tags only, not `strings_key`. When web targets (`javascript`/`js`,
+`typescript`/`ts`, `react`, `vue`, `angular`, `key_map`, `locale_json`,
+`locale_json_keyed`, `namespace_manifest`; `vue_runtime` is runtime-only and
+does not count) are configured in
+`generate`, `ain check` validates static references in `frontend_source_dirs`
+web sources against the union of messages included by those targets after
+their filters; Swift sources validate against configured `swift` targets. A
+static reference to a frontend-visible message excluded by every relevant
+target fails closed (naming the key/identifier, tag, scope, category, and
+target labels/filters), while excluded dynamic-key literals do not violate and
+do not mark messages used. Without relevant targets, the previous
+visible-scope behavior applies.
 
 Tag examples use the built-in stable default seed `ai18n`; a custom seed
 changes every suffix. The `<PRIMARY>` segment uses
@@ -76,8 +113,13 @@ column. Target language names and aliases are matched case-insensitively.
 
 All targets use `<PRIMARY>_<UNID>_<slug>` with a lowercase slug, including
 constant-style targets such as `rust`, `php`, `java`, `csharp`, `ruby`, and
-`kotlin`. The default Go `go_output` uses the same naming with `MessageKey`
-variables carrying `{source, tag}`. See
+`kotlin`, `swift`. The default Go `go_output` uses the same naming with `MessageKey`
+variables carrying `{source, tag}`. Slugs derived from message keys or source
+text are capped at 8 words / 64 runes; auto-derived semantic key slugs are
+bounded separately by config `key_max_length` (`8..64` when set; `0`/omitted selects the default 64), while
+explicit `--key` values are never truncated. Prefer explicit semantic keys
+(short, stable identifiers) — or lower `key_max_length` — to avoid very long
+auto-derived keys and generated identifiers. See
 [`technical.md`](technical.md#variable-name-derivation) for naming rules.
 
 Generated outputs use a deterministic pseudo-random display order instead of
@@ -89,7 +131,7 @@ keys visually:
   order, regeneration is byte-for-byte deterministic, and adding new keys does
   not reorder existing keys relative to each other.
 - Generic `generate` targets (Go, Python, JavaScript/TypeScript, React, Vue,
-  Angular, Rust, PHP, Java, C#, Ruby, Kotlin, `key_map`, and
+  Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift, `key_map`, and
   `namespace_manifest` messages) render messages in shuffled tag order.
   `locale_json` and `locale_json_keyed` JSON objects use the same shuffled tag
   order (not Go map lexicographic order), and `namespace_manifest` nested
@@ -140,13 +182,18 @@ handwritten runtime such as `examples/vue/backend/i18n/i18n.go` defines
 compiles without duplicate declarations.
 Pairing `go_output` with `go_runtime` is still recommended for the helper
 functions (`M`, `Text`/`Source`, translation helpers); see
-[`integration.md`](integration.md#go-runtime-glue). `ain check` rejects raw
+[`integration.md`](integration.md#go-runtime-glue) and, for a separate Go module
+or Wails desktop shell sharing the catalog, the
+[Wails-style shell recipe](integration.md#separate-go-module--wails-style-shell)
+(`message_namespace`/`go_output_namespace` filtering, `message_scope`,
+`exclude_shared` for web bundles, `go_source_dirs`/`frontend_source_dirs`).
+`ain check` rejects raw
 `i18n.M("literal")` calls in scanned Go source files.
 
 **Hover comments with all translations:** generated message comments for
 `go_output` (`messages_gen.go`) and every codegen target that emits message
 comments (`go`, `python`, `javascript`, `typescript`, `react`, `vue`,
-`angular`, `rust`, `php`, `java`, `csharp`, `ruby`, `kotlin`) append a
+`angular`, `rust`, `php`, `java`, `csharp`, `ruby`, `kotlin`, `swift`) append a
 single-line `Translations: ...` list containing the primary-language source
 and every locale translation, so hovering `i18n.EN_H3JT_deletion_time` in
 `i18n.Text(i18n.EN_H3JT_deletion_time)` shows all languages directly, for
@@ -332,6 +379,282 @@ object Messages {
 ```
 
 `package` and `class` are optional (`Messages` is the default object name).
+
+### Swift (`swift`)
+
+The `swift` target generates one self-contained file for macOS apps
+(AppKit/SwiftUI) and command-line tools. It has no package dependencies and
+imports only `Foundation`. Filter native messages with `message_namespace` /
+`message_scope` so the Swift binary does not embed web-only copy (for example
+Vue-only dashboard strings) and unused-message diagnostics stay quiet:
+
+```yaml
+generate:
+  - language: swift
+    output: macapp/Sources/Nova/I18n.swift
+    class: Messages
+    message_namespace: "macapp,common"
+    message_scope: shared
+```
+
+Filters combine with AND. `message_scope: shared` keeps only `shared`-scoped
+messages, while `message_scope: backend` keeps `backend` and `shared` messages;
+use `shared` only when messages that native code needs are actually scoped
+`shared` in the manifest. If an existing catalog stores all UI copy as
+`frontend`-scoped (for example Nova v0.2 before splitting native messages),
+either omit `message_scope` and select native messages with `message_namespace`
+/ `message_keys` / `message_keys_file`, or move the native messages to `shared`
+scope first — otherwise generation fails with `target swift (...) filter
+selected 0 messages` and the migration hint (`allow_empty: true` is only a
+temporary escape hatch; use the two-step metadata migration above when moving
+messages between namespaces/scopes). Resource-only messages kept in a dedicated
+namespace (for example `macapp_resources` with `usage: "resource"`) stay out of
+the Swift runtime target when its `message_namespace` filter is `macapp,common`;
+`ain doctor` warns when a runtime target includes `usage=resource` messages.
+`message_namespace` likewise matches the namespaces that actually exist in your
+manifest (use `*` or your own `macapp`/`common` namespaces once declared).
+
+Generated shape (catalog data abbreviated; source locale `zh-CN`):
+
+```swift
+// Code generated by ai18n for swift. DO NOT EDIT.
+// ai18n schema=1 seed=ai18n version=...
+
+import Foundation
+
+public enum Messages {
+    // 谢谢. Translations: zh-CN="谢谢"; en-US="Thank you".
+    public static let CN_JehP_thank_you = "JehP"
+
+    // 欢迎，{name}. Translations: zh-CN="欢迎，{name}"; en-US="Welcome, {name}".
+    public static let CN_JF34_welcome_name = "JF34"
+}
+
+public enum I18n {
+    public static let sourceLocale: String = "zh-CN"
+    public static let locales: [String] = ["zh-CN", "en-US"]
+    public static let didChangeNotification = Notification.Name("ai18n.didChangeLocale")
+    public static var locale: String { get { ... } set { ... } }
+    public static func setLocale(_ locale: String) -> Bool
+    public static func resetLocale() -> String
+    public static func translate(_ value: String, locale: String? = nil) -> String
+    public static func t(_ key: String, _ params: [String: Any] = [:]) -> String
+    public static func t(_ key: String, locale: String, params: [String: Any] = [:]) -> String
+    public static func interpolate(_ text: String, _ params: [String: Any] = [:]) -> String
+    public static func catalog(_ locale: String? = nil) -> [String: String]
+    public static func catalogKeyed(_ locale: String? = nil) -> [String: String]
+}
+```
+
+- Generated constant names use the format `<PRIMARY>_<tag>_<slug>`. The prefix
+  derives from the catalog source locale: `zh-CN` yields `CN_...` (for example
+  `Messages.CN_JehP_thank_you`), `en-US` yields `EN_...`
+  (`Messages.EN_JehP_thank_you`), and `manifest.locale_codes` can override the
+  token (for example mapping a locale to `EN`).
+- `class` is optional and names the constants enum (default `Messages`);
+  `I18n` is reserved for the generated runtime type.
+- The manifest and every locale catalog are embedded as JSON (UTF-8 safe,
+  deterministic shuffled order), so the generated file works inside a
+  standalone `.app` without `.lproj` resources or any build-time resource copy.
+  This runtime covers Swift code literals only. `Localizable.strings` /
+  `InfoPlist.strings` can be generated separately with the `apple_strings`
+  target below; any `Info.plist` keys referenced by `InfoPlist.strings` still
+  need matching keys and localized `.lproj` resources declared in the app
+  bundle (see the Apple `.strings` recipe in
+  [`integration.md`](integration.md#apple-strings--infopliststrings)).
+- Default active locale follows `Locale.preferredLanguages` /
+  `Bundle.main.preferredLocalizations`, matched against catalog locales with
+  BCP-47 normalization (for example `zh-Hans-CN` → `zh-CN`, `en` → `en-US`).
+  `setLocale`/`locale`/`resetLocale` switch languages at runtime and post
+  `I18n.didChangeNotification` (object and `userInfo["locale"]` carry the
+  resolved locale) so AppKit/SwiftUI views can refresh; `setLocale` returns
+  `false` for unknown locales without changing the current selection.
+- Lookups accept a generated constant (`Messages.CN_...` for a `zh-CN` source
+  catalog, or `Messages.EN_...` for an `en-US` source catalog), a semantic key
+  (`I18n.t("welcome")`), or a unique source text. Missing translations fall
+  back to the primary locale, then to the source text; unknown values are
+  returned unchanged. `{name}` placeholders are interpolated from the params
+  dictionary; unknown placeholders stay intact.
+- Generated constants and runtime are compatible with Swift 6 strict
+  concurrency (`-swift-version 6`); locale state is lock-protected.
+- Convert Swift interpolation to catalog placeholders. A Swift string such as
+  `"可稍后再试：\(error.localizedDescription)"` cannot be stored literally in
+  the catalog; add a semantic source with a named placeholder
+  (`"可稍后再试：{detail}"`) and pass the expression as a parameter:
+  `I18n.t(Messages.CN_xxxx_retry_later, ["detail": error.localizedDescription])`
+  (semantic-key form: `I18n.t("retry.later", ["detail": expr])`). Note that the
+  runtime interpolates parameters with `String(describing:)`, so
+  formatting-sensitive values (numbers, dates, custom types) may differ from
+  Swift string interpolation; format them before passing.
+- AppKit/SwiftUI language switching: map the app's saved language preference
+  (`zh` → `zh-CN`, `en` → `en-US`) and call `I18n.setLocale(...)` before
+  building windows/menus (do not rely only on `Locale.preferredLanguages`).
+  On change, call `I18n.setLocale(...)` and/or observe
+  `I18n.didChangeNotification`, then re-apply every AppKit title, label, menu,
+  alert, and running-modal copy — AppKit controls do not auto-refresh. Prefer
+  full tags over short prefixes to avoid ambiguity when more locales are added.
+- Multiline (`"""..."""`) and raw (`#"..."#`) Swift strings are skipped by
+  `ain scan` by default because they usually hold templates or embedded HTML.
+  Set config `scan_swift_multiline: true` to opt in; user-facing multiline/raw
+  strings are then reported as `swift_multiline_string` (suppressible via
+  `scan_ignore_kinds`), or mark the file with `ai18n-ignore-file` when needed.
+  See [`integration.md`](integration.md#swift--macos-apps-appkit-and-swiftui)
+  for the Swift scanner heuristic boundaries (localized helper calls,
+  String/String?-returning helper returns, NSError keys, LocalizedError).
+- Example AppKit usage:
+
+```swift
+func applyLanguagePreference(_ code: String) {
+    // Saved preference "zh"/"en" -> full catalog tags.
+    I18n.setLocale(code == "zh" ? "zh-CN" : "en-US")
+}
+
+// At launch, set the locale before building windows/menus.
+applyLanguagePreference(UserDefaults.standard.string(forKey: "uiLanguage") ?? "en")
+button.title = I18n.t(Messages.CN_JehP_thank_you)
+greetingLabel.stringValue = I18n.t(Messages.CN_JF34_welcome_name, ["name": "小明"])
+
+NotificationCenter.default.addObserver(forName: I18n.didChangeNotification, object: nil, queue: .main) { _ in
+    // AppKit controls do not refresh automatically: re-apply all titles,
+    // labels, menus, alerts, and running-modal copy here.
+    reloadLocalizedControls()
+}
+```
+
+### Apple `.strings` (`apple_strings`)
+
+The `apple_strings` target generates Apple `.strings` resource files
+(`Localizable.strings` by default; `InfoPlist.strings` with `class: InfoPlist`)
+for every locale (or one locale with `locale`/`--locale`):
+
+```yaml
+generate:
+  - language: apple_strings
+    output: macapp/Resources            # directory: <out>/<locale-dir>.lproj/<Class>.strings
+    class: Localizable                  # default Localizable; use InfoPlist for InfoPlist.strings
+    message_namespace: "macapp,common"  # same filters as other targets
+    message_scope: shared
+  - language: apple_strings
+    output: macapp/Resources            # e.g. en.lproj/InfoPlist.strings, zh-Hans.lproj/InfoPlist.strings
+    class: InfoPlist
+    message_keys: "app.display_name,camera.usage_description" # semantic keys/tags, not strings_key
+  - language: apple_strings
+    output: macapp/Resources/{locale_dir}.lproj/Localizable.strings
+    locale_dirs:                        # optional per-target locale directory overrides
+      en-US: en-GB
+      zh-CN: zh-Hans-CN
+```
+
+Per-message Apple keys use optional manifest metadata `strings_key` (set with
+`ain add --strings-key CFBundleDisplayName`, batch JSON `strings_key`, or `ain
+edit-source --key ... --strings-key ...`):
+
+```bash
+ain add "Nova" --key app.display_name --strings-key CFBundleDisplayName \
+  --translation zh-CN="诺娃"
+ain add "Used to scan QR codes" --key camera.usage_description \
+  --strings-key NSCameraUsageDescription \
+  --translation zh-CN="用于扫描二维码"
+ain edit-source --key app.display_name --strings-key CFBundleName --json
+```
+
+One-off CLI:
+
+```bash
+ain generate --language apple_strings --out macapp/Resources
+ain generate --language apple_strings \
+  --out 'macapp/Resources/{locale}.lproj/Localizable.strings'
+ain generate --language apple_strings \
+  --out 'macapp/Resources/{locale_dir}.lproj/InfoPlist.strings' --class InfoPlist
+ain generate --language apple_strings --out macapp/Resources --locale zh-CN
+```
+
+- **Output path:** `output`/`--out` is either a directory (files written to
+  `<out>/<locale-dir>.lproj/<Class>.strings`) or a pattern containing
+  `{locale}` and/or `{locale_dir}`. `{locale}` inserts the raw locale tag
+  (useful only when you explicitly want raw names such as `{locale}.lproj`);
+  `{locale_dir}`
+  inserts the mapped directory alias. Built-in directory aliases map Apple-style
+  locales (for example `en-US` → `en`, `zh-CN`/`zh-SG` → `zh-Hans`,
+  `zh-TW`/`zh-HK` → `zh-Hant`, `ja-JP` → `ja`, `ko-KR` → `ko`, `es-ES` → `es`,
+  `fr-FR` → `fr`, `sr-Latn-RS` → `sr-Latn`); other locales fall back to the
+  language subtag (or language-script). Directory output and `{locale_dir}`
+  therefore produce Xcode-ready `en.lproj`, `zh-Hans.lproj`, `zh-Hant.lproj`,
+  `ja.lproj`, etc. by default.
+- **`locale_dirs`:** config targets may set `locale_dirs` (locale tag → safe
+  directory name without path separators) to override a built-in or fallback
+  alias, for example `locale_dirs: {"en-US":"en-GB","zh-CN":"zh-Hans-CN"}`.
+  `locale_dirs` is only valid on `apple_strings` targets; keys must be valid
+  locale tags and values are restricted to safe directory names (letters,
+  digits, `_`, `.`, `-`; not `.` or `..`). If two locales resolve to the same
+  output path (for example `en-US` and `en-GB` both using the built-in `en`
+  alias), rendering fails with `apple_strings: locales ... map to the same
+  output path ...; set locale_dirs to give them distinct locale directories`.
+- **Locales:** without `locale`/`--locale`, all existing locales are generated
+  in deterministic order: primary locale first, then `locale_order`, then
+  remaining locales sorted. `--locale` restricts output to that one locale
+  (an unknown locale is an error).
+- **Keys and values:** each `.strings` key is the message's `strings_key` when
+  set, else its semantic `key`, else the generated tag (`strings_key` → `key` →
+  `tag`). This lets `InfoPlist.strings` use Apple keys such as
+  `CFBundleDisplayName`, `NSCameraUsageDescription`, and
+  `NSLocationWhenInUseUsageDescription` without changing semantic keys or
+  message filters. `strings_key` must be 1–128 characters starting with an
+  ASCII letter or digit followed by letters, digits, `_`, `.`, `:`, `/`, or
+  `-`, and unique across the manifest (`duplicate manifest message strings_key
+  ...`); omitted/empty is valid, while a blank `--strings-key` CLI value is
+  rejected. `MessageInfo`/`ManifestMessage` JSON and metadata comments include
+  `strings_key`. Message selection filters
+  (`message_keys`, `message_keys_file`) still match semantic keys or stable
+  tags, not `strings_key`, so select `InfoPlist` entries by their semantic
+  keys/tags or filter appropriately. Values are the locale translation with
+  canonical source fallback when the translation is missing/empty (the primary
+  locale always uses the canonical source). Duplicate final keys in the
+  filtered set are an error (`apple_strings: duplicate key "..."`). Filters
+  (`message_namespace`, `message_scope`, `message_keys`,
+  `message_keys_file`, `exclude_shared`, `allow_empty`) apply as for every
+  other target. Resource-only InfoPlist entries are easiest to isolate in a
+  dedicated namespace (for example `macapp_resources` with `usage: resource`)
+  and an `apple_strings` target filtered to that namespace. If a batch moves
+  entries into that namespace while the old target still filters the old
+  namespace, the empty-target guard rejects the batch atomically; migrate in
+  two steps: `ain add --batch-file moves.json --no-generate`, update the
+  target's `message_namespace`/`message_scope`/`message_keys`, then run `ain
+  update`. `allow_empty: true` is only a temporary escape hatch. See the Apple
+  recipe in [`integration.md`](integration.md#apple-strings--infopliststrings).
+- **Escaping:** keys and values escape backslash, double quote, newline, CR,
+  and tab (`\\`, `\"`, `\n`, `\r`, `\t`). Generated comments carry the source
+  text (newlines collapsed, `*/` separated) and a provenance header
+  (`// Code generated by ai18n for apple_strings. DO NOT EDIT.` plus
+  `// ai18n schema=1 seed=<seed> version=<version>`).
+- **Usage and unused/prune:** messages selected by any configured
+  `apple_strings` target (after `message_scope`, `message_namespace`, and
+  `message_keys`/`message_keys_file` filters) automatically count as used and
+  are excluded from `ain check` unused counts/`unused_tags`/`unused_keys`,
+  `ain doctor` unused warnings, and `ain remove --prune-unused`, because
+  generated `.strings` resources have no static code references. InfoPlist
+  strings therefore do not need fake Swift references, and
+  `remove --prune-unused` will not delete them. For other resource-only
+  messages (for example `markdown`/`template` or manual `.strings` keys),
+  mark them explicitly with `usage: "resource"` via `ain add --usage resource`,
+  batch JSON `usage`, or `ain edit-source --key ... --usage resource` (empty
+  clears; invalid values fail with `invalid message usage ... (expected
+  resource or empty)`); those messages are likewise treated as used and
+  protected from pruning. `MessageInfo`/`ManifestMessage` JSON and `.i18n`
+  metadata comments include `usage`, and `ain edit-source` reports
+  `old_usage`/`new_usage`/`usage_changed`. `ain doctor` adds a non-fatal
+  warning when a runtime codegen target includes `usage: resource` messages:
+  `generate target <lang> (<output>) includes N usage=resource message(s) (<tags>); resource-only messages usually belong in resource targets such as apple_strings — use a dedicated namespace or message_namespace/message_scope/message_keys filters to keep them out of runtime output`.
+  Runtime targets covered are `go`, `go_runtime` (alias `go-runtime`), `python`, `javascript`/`js`,
+  `typescript`/`ts`, `react`, `vue`, `vue_runtime` (alias `vue-runtime`), `angular`, `rust`, `php`,
+  `java`, `csharp`/`cs`/`c#`, `ruby`/`rb`, `kotlin`/`kt`, `swift`, and built-in
+  `go_output` when enabled; resource/data targets (`apple_strings`, `markdown`, `template`,
+  `locale_json`, `locale_json_keyed`, `namespace_manifest`, `key_map`) do not
+  trigger it.
+- **Freshness and JSON:** `ain check` validates every generated `.strings`
+  file for freshness, and `ain generate --json` lists every generated path in
+  `generated`. `InfoPlist.strings` entries still require matching keys in
+  `Info.plist` and localizations declared in the app bundle.
 
 ## React runtime helpers
 
@@ -720,7 +1043,7 @@ direction in your app shell as with React.
 ## Runtime lookup for backends
 
 Backend targets (`go` generic, `python`, `javascript`, `typescript`, `rust`,
-`php`, `java`, `csharp`, `ruby`, `kotlin`) emit constants whose values are the
+`php`, `java`, `csharp`, `ruby`, `kotlin`, `swift`) emit constants whose values are the
 stable tags (`"DrFj"`). Load the matching `locales/<locale>.json` map at
 runtime and look up the tag value, falling back to the primary locale. The
 generated constant names keep call sites readable; the tag values are what the
@@ -731,7 +1054,7 @@ For Go, prefer the `go_output` `MessageKey` mode with the runtime glue in
 `MessageKey` variables plus `i18n.M(...)` / `i18n.Translate(...)` (or a
 `go_runtime` target) type-check references at compile time. For a quick Python runtime example, see
 [`TUTORIAL.md`](TUTORIAL.md#python--flask); for Node.js/Express, Rust,
-PHP, Java, C#, Ruby, and Kotlin examples, see the rest of Part 3 in
+PHP, Java, C#, Ruby, Kotlin, and Swift examples, see the rest of Part 3 in
 [`TUTORIAL.md`](TUTORIAL.md#part-3--generate-interfaces-for-common-stacks).
 
 ## One-off generation
@@ -754,12 +1077,20 @@ ain generate --language csharp --out src/I18n/Messages.cs \
 ain generate --language ruby --out lib/i18n/messages.rb
 ain generate --language kotlin --out src/main/kotlin/com/example/i18n/Messages.kt \
   --package com.example.i18n --class Messages
+ain generate --language swift --out macapp/Sources/PersonalGarmin/I18n.swift \
+  --class Messages
+ain generate --language apple_strings --out macapp/Resources \
+  --class Localizable --locale en-US
+ain generate --language apple_strings \
+  --out 'macapp/Resources/{locale_dir}.lproj/InfoPlist.strings' --class InfoPlist
 ```
 
 Aliases work too (`--language js`, `--language ts`, `--language cs`,
 `--language c#`, `--language rb`, `--language kt`). Options: `--package` for
-Go/Java/Kotlin, `--namespace` for PHP/C#, `--class` for PHP/Java/C#/Kotlin.
-`--output` is an alias for `--out`.
+Go/Java/Kotlin, `--namespace` for PHP/C#, `--class` for
+PHP/Java/C#/Kotlin/Swift and the `apple_strings` table name, `--locale` for
+`locale_json`/`locale_json_keyed`/`markdown` and to restrict `apple_strings` to
+one locale. `--output` is an alias for `--out`.
 
 With no `--language`, `ain generate` refreshes the Go `MessageKey` output
 (when enabled) and every target configured under `generate`. If neither is
@@ -775,7 +1106,7 @@ path, err := m.Generate(ai18n.CodegenOptions{
 	Output:    "frontend/src/i18n/messages.ts",
 	Package:   "",        // go/java/kotlin
 	Namespace: "",        // php/csharp
-	Class:     "",        // php/java/csharp/kotlin
+	Class:     "",        // php/java/csharp/kotlin/swift
 })
 
 // Go output (when enabled) + every configured generate target
@@ -813,7 +1144,7 @@ output path.
   - `Catalog(locale)` (tag -> text with empty-translation fallback to source), `CatalogKeyed(locale)` (semantic key -> text)
   - `CatalogForScope(locale, scope)` (strict: only messages with scope matching or `shared`; unset scope is excluded; empty scope returns full catalog)
   - `CatalogSHA256(locale)`, `CatalogForScopeSHA256(locale, scope)`, `ServerContractVersion(scope)` / `ContractVersion(scope)` (deterministic SHA-256 hashes for signing/caching server payloads), `Interpolate`, `T`
-  - Filter support: `message_scope: backend` embeds only backend/shared messages and their locale values (frontend copy is not compiled into the binary); `message_namespace` further narrows the embedded data.
+  - Filter support: `message_scope: backend` embeds only backend/shared messages and their locale values (frontend copy is not compiled into the binary); `exclude_shared: true` additionally drops shared native copy, and `message_namespace` further narrows the embedded data. Pair `go_output` (constants in the same package) with `go_runtime` (helpers) for a separate Go module; see [`integration.md`](integration.md#separate-go-module--wails-style-shell).
   - Custom translator integration (extension hook): there is no built-in pattern/fragment helper; keep app-specific `Localize`/`TranslateLabel` helpers in a thin adapter over the supported extension hooks `Messages()`, `Catalog(locale)`, `CatalogForScope(locale, "backend")`, or `CatalogKeyed(locale)` rather than regenerating the custom runtime; `ServerContractVersion`/`CatalogSHA256` provide contract hashes for client/server checks. See the worked adapter example in [`integration.md`](integration.md#go-runtime-glue).
 - **`namespace_manifest`** (`generate --language namespace_manifest --out frontend/src/i18n/namespaces.json`, optionally filtered by `message_namespace`/`message_scope`) emits:
   ```json
@@ -895,5 +1226,7 @@ canonical string escaping above (or an equivalent helper in your language) when 
 - **Semantic key maps** are emitted for every message now that all messages carry a semantic key: Go `MessageKeys`, Python `MESSAGE_KEYS`, JS/TS/React/Vue/Angular `messageKeys`; generated frontend runtimes resolve either a tag or a semantic key. Messages added without `--key` (and existing unkeyed messages on `ain add`/`ain update`/`ain convert`) receive a deterministic derived key automatically — see [`configuration.md`](configuration.md#message-metadata-and-automatic-keys).
 - **Frontend runtime parity**: Vue includes `resolveLocale`/`normalizeLocale`, `setLocale`, `te`, Intl `formatDate`/`formatNumber`/`formatRelativeTime`, reactive `createReactiveI18n`/`provideReactiveI18n`/`useReactiveI18n`, `I18nT` with `keypath` alias, `createVueI18nCompat`, global fallback `setGlobalI18n`/`clearGlobalI18n`, `createI18nPlugin`, and optional `I18nOptions.resolveKey`. All frontend runtimes accept both tag-keyed and key-keyed catalogs (fallback to the raw key).
 - **Provenance header**: generated code files (all targets carrying a `Code generated` header) include a second header line `ai18n schema=1 seed=<seed> version=<version>` (CLI injects its version; library default is `dev`, configurable via `Manager.GeneratorVersion`). Freshness checks ignore only that version token so dev/tagged binaries accept the same generated files while body changes are still caught; set config `generated_version` (a single non-empty token) to pin the header version and keep local/private rebuilds from dirtying generated files. `ain check --json` reports the effective version as `generator_version`; `doctor --json` reports it as `version` (plus `generator_version`, `generator_version_source`, `cli_version`, `generated_version_pinned`) and `status --json` reports the same provenance fields. When every file changed by `update` differs only in its provenance version token, the human summary appends `(provenance version header only)` and JSON reports `provenance_only: true`.
+- **Output coverage warnings:** `ain doctor` reports non-fatal `warnings` when a codegen target's output directory falls outside `scan_dirs`, when frontend-language targets (`swift`, `ts`/`typescript`, `js`/`javascript`, `react`, `vue`, `vue_runtime` (alias `vue-runtime`), `angular`) are not covered by `frontend_source_dirs`, or when Go/`go_runtime` targets are not covered by `go_source_dirs` (default `backend`, `cmd`). `apple_strings` targets are excluded from both `scan_dirs` and `frontend_source_dirs` coverage warnings: generated `.strings` outputs are resources, not scan roots with code references, and freshness is checked by `ain check`; do not add `macapp/Resources` to those lists for them. Warnings do not affect `doctor` `ok` or exit code. `scan_dirs` defaults to the project root (so omitting it yields no scan warnings); `frontend_source_dirs` scans TS/TSX/JS/JSX/MJS/CJS/Vue/Swift only, and Go usage requires `go_source_dirs`. Doctor also warns when configured `frontend_skip_dirs` hide subdirectories containing frontend sources, when a runtime codegen target (`go`, `go_runtime` (alias `go-runtime`), `python`, `javascript`/`js`, `typescript`/`ts`, `react`, `vue`, `vue_runtime` (alias `vue-runtime`), `angular`, `rust`, `php`, `java`, `csharp`/`cs`/`c#`, `ruby`/`rb`, `kotlin`/`kt`, `swift`) or built-in `go_output` includes `usage=resource` messages (`generate target <lang> (<output>) includes N usage=resource message(s) (<tags>); resource-only messages usually belong in resource targets such as apple_strings — use a dedicated namespace or message_namespace/message_scope/message_keys filters to keep them out of runtime output`; resource/data targets `apple_strings`, `markdown`, `template`, `locale_json`, `locale_json_keyed`, `namespace_manifest`, and `key_map` do not trigger it), when the manifest has `removed_slots` tombstones and a pinned `generated_version` base semver is older than `1.2.0`, or when unused messages exist (with `ain remove --prune-unused --dry-run` guidance; messages with `usage: resource` and messages selected by `apple_strings` targets are excluded from that count).
+- **Frontend scanning and target filters:** `frontend_source_dirs` built-in skips are only test/build/vendor/output directories (`tests`, `test`, `Tests`, `__tests__`, `e2e`, `dist`, `build`, `node_modules`, `vendor`, `coverage`, `testdata`, `__pycache__`) and dot directories; application folders such as `web/src/rpc` and `web/src/db` are scanned. `frontend_skip_dirs` adds base names, and doctor warns when a configured skip hides frontend source files. Generated `_pb.ts`/`_pb.js` and `*_connect.ts`/`.js`/`.mjs`/`.cjs` files are skipped (`_grpc_web_pb` already ends `_pb`); exclude other generated trees (for example `web/src/grpc/gen/**`) with `ignore` (shared by frontend scanning and `ain scan`) or `scan_ignore` (`ain scan` only), which support trailing `/**`; `generated_file_patterns` accepts base-name/root-relative `path.Match` globs (`*` does not cross `/`). When web targets are configured, static web references are validated against the union of messages included by those targets' filters (and Swift references against configured `swift` targets); a visible message excluded by every relevant target fails Check, while excluded dynamic-key literals do not violate and do not mark messages used.
 - **Stale generated identifiers:** when a manifest tag changes (for example after changing the seed), `ain check` and `ain update` stay fail-closed on stale Go `EN_<old-tag>_<slug>` variables and `frontend_source_dirs` unknown `EN_...` identifiers, and append a candidate hint `(did you mean EN_<new-tag>_<slug>? the catalog seed changed; generated variable names use the new tag)` when the manifest contains a message with the same locale-code prefix and slug. Multiple candidates are listed in sorted order (up to three; extra matches are
 shown as `...`); unrelated unknown identifiers get no hint.

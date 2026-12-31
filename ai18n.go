@@ -66,6 +66,42 @@ type RenameMapping = core.RenameMapping
 // ConvertOptions configures Manager.ConvertWithOptions.
 type ConvertOptions = core.ConvertOptions
 
+// SetSourceLocaleReport summarizes Manager.SetSourceLocale.
+type SetSourceLocaleReport = core.SetSourceLocaleReport
+
+// SetSourceLocaleOptions configures Manager.SetSourceLocaleWithOptions.
+type SetSourceLocaleOptions = core.SetSourceLocaleOptions
+
+// SourceLocaleMapping records one variable rename from source-locale promotion.
+type SourceLocaleMapping = core.SourceLocaleMapping
+
+// SourceLocaleRejection describes one message rejected while promoting a locale.
+type SourceLocaleRejection = core.SourceLocaleRejection
+
+// RemoveReport summarizes Manager.RemoveMessage / PruneUnusedMessages.
+type RemoveReport = core.RemoveReport
+
+// RemoveOptions configures Manager.RemoveMessageWithOptions.
+type RemoveOptions = core.RemoveOptions
+
+// RemoveMapping records one tag change caused by message removal.
+type RemoveMapping = core.RemoveMapping
+
+// EditSourceReport summarizes Manager.EditSource / EditMessage.
+type EditSourceReport = core.EditSourceReport
+
+// EditMessageOptions selects metadata updates for Manager.EditMessage.
+type EditMessageOptions = core.EditMessageOptions
+
+// MergeOptions configures Manager.MergeCatalog.
+type MergeOptions = core.MergeOptions
+
+// MergeReport summarizes Manager.MergeCatalog.
+type MergeReport = core.MergeReport
+
+// MergeTagChange records one tag mapping from Manager.MergeCatalog.
+type MergeTagChange = core.MergeTagChange
+
 // AddOptions controls AddMessageWithOptions and AddBatch.
 type AddOptions = core.AddOptions
 

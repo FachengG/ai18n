@@ -39,7 +39,9 @@ func (m *Manager) locationsDBDisabled() bool {
 }
 
 // locationsDBPath resolves the SQLite index path: configured LocationsDB
-// (relative paths resolve against Root) or backend/i18n/locations.sqlite.
+// (relative paths resolve against Root) or locations.sqlite next to the
+// manifest (default backend/i18n/locations.sqlite, or the manifest's own
+// directory when the manifest is elsewhere such as i18n/manifest.json).
 // Disabled indexes return "".
 func (m *Manager) locationsDBPath() string {
 	if m.locationsDBDisabled() {
@@ -48,5 +50,5 @@ func (m *Manager) locationsDBPath() string {
 	if strings.TrimSpace(m.LocationsDB) != "" {
 		return m.resolve(m.LocationsDB)
 	}
-	return filepath.Join(m.Root, "backend", "i18n", "locations.sqlite")
+	return filepath.Join(filepath.Dir(m.manifestPath()), "locations.sqlite")
 }

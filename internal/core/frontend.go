@@ -39,20 +39,45 @@ func messageVisibleToFrontend(scope string) bool {
 func frontendSourceFile(name string) bool {
 	lower := strings.ToLower(name)
 	if strings.HasSuffix(lower, ".d.ts") || strings.HasSuffix(lower, "_pb.ts") ||
-		strings.HasSuffix(lower, "_pb.js") || frontendTestFile.MatchString(lower) {
+		strings.HasSuffix(lower, "_pb.js") ||
+		strings.HasSuffix(lower, "_connect.ts") || strings.HasSuffix(lower, "_connect.js") ||
+		strings.HasSuffix(lower, "_connect.mjs") || strings.HasSuffix(lower, "_connect.cjs") ||
+		frontendTestFile.MatchString(lower) {
+		return false
+	}
+	if strings.ToLower(name) == "package.swift" {
 		return false
 	}
 	switch strings.ToLower(filepath.Ext(name)) {
-	case ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".vue":
+	case ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".vue", ".swift":
 		return true
 	}
 	return false
 }
 
+// frontendSkipDir reports whether name is a built-in frontend skip directory.
+// It intentionally excludes Go-oriented names such as rpc, db, i18n and
+// locales so application folders like web/src/rpc are scanned by frontend
+// usage discovery. Configure additional names with frontend_skip_dirs.
 func frontendSkipDir(name string) bool {
 	switch name {
-	case "tests", "test", "__tests__", "e2e", "dist", "build", "node_modules", "vendor", "coverage":
+	case "tests", "test", "Tests", "__tests__", "e2e", "dist", "build", "node_modules", "vendor", "coverage", "testdata", "__pycache__":
 		return true
+	}
+	return false
+}
+
+// skipFrontendDir reports whether a directory base name is skipped while
+// scanning frontend_source_dirs, honoring built-in frontend defaults plus
+// configured FrontendSkipDirs.
+func (m *Manager) skipFrontendDir(name string) bool {
+	if strings.HasPrefix(name, ".") || frontendSkipDir(name) {
+		return true
+	}
+	for _, extra := range m.FrontendSkipDirs {
+		if strings.TrimSpace(extra) == name {
+			return true
+		}
 	}
 	return false
 }
@@ -146,10 +171,38 @@ func maskFrontendSource(text string) (string, string) {
 }
 
 type frontendScanResult struct {
-	used          map[string]bool
-	violations    []string
-	usages        int
-	dynamicUsages int
+	used             map[string]bool
+	usedByLanguage   map[string]map[string]bool
+	usages           int
+	usagesByLanguage map[string]int
+	dynamicUsages    int
+	violations       []string
+}
+
+// frontendLanguage maps a frontend source file extension to the language key
+// used in CheckReport.UsageByLanguage and UsedByLanguage.
+func frontendLanguage(path string) string {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".ts":
+		return "ts"
+	case ".tsx":
+		return "tsx"
+	case ".js":
+		return "js"
+	case ".jsx":
+		return "jsx"
+	case ".mjs":
+		return "mjs"
+	case ".cjs":
+		return "cjs"
+	case ".vue":
+		return "vue"
+	case ".swift":
+		return "swift"
+	case ".py":
+		return "python"
+	}
+	return strings.TrimPrefix(strings.ToLower(filepath.Ext(path)), ".")
 }
 
 type frontendLiteral struct {
@@ -260,6 +313,122 @@ func frontendVueBoundAttrLiterals(text string) []frontendLiteral {
 	return out
 }
 
+type frontendTargetScope struct {
+	summary  string
+	included map[string]bool
+}
+
+// frontendTargetCategory classifies codegen targets that back frontend source
+// languages: web targets for TS/JS/Vue sources and swift targets for Swift
+// sources. Other targets (go, python, apple_strings resources, ...) do not
+// validate frontend scanner references.
+func frontendTargetCategory(language string) string {
+	switch strings.ToLower(strings.TrimSpace(language)) {
+	case "swift":
+		return "swift"
+	case "javascript", "js", "typescript", "ts", "react", "vue",
+		"angular", "key_map", "key-map", "locale_json", "locale-json",
+		"locale_json_keyed", "locale-json-keyed", "namespace_manifest", "namespace-manifest":
+		return "web"
+	}
+	return ""
+}
+
+// describeFrontendTarget renders a concise target label including its message
+// filters for exclusion violations.
+func describeFrontendTarget(target CodegenTarget, opts CodegenOptions) string {
+	lang := strings.ToLower(strings.TrimSpace(target.Language))
+	parts := make([]string, 0, 5)
+	if scope := strings.TrimSpace(opts.MessageScope); scope != "" {
+		parts = append(parts, "message_scope="+scope)
+	}
+	if opts.ExcludeShared {
+		parts = append(parts, "exclude_shared=true")
+	}
+	if ns := strings.TrimSpace(opts.MessageNamespace); ns != "" {
+		parts = append(parts, "message_namespace="+ns)
+	}
+	if keys := strings.TrimSpace(opts.MessageKeys); keys != "" {
+		parts = append(parts, "message_keys="+keys)
+	}
+	label := lang
+	if out := strings.TrimSpace(target.Output); out != "" {
+		label += " " + out
+	}
+	if len(parts) > 0 {
+		label += " [" + strings.Join(parts, ", ") + "]"
+	}
+	return label
+}
+
+// frontendTargetScopes computes the message tags included by each configured
+// web/swift codegen target. When a category has configured targets, frontend
+// references to visible messages not included by any target in that category
+// are reported as violations (for example a shared-scope message excluded by
+// every web target via exclude_shared).
+func (m *Manager) frontendTargetScopes(doc Manifest) (web, swift []frontendTargetScope, violations []string) {
+	for _, target := range m.CodegenTargets {
+		category := frontendTargetCategory(target.Language)
+		if category == "" {
+			continue
+		}
+		opts := codegenOptionsFromTarget(target)
+		resolvedKeys, err := m.effectiveMessageKeys(opts)
+		if err != nil {
+			// Codegen freshness in Check reports this invalid target filter;
+			// skip the target here to avoid a duplicate violation.
+			continue
+		}
+		opts.MessageKeys = resolvedKeys
+		filtered, err := filterMessagesForOptions(doc.Messages, opts)
+		if err != nil {
+			continue
+		}
+		included := make(map[string]bool, len(filtered))
+		for _, msg := range filtered {
+			included[msg.Tag] = true
+		}
+		scope := frontendTargetScope{
+			summary:  describeFrontendTarget(target, opts),
+			included: included,
+		}
+		if category == "swift" {
+			swift = append(swift, scope)
+		} else {
+			web = append(web, scope)
+		}
+	}
+	return web, swift, violations
+}
+
+func unavailableFrontendMessage(doc Manifest, tag, reference, refKind, category string, targets []frontendTargetScope) string {
+	var msg ManifestMessage
+	for _, candidate := range doc.Messages {
+		if candidate.Tag == tag {
+			msg = candidate
+			break
+		}
+	}
+	targetLabels := make([]string, 0, len(targets))
+	for _, target := range targets {
+		targetLabels = append(targetLabels, target.summary)
+	}
+	prefix := "frontend"
+	if category == "swift" {
+		prefix = "swift"
+	}
+	detail := ""
+	if msg.Key != "" {
+		detail += fmt.Sprintf(", key %q", msg.Key)
+	}
+	scope := msg.Scope
+	if scope == "" {
+		scope = "unset"
+	}
+	return fmt.Sprintf("%s message %s %q (tag %s%s, scope %s) is not included in any configured %s target (%s); adjust target filters (message_scope/message_namespace/message_keys/exclude_shared) or stop referencing it",
+		prefix, refKind, reference, tag, detail, scope, category, strings.Join(targetLabels, "; "))
+}
+
 // scanFrontendUsages scans configured frontend source directories (TS/JS/TSX/
 // Vue) for generated frontend identifiers (`EN_<UNID>_<slug>`) and semantic
 // key lookups (`messageKeys["key"]`, `t("key")`, `te("key")`, `i18n.t("key")`).
@@ -273,16 +442,39 @@ func frontendVueBoundAttrLiterals(text string) []frontendLiteral {
 // configured source directories are violations. Ignore markers (`ai18n-ignore`
 // line, `ai18n-ignore-file` file) and ignore rules are honored.
 func (m *Manager) scanFrontendUsages(doc Manifest) (frontendScanResult, error) {
-	result := frontendScanResult{used: map[string]bool{}}
+	result := frontendScanResult{
+		used:             map[string]bool{},
+		usedByLanguage:   map[string]map[string]bool{},
+		usagesByLanguage: map[string]int{},
+	}
 	used := result.used
 	var violations []string
+	webScopes, swiftScopes, scopeViolations := m.frontendTargetScopes(doc)
+	violations = append(violations, scopeViolations...)
 	usages := 0
 	dynamicUsages := 0
+	markUsed := func(lang, tag string) {
+		used[tag] = true
+		if lang == "" {
+			return
+		}
+		if result.usedByLanguage[lang] == nil {
+			result.usedByLanguage[lang] = map[string]bool{}
+		}
+		result.usedByLanguage[lang][tag] = true
+	}
+	countUsage := func(lang string) {
+		usages++
+		if lang != "" {
+			result.usagesByLanguage[lang]++
+		}
+	}
 	if len(m.FrontendSourceDirs) == 0 {
 		return result, nil
 	}
 	identToTag := map[string]string{}
 	keyToTag := map[string]string{}
+	visibleTags := map[string]bool{}
 	for _, msg := range doc.Messages {
 		if !messageVisibleToFrontend(msg.Scope) {
 			continue
@@ -291,7 +483,25 @@ func (m *Manager) scanFrontendUsages(doc Manifest) (frontendScanResult, error) {
 		if msg.Key != "" {
 			keyToTag[msg.Key] = msg.Tag
 		}
+		visibleTags[msg.Tag] = true
 	}
+	allowedForCategory := func(scopes []frontendTargetScope) (map[string]bool, bool) {
+		if len(scopes) == 0 {
+			return visibleTags, false
+		}
+		allowed := make(map[string]bool, len(visibleTags))
+		for tag := range visibleTags {
+			for _, scope := range scopes {
+				if scope.included[tag] {
+					allowed[tag] = true
+					break
+				}
+			}
+		}
+		return allowed, true
+	}
+	webAllowed, webScoped := allowedForCategory(webScopes)
+	swiftAllowed, swiftScoped := allowedForCategory(swiftScopes)
 	skipOutputs := m.generatedOutputPaths()
 	ignore := newIgnoreMatcher(m.Root, m.Ignore)
 	seenFiles := map[string]bool{}
@@ -319,7 +529,7 @@ func (m *Manager) scanFrontendUsages(doc Manifest) (frontendScanResult, error) {
 				return nil
 			}
 			if entry.IsDir() {
-				if path != dir && (skipSourceDir(entry.Name()) || frontendSkipDir(entry.Name()) || ignore.ignored(path, true)) {
+				if path != dir && (m.skipFrontendDir(entry.Name()) || ignore.ignored(path, true)) {
 					return filepath.SkipDir
 				}
 				return nil
@@ -384,6 +594,17 @@ func (m *Manager) scanFrontendUsages(doc Manifest) (frontendScanResult, error) {
 			}
 		}
 		codeMask, noComments := maskFrontendSource(text)
+		lang := frontendLanguage(path)
+		allowed := webAllowed
+		scopedTargets := webScopes
+		category := "web"
+		if lang == "swift" {
+			allowed = swiftAllowed
+			scopedTargets = swiftScopes
+			category = "swift"
+		}
+		_ = webScoped
+		_ = swiftScoped
 		var staticSpans [][2]int
 		for _, loc := range frontendIdentPattern.FindAllStringIndex(codeMask, -1) {
 			ident := codeMask[loc[0]:loc[1]]
@@ -392,12 +613,16 @@ func (m *Manager) scanFrontendUsages(doc Manifest) (frontendScanResult, error) {
 				continue
 			}
 			if tag, ok := identToTag[ident]; ok {
-				usages++
-				used[tag] = true
+				countUsage(lang)
+				if allowed[tag] {
+					markUsed(lang, tag)
+				} else {
+					addViolation(line, unavailableFrontendMessage(doc, tag, ident, "variable", category, scopedTargets))
+				}
 				continue
 			}
 			if frontendUnknownPattern.MatchString(ident) {
-				usages++
+				countUsage(lang)
 				addViolation(line, unknownFrontendMessageVariableMessage(doc, ident))
 			}
 		}
@@ -413,12 +638,16 @@ func (m *Manager) scanFrontendUsages(doc Manifest) (frontendScanResult, error) {
 				}
 				staticSpans = append(staticSpans, [2]int{match[0], match[1]})
 				if tag, ok := keyToTag[key]; ok {
-					usages++
-					used[tag] = true
+					countUsage(lang)
+					if allowed[tag] {
+						markUsed(lang, tag)
+					} else {
+						addViolation(line, unavailableFrontendMessage(doc, tag, key, "key", category, scopedTargets))
+					}
 					continue
 				}
 				if pattern == frontendKeyPattern || strings.Contains(key, ".") {
-					usages++
+					countUsage(lang)
 					addViolation(line, fmt.Sprintf("unknown frontend message key %q", key))
 				}
 			}
@@ -472,8 +701,11 @@ func (m *Manager) scanFrontendUsages(doc Manifest) (frontendScanResult, error) {
 			if covered {
 				continue
 			}
+			if !allowed[tag] {
+				continue
+			}
 			dynamicUsages++
-			used[tag] = true
+			markUsed(lang, tag)
 		}
 	}
 	result.violations = violations

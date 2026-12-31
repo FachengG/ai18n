@@ -6,23 +6,14 @@ package cli
 
 import (
 	"bufio"
-	"bytes"
-	"context"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"io"
 	"os"
-	"os/signal"
-	"path"
 	"path/filepath"
-	"runtime"
 	"runtime/debug"
 	"sort"
-	"strconv"
 	"strings"
-	"syscall"
-	"time"
 
 	"github.com/FachengG/ai18n"
 )
@@ -92,6 +83,10 @@ Commands:
   doctor       Diagnose catalog health, seed/tag integrity, index and generated files
   migrate      Import a legacy nested JSON key -> text catalog with semantic keys
   convert      Convert locale source format/layout and/or migrate legacy tag prefixes
+  set-source-locale  Promote an existing locale to the canonical source locale
+  remove       Remove a message by tag or key (compacts slots and reports tag changes)
+  edit-source  Update a message's canonical source while preserving its tag and key
+  merge        Merge another catalog with the same seed, preserving tags where possible
   export       Export a complete CSV/TSV translation table
   import       Import a CSV/TSV translation table
   completion   Print shell completion for bash, zsh, fish or powershell
@@ -111,7 +106,7 @@ Commands:
 
 func printShortUsage(w io.Writer) {
 	_, _ = fmt.Fprintln(w, "usage: ai18n <command> [flags] [args]")
-	_, _ = fmt.Fprintln(w, "commands: init, new-locale, add, set, search, update, check, generate, missing, scan, locations, watch, status, doctor, migrate, convert, export, import, completion, version, help")
+	_, _ = fmt.Fprintln(w, "commands: init, new-locale, add, set, search, update, check, generate, missing, scan, locations, watch, status, doctor, migrate, convert, set-source-locale, remove, edit-source, merge, export, import, completion, version, help")
 }
 
 func commandHelp(name string) (string, bool) {
@@ -131,7 +126,7 @@ Flags:
   --go-output <path>        Generated Go output (default backend/i18n/messages_gen.go; "none" or "-" disables)
   --go-output-scope <scope> Optional strict go_output filter: frontend, backend, or shared
   --go-output-namespace <l> Optional comma-separated go_output namespace filter/globs
-  --locations-db <path>     SQLite variable-location index path (default backend/i18n/locations.sqlite)
+  --locations-db <path>     SQLite variable-location index path (default locations.sqlite next to the manifest, i.e. backend/i18n/locations.sqlite)
   --watch-interval <dur>    Default watch polling interval (default 30s; allowed 100ms..24h)
   --locale-format <fmt>     Locale source format: json (legacy default) or i18n (.i18n files)
   --locale-layout <layout>  i18n layout: bundle (default all.i18n) or split (<locale>.i18n)
@@ -185,13 +180,15 @@ Flags:
   --exact                        Keep trailing newline from --file/--stdin/- input
   --interactive                  Prompt for the source message
   --key <key>                    Stable semantic key (letters, digits, _ . : / -; unique)
+  --strings-key <key>            Explicit Apple .strings key override (for example CFBundleDisplayName)
+  --usage <usage>                Usage metadata: resource (kept without static references; excluded from unused/prune; doctor warns if included by runtime codegen targets)
   --context <text>               Disambiguate identical source text
   --description <text>           Reviewer/translator note stored in the manifest
   --namespace <name>             Group messages (for example for lazy frontend chunks)
   --scope <scope>                Message scope: frontend, backend, or shared
-  --batch-file <path>            Add many messages from a JSON array or NDJSON file
+  --batch-file <path>            Add many messages from a JSON array or NDJSON file (select existing messages by tag/unid, or key with matching source/context)
   --dry-run                      Preview additions/reuse without writing files
-  --no-generate                  Skip refreshing configured codegen targets
+  --no-generate                  Skip refreshing configured codegen targets after updating manifest, locales and Go output
   --no-prompt                    Never prompt for missing translations after adding
   --json                         Print the result (or batch report) as JSON
 
@@ -257,7 +254,10 @@ Examples:
 		return `Usage: ai18n check [flags]
 
 Validate the catalog, locale files, usage locations, translations and
-generated files. Exits 1 when any violation is found.
+generated files. Exits 1 when any violation is found. A configured codegen
+target or go_output filter selecting zero messages (in a non-empty catalog) is
+a violation with a migration hint (update the target filter or set
+allow_empty: true).
 
 Flags:
   --json            Print the CheckReport as JSON
@@ -276,20 +276,22 @@ Without --language, regenerate the Go MessageKey file and all targets
 configured in the project config. With --language, generate one interface.
 
 Flags:
-  --language <lang>   Target language: go, go_runtime, namespace_manifest, key_map, locale_json, locale_json_keyed, markdown, template, python, javascript, typescript, react, vue, vue_runtime, angular, rust, php, java, csharp, ruby, kotlin
+  --language <lang>   Target language: go, go_runtime, namespace_manifest, key_map, locale_json, locale_json_keyed, markdown, template, python, javascript, typescript, react, vue, vue_runtime, angular, rust, php, java, csharp, ruby, kotlin, swift, apple_strings
                       Aliases: js, ts, cs, c#, rb, kt
   --out <path>        Output path relative to root (required with --language)
   --output <path>     Alias for --out
   --package <name>    Package name for go/java/kotlin
   --namespace <name>  Namespace for php/csharp
-  --class <name>      Class name for php/java/csharp/kotlin
-  --locale <locale>   Target locale for locale_json / locale_json_keyed / markdown targets (default primary locale)
+  --class <name>      Class name for php/java/csharp/kotlin/swift; strings table name for apple_strings (default Localizable; use InfoPlist for InfoPlist.strings)
+  --locale <locale>   Target locale for locale_json / locale_json_keyed / markdown / apple_strings targets (default primary locale; apple_strings default: all locales)
   --template <path>   Template path for markdown/template targets ({{key}} or {{UNID}} placeholders)
   --runtime-import <specifier>  Vue target: re-export shared runtime module instead of inlining it
   --message-namespace <list>  Filter generated messages by manifest namespace (comma-separated names/globs; * = all)
-  --message-scope <scope>     Filter generated messages by scope: frontend, backend, or shared (keeps shared; unset excluded)
+  --message-scope <scope>     Filter generated messages by scope: frontend/backend also include shared; shared alone keeps only shared; unset excluded
   --message-keys <list>       Filter generated messages by semantic key or tag (comma-separated names/globs; * = all)
   --message-keys-file <path>  Read message_keys patterns from a file relative to project root (one per line or comma-separated; # comments and blank lines ignored)
+  --exclude-shared            Exclude shared-scoped messages in addition to scope/namespace/key filters (strict frontend/backend targets)
+  --allow-empty               Allow a filtered target that selects zero messages (default: fail generation/check)
   --json                      Print generated paths (and target language) as JSON
 
 Examples:
@@ -312,7 +314,13 @@ Examples:
 
 Run read-only catalog diagnostics: manifest seed/tag/order integrity,
 duplicate sources/keys, locale completeness, placeholders, generated-file
-freshness, SQLite location-index status, and actionable workflow hints.
+freshness, SQLite location-index status, and non-fatal warnings (codegen
+target output directories outside scan_dirs/frontend_source_dirs/
+go_source_dirs, configured frontend_skip_dirs hiding frontend sources, unused
+messages with pruning guidance, usage=resource messages included by runtime
+codegen targets (including go_output), and removed_slots tombstones with a pinned generated_version
+older than 1.2.0; apple_strings resource outputs are excluded from coverage
+warnings), plus actionable workflow hints.
 Exits 0 when healthy and 1 when issues are found (2 for usage errors).
 
 Flags:
@@ -327,8 +335,8 @@ Examples:
 Import a legacy nested JSON catalog of key -> text entries into the catalog.
 Nested objects become dotted semantic keys (for example ui.login.submit),
 and leaf objects may be {"source": "...", "translations": {...},
-"key": "...", "context": "...", "description": "...", "namespace": "...",
-"scope": "..."}.
+"key": "...", "strings_key": "...", "usage": "...", "context": "...", "description": "...",
+"namespace": "...", "scope": "..."}.
 Existing messages with the same key and source are reused. The import is
 atomic: any invalid entry leaves all files unchanged.
 
@@ -359,11 +367,113 @@ Flags:
   --seed <seed>                 Adopt a missing legacy manifest seed before converting
   --scope <scope>               Assign a default scope (frontend/backend/shared) to messages with unset scope
   --rename-map <path>           Write old_tag -> new_tag/new_variable mapping JSON (relative to root)
+  --promote-locale <locale>     Promote an existing locale to the canonical source locale (alias for set-source-locale; cannot be combined with --to or other conversion flags)
   --dry-run                     Show what would change without writing files
   --json                        Print the conversion report as JSON
 
 Examples:
   ain convert --to i18n --layout split --dry-run --json
+` + globalFlagsHelp, true
+	case "set-source-locale":
+		return `Usage: ai18n set-source-locale <locale> [flags]
+
+Promote an existing locale to the canonical source locale. The promoted
+locale's existing translations become the new source messages, the old source
+locale's canonical text is demoted to its translation for that locale, and
+every tag, slot, semantic key, context, description, namespace and scope is
+preserved. Missing/blank translations, CJK sources for en* locales, and
+placeholder/format-verb incompatibilities are rejected up front with the
+offending tag/key and message before any file is written.
+
+Flags:
+  --dry-run               Preview validation and report without writing files
+  --mapping-out <path>    Write old_variable -> new_variable mapping JSON (relative to root)
+  --json                  Print the promotion report as JSON
+
+Generated variable prefixes encode the primary locale code (for example EN_
+becomes CN_), so promoting a locale renames generated variables. Update
+source references using --mapping-out, then run ain update.
+
+Examples:
+  ain set-source-locale en-US --dry-run --json
+  ain set-source-locale en-US
+` + globalFlagsHelp, true
+	case "remove":
+		return `Usage: ai18n remove <tag|key> [flags]
+       ai18n remove --prune-unused [--compact] [flags]
+
+Remove one message selected by exact tag/UNID (for example DrFj) or semantic
+key from the manifest and every locale file. By default sequential slots are
+compacted, so messages after the removed slot receive new tags and generated
+variables; the report returns the complete old_tag -> new_tag mapping (use
+--json for the machine-readable list) so code references can be updated.
+Use --keep-slots to tombstone the removed slot in manifest removed_slots so
+no remaining message is retagged. --prune-unused removes every message that
+check currently reports as unused in one pass (requires a clean check other
+than unused_threshold; messages with usage=resource and messages selected by
+configured apple_strings targets count as used and are protected; stable
+slots/tombstones by default; pass --compact to retag remaining messages
+instead).
+
+Flags:
+  --dry-run       Preview the removal and tag changes without writing files
+  --keep-slots    Tombstone removed slots; keep all remaining tags/variables stable
+  --prune-unused  Remove all currently unused messages (no selector argument)
+  --compact       With --prune-unused, compact remaining messages into sequential slots
+  --json          Print the removal report as JSON
+
+Examples:
+  ain remove DrFj --keep-slots --dry-run --json
+  ain remove --prune-unused --dry-run --json
+  ain remove sync.readiness.title --json
+` + globalFlagsHelp, true
+	case "edit-source":
+		return `Usage: ai18n edit-source (--tag <tag> | --key <key>) [--source <text>] [--strings-key <key>] [--usage <usage>] [flags]
+
+Update one message's canonical source text, Apple .strings key override and/or
+usage metadata while preserving its stable tag, slot, semantic key, metadata
+and translations. At least one of --source, --strings-key or --usage is
+required. The new source is validated (CJK rules for en* source locales) and
+checked against every existing non-empty translation for placeholder/format-verb
+compatibility before any file is written. The semantic key is preserved, so
+generated identifiers normally stay stable; manifests without a key (or whose
+source-derived key no longer matches the new source) can change the variable
+name. strings_key must be unique across the manifest; usage accepts resource
+or an empty value to clear. The report includes old/new source, old/new
+strings_key, old/new usage, old/new variable, strings_key_changed,
+usage_changed and variable_changed.
+
+Flags:
+  --tag <tag>              Select by stable tag/UNID (for example DrFj)
+  --key <key>              Select by semantic key
+  --source <text>          New canonical source message (preserved exactly)
+  --strings-key <key>      New Apple .strings key override (for example CFBundleDisplayName)
+  --usage <usage>          Usage metadata: resource or empty to clear
+  --dry-run                Preview validation and report without writing files
+  --json                   Print the edit report as JSON
+
+Examples:
+  ain edit-source --key sync.readiness.title --source "Sync status" --dry-run --json
+  ain edit-source --key app.display_name --strings-key CFBundleDisplayName --json
+` + globalFlagsHelp, true
+	case "merge":
+		return `Usage: ai18n merge <manifest.json|dir> [flags]
+
+Merge another catalog with the same seed and source locale into this project.
+Messages already present are reused by semantic key, tag, or source+context;
+new messages are appended in sequential slot order, preserving their tag only
+when the source tag is the next free slot. The report includes tag_map and
+per-message actions (reused/added/remapped) so callers can update references.
+Translations are copied from the source catalog's sibling locales directory
+for target locales (and fill empty target translations).
+
+Flags:
+  --dry-run      Preview the merge and tag mapping without writing files
+  --no-generate  Skip refreshing configured codegen targets
+  --json         Print the merge report as JSON
+
+Examples:
+  ain merge ../wrapper/i18n/manifest.json --dry-run --json
 ` + globalFlagsHelp, true
 	case "export":
 		return `Usage: ai18n export [path] [flags]
@@ -395,13 +505,21 @@ Examples:
 
 Scan source files for definite raw i18n.M("literal") calls (errors) and
 suspected hardcoded user-facing text such as JSX text/attributes, JS
-dialog/toast/string assignments, Go errors/http/gin messages, Python
-error/response strings (warnings).
+dialog/toast/string assignments, hardcoded branches in JS/TS/Vue
+language-condition ternaries (js_language_ternary), hardcoded JS/TS/Vue
+language-branch and locale-keyed object maps (js_language_map), language-
+conditioned switch/if returns and logical &&/|| fallbacks (js_language_branch), Go
+errors/http/gin messages and raw HTML/template strings (go_html_template), Python
+error/response strings, and Swift UI/label/helper/LocalizedError/NSError copy
+(warnings).
 Lines containing "ai18n-ignore" (or immediately after such a line) and files
 containing "ai18n-ignore-file" are skipped. Configure scan_dirs, scan_ignore,
-scan_allowlist (exact warning texts), and scan_ignore_kinds (warning kinds
-such as go_error_text/go_http_error; raw_i18n_literal errors cannot be
-suppressed by scan_allowlist or scan_ignore_kinds) in the project config.
+scan_allowlist (exact warning texts), scan_ignore_kinds (warning kinds such
+as go_error_text/go_http_error; raw_i18n_literal errors cannot be suppressed
+by scan_allowlist or scan_ignore_kinds), and scan_swift_multiline (opt-in
+scanning of Swift multiline/raw strings) in the project config.
+ScanReport reports ignored as the total plus split counters ignored_paths,
+ignored_allowlist, ignored_kinds and ignored_lines.
 
 Flags:
   --json    Print the ScanReport as JSON
@@ -413,8 +531,9 @@ Examples:
 	case "locations":
 		return `Usage: ai18n locations [flags]
 
-Query the SQLite variable-location index (default
-backend/i18n/locations.sqlite) refreshed by "ain update". Each row maps a
+Query the SQLite variable-location index (default locations.sqlite next to
+the manifest, i.e. backend/i18n/locations.sqlite) refreshed by "ain update".
+Each row maps a
 message tag/variable/source to a file, 1-based line number, and exact 0-based
 [start_byte, end_byte) byte offsets of the i18n.VarName selector or semantic
 key string literal for direct edits.
@@ -752,8 +871,10 @@ func resolveAgainstRoot(root, p string) string {
 
 func printGeneratedTargets(m *ai18n.Manager, stdout io.Writer) {
 	for _, target := range m.CodegenTargets {
-		_, _ = fmt.Fprintf(stdout, "ai18n: generated %s interface -> %s\n",
-			strings.ToLower(target.Language), resolveAgainstRoot(m.Root, target.Output))
+		for _, path := range m.CodegenTargetOutputPaths(target) {
+			_, _ = fmt.Fprintf(stdout, "ai18n: generated %s interface -> %s\n",
+				strings.ToLower(target.Language), path)
+		}
 	}
 }
 
@@ -766,11 +887,15 @@ func printGeneratedAll(m *ai18n.Manager, paths []string, stdout io.Writer) {
 		idx++
 	}
 	for _, target := range m.CodegenTargets {
-		if idx < len(paths) {
+		count := len(m.CodegenTargetOutputPaths(target))
+		if count == 0 {
+			count = 1
+		}
+		for n := 0; n < count && idx < len(paths); n++ {
 			_, _ = fmt.Fprintf(stdout, "ai18n: generated %s interface -> %s\n",
 				strings.ToLower(target.Language), paths[idx])
+			idx++
 		}
-		idx++
 	}
 }
 
@@ -882,2189 +1007,4 @@ func (t *translationList) sortedLocales() []string {
 	}
 	sort.Strings(out)
 	return out
-}
-
-func handleInit(g globals, args []string, stdout, stderr io.Writer) int {
-	var sourceLocale, seed, manifest, locales, goOutput, goOutputScope, goOutputNamespace, locationsDB, watchInterval, localeFormat, localeLayout, localeOrder, metadataComments string
-	var randomSeed, jsonOut bool
-	c := newCommand("init", g, func(fs *flag.FlagSet) {
-		fs.StringVar(&sourceLocale, "source-locale", "", "primary locale (required)")
-		fs.StringVar(&seed, "seed", "", "custom catalog seed as a plain string (default: stable built-in seed \"ai18n\")")
-		fs.BoolVar(&randomSeed, "random-seed", false, "generate a random plain seed string (handyid Basic mode)")
-		fs.StringVar(&manifest, "manifest", "", "manifest path relative to root")
-		fs.StringVar(&locales, "locales", "", "locales directory relative to root")
-		fs.StringVar(&goOutput, "go-output", "", "generated Go output path relative to root (\"none\" or \"-\" disables)")
-		fs.StringVar(&goOutputScope, "go-output-scope", "", "optional go_output strict scope filter: frontend, backend, or shared")
-		fs.StringVar(&goOutputNamespace, "go-output-namespace", "", "optional go_output comma-separated namespace filter/globs")
-		fs.StringVar(&metadataComments, "metadata-comments", "", ".i18n metadata comments: off, compact (default), duplicates (alias for compact), or all")
-		fs.StringVar(&locationsDB, "locations-db", "", "SQLite variable-location index path relative to root")
-		fs.StringVar(&watchInterval, "watch-interval", "", "default watch polling interval (for example 30s; allowed 100ms..24h)")
-		fs.StringVar(&localeFormat, "locale-format", "", "locale source format: json (legacy default) or i18n")
-		fs.StringVar(&localeLayout, "locale-layout", "", "i18n locale layout: bundle (default all.i18n) or split")
-		fs.StringVar(&localeOrder, "locale-order", "", "comma-separated stable order of non-primary locales")
-		fs.BoolVar(&jsonOut, "json", false, "print the init report as JSON")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) > 0 {
-		return usageError("init", "init does not take positional arguments", stderr)
-	}
-	if strings.TrimSpace(sourceLocale) == "" {
-		return usageError("init", "--source-locale is required for init (for example en-US, zh-CN, ja-JP)", stderr)
-	}
-	explicit := map[string]bool{}
-	c.fs.Visit(func(f *flag.Flag) { explicit[f.Name] = true })
-	seed = strings.TrimSpace(seed)
-	if explicit["seed"] && seed == "" {
-		return usageError("init", "--seed must not be empty", stderr)
-	}
-	if explicit["seed"] && randomSeed {
-		return usageError("init", "--seed and --random-seed cannot be used together", stderr)
-	}
-	if explicit["watch-interval"] {
-		d, err := time.ParseDuration(strings.TrimSpace(watchInterval))
-		if err != nil || ai18n.ValidateWatchInterval(d) != nil {
-			return usageError("init", "--watch-interval must be a duration in 100ms..24h (for example 30s)", stderr)
-		}
-	}
-	if randomSeed {
-		generated, err := ai18n.RandomSeed()
-		if err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		seed = generated
-	}
-	m, configPath, ok := loadManager(*c.root, *c.config, c.configExplicit, true, stderr)
-	if !ok {
-		return 1
-	}
-	preservedGeneratedVersion := ""
-	if existingCfg, err := ai18n.LoadConfig(configPath); err == nil {
-		preservedGeneratedVersion = existingCfg.GeneratedVersion
-	}
-	m.SourceLocale = sourceLocale
-	if !explicit["seed"] && !randomSeed && strings.TrimSpace(seed) == "" && strings.TrimSpace(m.ConfigSeed) != "" {
-		seed = m.ConfigSeed
-	}
-	if explicit["manifest"] && manifest != "" {
-		m.ManifestFile = manifest
-	}
-	if explicit["locales"] && locales != "" {
-		m.LocalesPath = locales
-	}
-	if explicit["go-output"] && goOutput != "" {
-		m.GoOutput = goOutput
-	}
-	if explicit["locations-db"] && locationsDB != "" {
-		m.LocationsDB = locationsDB
-	}
-	if explicit["locale-format"] {
-		m.LocaleFormat = strings.ToLower(strings.TrimSpace(localeFormat))
-	}
-	if explicit["locale-layout"] {
-		m.LocaleLayout = strings.ToLower(strings.TrimSpace(localeLayout))
-	}
-	if explicit["go-output-scope"] {
-		m.GoOutputScope = strings.ToLower(strings.TrimSpace(goOutputScope))
-	}
-	if explicit["go-output-namespace"] {
-		m.GoOutputNamespace = strings.TrimSpace(goOutputNamespace)
-	}
-	if explicit["metadata-comments"] {
-		m.MetadataComments = strings.ToLower(strings.TrimSpace(metadataComments))
-	}
-	if explicit["locale-order"] {
-		m.LocaleOrder = nil
-		for _, part := range strings.Split(localeOrder, ",") {
-			if loc := strings.TrimSpace(part); loc != "" {
-				m.LocaleOrder = append(m.LocaleOrder, loc)
-			}
-		}
-	}
-
-	var path string
-	var err error
-	if seed != "" {
-		path, err = m.InitWithSeed(sourceLocale, seed)
-	} else {
-		path, err = m.Init(sourceLocale)
-	}
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	paths := m.Paths()
-	catalogSeed := seed
-	if catalogSeed == "" {
-		catalogSeed = readManifestSeed(path)
-	}
-	if catalogSeed == "" {
-		catalogSeed = ai18n.DefaultSeed
-	}
-	customSeed := explicit["seed"] || randomSeed || (catalogSeed != "" && catalogSeed != ai18n.DefaultSeed)
-	goOutputCfg := "none"
-	if paths.GoOutput != "" {
-		goOutputCfg = relToRoot(*c.root, paths.GoOutput)
-	}
-	locationsDBCfg := strings.TrimSpace(locationsDB)
-	if locationsDBCfg == "" {
-		locationsDBCfg = strings.TrimSpace(m.LocationsDB)
-	}
-	watchIntervalCfg := strings.TrimSpace(watchInterval)
-	if watchIntervalCfg == "" && m.WatchInterval > 0 {
-		watchIntervalCfg = m.WatchInterval.String()
-	}
-	cfgOut := ai18n.Config{
-		SchemaVersion:         1,
-		SourceLocale:          sourceLocale,
-		Seed:                  catalogSeed,
-		Manifest:              relToRoot(*c.root, paths.Manifest),
-		Locales:               relToRoot(*c.root, paths.Locales),
-		GoOutput:              goOutputCfg,
-		GoOutputScope:         m.GoOutputScope,
-		GoOutputNamespace:     m.GoOutputNamespace,
-		MetadataComments:      m.MetadataComments,
-		TableOutput:           m.TableOutput,
-		LocationsDB:           locationsDBCfg,
-		GoSourceDirs:          append([]string(nil), m.GoSourceDirs...),
-		FrontendSourceDirs:    append([]string(nil), m.FrontendSourceDirs...),
-		GoSkipDirs:            append([]string(nil), m.GoSkipDirs...),
-		ScanDirs:              append([]string(nil), m.ScanDirs...),
-		ScanIgnore:            append([]string(nil), m.ScanIgnore...),
-		ScanAllowlist:         append([]string(nil), m.ScanAllowlist...),
-		ScanIgnoreKinds:       append([]string(nil), m.ScanIgnoreKinds...),
-		GeneratedFilePatterns: append([]string(nil), m.GeneratedFilePatterns...),
-		GeneratedVersion:      preservedGeneratedVersion,
-		Ignore:                append([]string(nil), m.Ignore...),
-		PlaceholderOrder:      m.PlaceholderOrder,
-		UnusedThreshold:       m.UnusedThreshold,
-		LocaleFormat:          m.LocaleFormat,
-		LocaleLayout:          m.LocaleLayout,
-		LocaleOrder:           append([]string(nil), m.LocaleOrder...),
-		WatchInterval:         watchIntervalCfg,
-		Generate:              append([]ai18n.CodegenTarget(nil), m.CodegenTargets...),
-	}
-	if err := ai18n.SaveConfig(configPath, cfgOut); err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	seedShown := ai18n.DisplaySeed(catalogSeed)
-	seedHint := ""
-	if seedShown != catalogSeed {
-		seedHint = " (full seed stored in config and manifest)"
-	}
-	seedInfo := ai18n.InspectSeed(catalogSeed)
-	profile := seedProfileLabel(seedInfo.Profile)
-	goOutputValue := configGoOutputValue(paths)
-	if jsonOut {
-		report := initCLIReport{
-			SourceLocale:      sourceLocale,
-			Config:            configPath,
-			Manifest:          paths.Manifest,
-			Locales:           paths.Locales,
-			GoOutput:          goOutputValue,
-			Seed:              catalogSeed,
-			SeedDisplay:       seedShown,
-			SeedKind:          seedInfo.Kind,
-			SeedProfile:       seedInfo.Profile,
-			SeedMinLength:     seedInfo.MinLength,
-			SeedMaxLength:     seedInfo.MaxLength,
-			SeedChecksum:      seedInfo.Checksum,
-			SeedReadability:   seedInfo.Readability,
-			SeedCryptographic: seedInfo.Cryptographic,
-			CustomSeed:        customSeed,
-		}
-		if err := writeJSON(stdout, report); err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		return 0
-	}
-	_, _ = fmt.Fprintf(stdout, "ai18n: initialized %s source_locale=%s seed=%s profile=%s%s config=%s\n",
-		path, sourceLocale, seedShown, profile, seedHint, configPath)
-	if customSeed {
-		_, _ = fmt.Fprintln(stderr, "warning: custom seed controls every generated tag; it is stored in the project config seed field and manifest.json; changing or losing it later resets all tags (manifest entries, locale keys, generated constants and code references)")
-	}
-	return 0
-}
-
-// initCLIReport is the machine-readable report emitted by `ain init --json`.
-type initCLIReport struct {
-	SourceLocale      string `json:"source_locale"`
-	Config            string `json:"config"`
-	Manifest          string `json:"manifest"`
-	Locales           string `json:"locales"`
-	GoOutput          string `json:"go_output"`
-	Seed              string `json:"seed"`
-	SeedDisplay       string `json:"seed_display"`
-	SeedKind          string `json:"seed_kind"`
-	SeedProfile       string `json:"seed_profile"`
-	SeedMinLength     int    `json:"seed_min_length"`
-	SeedMaxLength     int    `json:"seed_max_length"`
-	SeedChecksum      bool   `json:"seed_checksum"`
-	SeedReadability   bool   `json:"seed_readability"`
-	SeedCryptographic bool   `json:"seed_cryptographic"`
-	CustomSeed        bool   `json:"custom_seed"`
-}
-
-func configGoOutputValue(paths ai18n.Paths) string {
-	if paths.GoOutput == "" {
-		return "none"
-	}
-	return paths.GoOutput
-}
-
-// writeJSON writes one JSON document followed by a newline.
-func writeJSON(w io.Writer, value any) error {
-	enc := json.NewEncoder(w)
-	enc.SetEscapeHTML(false)
-	return enc.Encode(value)
-}
-
-func seedProfileLabel(profile string) string {
-	if strings.TrimSpace(profile) == "" {
-		return "unknown"
-	}
-	return profile
-}
-
-func readManifestSeed(path string) string {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return ""
-	}
-	var doc struct {
-		Seed string `json:"seed"`
-	}
-	if err := json.Unmarshal(raw, &doc); err != nil {
-		return ""
-	}
-	// Return the manifest seed verbatim so doctor and status diagnostics
-	// decode the same value (including whitespace-only invalid seeds).
-	return doc.Seed
-}
-
-func handleNewLocale(g globals, args []string, stdout, stderr io.Writer) int {
-	var jsonOut bool
-	c := newCommand("new-locale", g, func(fs *flag.FlagSet) {
-		fs.BoolVar(&jsonOut, "json", false, "print the created locale path as JSON")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) != 1 || strings.TrimSpace(pos[0]) == "" {
-		return usageError("new-locale", "new-locale requires exactly one locale argument (for example ja-JP)", stderr)
-	}
-	locale := strings.TrimSpace(pos[0])
-	m, _, ok := loadManager(*c.root, *c.config, c.configExplicit, false, stderr)
-	if !ok {
-		return 1
-	}
-	if err := m.NewLocale(locale); err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	report, human := newLocaleResult(m, locale)
-	if jsonOut {
-		if err := writeJSON(stdout, report); err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		return 0
-	}
-	_, _ = fmt.Fprintln(stdout, human)
-	return 0
-}
-
-// newLocaleReport is the machine-readable report emitted by
-// `ain new-locale --json`.
-type newLocaleReport struct {
-	Locale string `json:"locale"`
-	Path   string `json:"path"`
-	Format string `json:"format"`
-	Layout string `json:"layout"`
-}
-
-func newLocaleResult(m *ai18n.Manager, locale string) (newLocaleReport, string) {
-	dir := m.Paths().Locales
-	if all := filepath.Join(dir, "all.i18n"); fileExistsPath(all) {
-		return newLocaleReport{Locale: locale, Path: all, Format: "i18n", Layout: "bundle"},
-			fmt.Sprintf("ai18n: created %s in all.i18n", locale)
-	}
-	if bundle := filepath.Join(dir, "bundle.i18n"); fileExistsPath(bundle) {
-		return newLocaleReport{Locale: locale, Path: bundle, Format: "i18n", Layout: "bundle"},
-			fmt.Sprintf("ai18n: created %s in bundle.i18n", locale)
-	}
-	if split := filepath.Join(dir, locale+".i18n"); fileExistsPath(split) {
-		return newLocaleReport{Locale: locale, Path: split, Format: "i18n", Layout: "split"},
-			fmt.Sprintf("ai18n: created %s.i18n", locale)
-	}
-	return newLocaleReport{Locale: locale, Path: filepath.Join(dir, locale+".json"), Format: "json", Layout: "single"},
-		fmt.Sprintf("ai18n: created %s.json", locale)
-}
-
-func fileExistsPath(path string) bool {
-	_, err := os.Stat(path)
-	return err == nil
-}
-
-// stripFinalLineEnding drops one trailing newline (LF or CRLF) that editors
-// and echo add to file/stdin input. Other leading/trailing whitespace and all
-// interior text are preserved; --exact disables this normalization.
-func stripFinalLineEnding(value string) string {
-	if strings.HasSuffix(value, "\r\n") {
-		return strings.TrimSuffix(value, "\r\n")
-	}
-	return strings.TrimSuffix(value, "\n")
-}
-
-// addBatchItem is one object in an add --batch-file JSON array or NDJSON file.
-type addBatchItem struct {
-	Tag          string            `json:"tag,omitempty"`
-	Unid         string            `json:"unid,omitempty"`
-	Source       string            `json:"source"`
-	Key          string            `json:"key,omitempty"`
-	Context      string            `json:"context,omitempty"`
-	Description  string            `json:"description,omitempty"`
-	Namespace    string            `json:"namespace,omitempty"`
-	Scope        string            `json:"scope,omitempty"`
-	Translations map[string]string `json:"translations,omitempty"`
-}
-
-func decodeStrictJSON(raw []byte, dst any) error {
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(dst); err != nil {
-		return err
-	}
-	var extra any
-	if err := dec.Decode(&extra); err != io.EOF {
-		return fmt.Errorf("trailing JSON data")
-	}
-	return nil
-}
-
-func readAddBatchFile(path string) ([]ai18n.MessageInput, error) {
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	trimmed := bytes.TrimSpace(raw)
-	if len(trimmed) == 0 {
-		return nil, fmt.Errorf("batch file is empty")
-	}
-	items := []addBatchItem{}
-	if trimmed[0] == '[' {
-		if err := decodeStrictJSON(trimmed, &items); err != nil {
-			return nil, fmt.Errorf("parse JSON array: %w", err)
-		}
-	} else if trimmed[0] == '{' {
-		// Accept a single object as a one-item batch for convenience, while
-		// also supporting NDJSON with one object per line.
-		if bytes.Contains(trimmed, []byte("\n")) {
-			for lineNo, line := range strings.Split(string(trimmed), "\n") {
-				line = strings.TrimSpace(line)
-				if line == "" {
-					continue
-				}
-				var item addBatchItem
-				if err := decodeStrictJSON([]byte(line), &item); err != nil {
-					return nil, fmt.Errorf("line %d: %w", lineNo+1, err)
-				}
-				items = append(items, item)
-			}
-		} else {
-			var item addBatchItem
-			if err := decodeStrictJSON(trimmed, &item); err != nil {
-				return nil, fmt.Errorf("parse JSON object: %w", err)
-			}
-			items = append(items, item)
-		}
-	} else {
-		return nil, fmt.Errorf("batch file must contain a JSON array, JSON object, or NDJSON objects")
-	}
-	out := make([]ai18n.MessageInput, 0, len(items))
-	for _, item := range items {
-		tag := item.Tag
-		if tag == "" {
-			tag = item.Unid
-		}
-		out = append(out, ai18n.MessageInput{
-			Tag: tag, Source: item.Source, Key: item.Key, Context: item.Context,
-			Description: item.Description, Namespace: item.Namespace,
-			Scope: item.Scope, Translations: item.Translations,
-		})
-	}
-	return out, nil
-}
-
-func printAddMetadata(stdout io.Writer, info ai18n.MessageInfo) {
-	if info.Key == "" && info.Context == "" && info.Description == "" && info.Namespace == "" && info.Scope == "" {
-		return
-	}
-	_, _ = fmt.Fprintf(stdout, "  metadata:")
-	if info.Key != "" {
-		_, _ = fmt.Fprintf(stdout, " key=%q", info.Key)
-	}
-	if info.Context != "" {
-		_, _ = fmt.Fprintf(stdout, " context=%q", info.Context)
-	}
-	if info.Namespace != "" {
-		_, _ = fmt.Fprintf(stdout, " namespace=%q", info.Namespace)
-	}
-	if info.Scope != "" {
-		_, _ = fmt.Fprintf(stdout, " scope=%q", info.Scope)
-	}
-	if info.Description != "" {
-		_, _ = fmt.Fprintf(stdout, " description=%q", info.Description)
-	}
-	_, _ = fmt.Fprintln(stdout)
-}
-
-func handleAdd(g globals, args []string, stdinIsTerminal bool, stdin io.Reader, stdout, stderr io.Writer) int {
-	var filePath, key, context, description, namespace, scope, batchFile string
-	var stdinFlag, interactive, exact, dryRun, noGenerate, noPrompt, jsonOut bool
-	var translations translationList
-	c := newCommand("add", g, func(fs *flag.FlagSet) {
-		fs.Var(&translations, "translation", "translation for a locale as locale=text (repeatable)")
-		fs.StringVar(&filePath, "file", "", "read the source message from a UTF-8 file")
-		fs.BoolVar(&stdinFlag, "stdin", false, "read the source message verbatim from standard input")
-		fs.BoolVar(&interactive, "interactive", false, "prompt for the source message")
-		fs.BoolVar(&exact, "exact", false, "keep trailing line ending from --file/--stdin/- input")
-		fs.StringVar(&key, "key", "", "stable semantic key (unique)")
-		fs.StringVar(&context, "context", "", "disambiguate identical source text")
-		fs.StringVar(&description, "description", "", "reviewer/translator note")
-		fs.StringVar(&namespace, "namespace", "", "message namespace grouping")
-		fs.StringVar(&scope, "scope", "", "message scope: frontend, backend, or shared")
-		fs.StringVar(&batchFile, "batch-file", "", "add many messages from a JSON array or NDJSON file")
-		fs.BoolVar(&dryRun, "dry-run", false, "preview additions/reuse without writing files")
-		fs.BoolVar(&noGenerate, "no-generate", false, "skip refreshing configured codegen targets")
-		fs.BoolVar(&noPrompt, "no-prompt", false, "never prompt for missing translations after adding")
-		fs.BoolVar(&jsonOut, "json", false, "print results as JSON")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	m, _, ok := loadManager(*c.root, *c.config, c.configExplicit, false, stderr)
-	if !ok {
-		return 1
-	}
-	if batchFile != "" {
-		if len(pos) > 0 || filePath != "" || stdinFlag || interactive || len(translations.values) > 0 ||
-			key != "" || context != "" || description != "" || namespace != "" || scope != "" {
-			return usageError("add", "--batch-file cannot be combined with source inputs, metadata flags, or --translation", stderr)
-		}
-		inputs, err := readAddBatchFile(batchFile)
-		if err != nil {
-			_, _ = fmt.Fprintf(stderr, "ai18n: %s: %v\n", batchFile, err)
-			return 1
-		}
-		report, err := m.AddBatch(inputs, ai18n.AddOptions{DryRun: dryRun, NoGenerate: noGenerate})
-		if err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		if jsonOut {
-			enc := json.NewEncoder(stdout)
-			enc.SetIndent("", "  ")
-			_ = enc.Encode(report)
-			return 0
-		}
-		prefix := "ai18n: batch"
-		if report.DryRun {
-			prefix = "ai18n: dry-run batch"
-		}
-		_, _ = fmt.Fprintf(stdout, "%s total=%d added=%d existing=%d translations=%d\n",
-			prefix, report.Total, report.Added, report.Existing, report.Translations)
-		if report.DryRun {
-			for i, info := range report.Items {
-				action := "add"
-				if info.Existed {
-					action = "reuse"
-				}
-				_, _ = fmt.Fprintf(stdout, "  [%d] %s %s %q variable=%s", i+1, action, info.Tag, info.Source, info.VarName)
-				if info.Key != "" {
-					_, _ = fmt.Fprintf(stdout, " key=%q", info.Key)
-				}
-				if info.Context != "" {
-					_, _ = fmt.Fprintf(stdout, " context=%q", info.Context)
-				}
-				_, _ = fmt.Fprintln(stdout)
-			}
-		}
-		if !noGenerate && !dryRun {
-			printGeneratedTargets(m, stdout)
-		}
-		return 0
-	}
-
-	if interactive && jsonOut {
-		return usageError("add", "--interactive cannot be combined with --json (use source arguments or --stdin with --json)", stderr)
-	}
-	if len(pos) > 1 {
-		return usageError("add", "add accepts at most one source message argument", stderr)
-	}
-	hasPositional := len(pos) == 1
-	modes := 0
-	if hasPositional {
-		modes++
-	}
-	if filePath != "" {
-		modes++
-	}
-	if stdinFlag {
-		modes++
-	}
-	if interactive {
-		modes++
-	}
-	if modes == 0 || modes > 1 {
-		return usageError("add", "provide exactly one of: source argument, --file, --stdin, or --interactive", stderr)
-	}
-	var source string
-	switch {
-	case hasPositional && pos[0] == "-":
-		raw, err := io.ReadAll(stdin)
-		if err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		source = string(raw)
-		if !exact {
-			source = stripFinalLineEnding(source)
-		}
-	case hasPositional:
-		source = pos[0]
-	case filePath != "":
-		raw, err := os.ReadFile(filePath)
-		if err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		source = string(raw)
-		if !exact {
-			source = stripFinalLineEnding(source)
-		}
-	case stdinFlag:
-		raw, err := io.ReadAll(stdin)
-		if err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		source = string(raw)
-		if !exact {
-			source = stripFinalLineEnding(source)
-		}
-	case interactive:
-		_, _ = fmt.Fprint(stdout, "Enter canonical source message: ")
-		reader := bufio.NewReader(stdin)
-		line, err := reader.ReadString('\n')
-		if err != nil && strings.TrimSpace(line) == "" {
-			_, _ = fmt.Fprintln(stderr, "ai18n: no source message entered")
-			return 1
-		}
-		source = strings.TrimSuffix(strings.TrimSuffix(line, "\n"), "\r")
-		if strings.TrimSpace(source) == "" {
-			_, _ = fmt.Fprintln(stderr, "ai18n: no source message entered")
-			return 1
-		}
-	}
-	info, err := m.AddMessageWithOptions(ai18n.MessageInput{
-		Source: source, Key: key, Context: context, Description: description,
-		Namespace: namespace, Scope: scope, Translations: translations.values,
-	}, ai18n.AddOptions{DryRun: dryRun, NoGenerate: noGenerate})
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	if jsonOut {
-		enc := json.NewEncoder(stdout)
-		enc.SetIndent("", "  ")
-		_ = enc.Encode(info)
-		return 0
-	}
-	if dryRun {
-		if info.Existed {
-			_, _ = fmt.Fprintf(stdout, "ai18n: would reuse existing message %s %q variable=%s\n", info.Tag, info.Source, info.VarName)
-		} else {
-			_, _ = fmt.Fprintf(stdout, "ai18n: would add message %s %q variable=%s\n", info.Tag, info.Source, info.VarName)
-			_, _ = fmt.Fprintf(stdout, "  Go usage: i18n.M(i18n.%s)\n", info.VarName)
-		}
-		printAddMetadata(stdout, info)
-		for _, locale := range translations.sortedLocales() {
-			_, _ = fmt.Fprintf(stdout, "ai18n: would set %s translation for %s\n", locale, info.Tag)
-		}
-		return 0
-	}
-	if info.Existed {
-		_, _ = fmt.Fprintf(stdout, "ai18n: existing message %s %q variable=%s\n", info.Tag, info.Source, info.VarName)
-	} else {
-		_, _ = fmt.Fprintf(stdout, "ai18n: added message %s %q variable=%s\n", info.Tag, info.Source, info.VarName)
-		_, _ = fmt.Fprintf(stdout, "  Go usage: i18n.M(i18n.%s)\n", info.VarName)
-		if len(translations.values) == 0 {
-			_, _ = fmt.Fprintf(stdout, "  translate: ain set %s --source %q --text \"translation\"\n", translationHintLocale(m), info.Source)
-		}
-	}
-	printAddMetadata(stdout, info)
-	for _, locale := range translations.sortedLocales() {
-		_, _ = fmt.Fprintf(stdout, "ai18n: set %s translation for %s\n", locale, info.Tag)
-	}
-	if stdinIsTerminal && len(translations.values) == 0 && !interactive && !noPrompt {
-		promptTranslations(m, info.Source, stdin, stdout, stderr)
-	}
-	if !noGenerate {
-		printGeneratedTargets(m, stdout)
-	}
-	return 0
-}
-
-func handleSet(g globals, args []string, stdout, stderr io.Writer) int {
-	var source, key, context, text, tag string
-	var jsonOut bool
-	c := newCommand("set", g, func(fs *flag.FlagSet) {
-		fs.StringVar(&source, "source", "", "canonical source message")
-		fs.StringVar(&key, "key", "", "semantic message key")
-		fs.StringVar(&tag, "tag", "", "stable tag/UNID (3ehj or 3ehj)")
-		fs.StringVar(&context, "context", "", "narrow --source by context")
-		fs.StringVar(&text, "text", "", "translated text")
-		fs.BoolVar(&jsonOut, "json", false, "print the result as JSON")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	hasKey := strings.TrimSpace(key) != ""
-	hasTag := strings.TrimSpace(tag) != ""
-	hasSource := strings.TrimSpace(source) != ""
-	usage := "usage: ai18n set <locale> --source <text> --text <text>\n" +
-		"       ai18n set <locale> --source <text> --context <context> --text <text>\n" +
-		"       ai18n set <locale> --key <key> --text <text>\n" +
-		"       ai18n set <locale> --tag <UNID> --text <text>"
-	selectors := 0
-	if hasTag {
-		selectors++
-	}
-	if hasKey {
-		selectors++
-	}
-	if hasSource {
-		selectors++
-	}
-	valid := len(pos) == 1 && strings.TrimSpace(pos[0]) != "" && strings.TrimSpace(text) != "" && selectors == 1
-	if hasTag {
-		valid = valid && !hasKey && !hasSource && strings.TrimSpace(context) == ""
-	}
-	if hasKey {
-		valid = valid && !hasTag && strings.TrimSpace(context) == ""
-	}
-	if !valid {
-		return usageError("set", usage, stderr)
-	}
-	locale := strings.TrimSpace(pos[0])
-	m, _, ok := loadManager(*c.root, *c.config, c.configExplicit, false, stderr)
-	if !ok {
-		return 1
-	}
-	if err := m.SetTranslationFor(locale, ai18n.MessageSelector{Source: source, Key: key, Context: context, Tag: tag}, text); err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	if jsonOut {
-		report := setCLIReport{Locale: locale, Tag: strings.TrimSpace(tag), Key: strings.TrimSpace(key), Source: source, Context: strings.TrimSpace(context), Text: text, Updated: true}
-		if err := writeJSON(stdout, report); err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		return 0
-	}
-	switch {
-	case hasTag:
-		_, _ = fmt.Fprintf(stdout, "ai18n: set %s translation for tag %s\n", locale, strings.TrimSpace(tag))
-	case hasKey:
-		_, _ = fmt.Fprintf(stdout, "ai18n: set %s translation for key %q\n", locale, strings.TrimSpace(key))
-	default:
-		_, _ = fmt.Fprintf(stdout, "ai18n: set %s translation for %q\n", locale, source)
-	}
-	return 0
-}
-
-// setCLIReport is the machine-readable report emitted by `ain set --json`.
-type setCLIReport struct {
-	Locale  string `json:"locale"`
-	Tag     string `json:"tag,omitempty"`
-	Key     string `json:"key,omitempty"`
-	Source  string `json:"source,omitempty"`
-	Context string `json:"context,omitempty"`
-	Text    string `json:"text"`
-	Updated bool   `json:"updated"`
-}
-
-func handleSearch(g globals, args []string, stdout, stderr io.Writer) int {
-	var locale string
-	var jsonOut bool
-	var limit int
-	c := newCommand("search", g, func(fs *flag.FlagSet) {
-		fs.StringVar(&locale, "locale", "", "restrict translation matching to this locale")
-		fs.IntVar(&limit, "limit", 0, "maximum number of results (0 = unlimited)")
-		fs.BoolVar(&jsonOut, "json", false, "print results as JSON")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) != 1 || strings.TrimSpace(pos[0]) == "" {
-		return usageError("search", "usage: ai18n search <query> [--locale <locale>] [--limit <n>] [--json]", stderr)
-	}
-	if limit < 0 {
-		return usageError("search", "--limit must be non-negative", stderr)
-	}
-	m, _, ok := loadManager(*c.root, *c.config, c.configExplicit, false, stderr)
-	if !ok {
-		return 1
-	}
-	results, err := m.Search(pos[0], locale)
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	if limit > 0 && len(results) > limit {
-		results = results[:limit]
-	}
-	if jsonOut {
-		if results == nil {
-			results = []ai18n.SearchResult{}
-		}
-		enc := json.NewEncoder(stdout)
-		enc.SetIndent("", "  ")
-		_ = enc.Encode(results)
-		return 0
-	}
-	if len(results) == 0 {
-		_, _ = fmt.Fprintln(stdout, "ai18n: no matches")
-		return 0
-	}
-	for _, r := range results {
-		line := r.Tag + "\t" + r.Variable + "\t" + r.Source
-		if r.Locale != "" {
-			line += "\t" + r.Locale + ": " + r.Text
-		}
-		_, _ = fmt.Fprintln(stdout, line)
-	}
-	return 0
-}
-
-func handleUpdate(g globals, args []string, stdout, stderr io.Writer) int {
-	var jsonOut, quiet bool
-	c := newCommand("update", g, func(fs *flag.FlagSet) {
-		fs.BoolVar(&jsonOut, "json", false, "print the update report and generated paths as JSON")
-		fs.BoolVar(&quiet, "quiet", false, "print only the update summary line (with --json, emit compact JSON without generated paths)")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) > 0 {
-		return usageError("update", "update does not take positional arguments", stderr)
-	}
-	m, _, ok := loadManager(*c.root, *c.config, c.configExplicit, false, stderr)
-	if !ok {
-		return 1
-	}
-	report, err := m.Update()
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	if jsonOut {
-		if quiet {
-			if report.Added == nil {
-				report.Added = map[string]int{}
-			}
-			if err := writeJSON(stdout, report); err != nil {
-				_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-				return 1
-			}
-			return 0
-		}
-		if err := writeJSON(stdout, makeUpdateCLIReport(m, report)); err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		return 0
-	}
-	_, _ = fmt.Fprintln(stdout, updateSummaryLine(report))
-	if !quiet {
-		printGeneratedTargets(m, stdout)
-	}
-	return 0
-}
-
-// updateSummaryLine formats the human update summary shared by update and
-// watch, including the changed-file count and a provenance-only note when
-// every changed file differs only in its generated provenance version token.
-func updateSummaryLine(report ai18n.UpdateReport) string {
-	line := fmt.Sprintf("ai18n: updated manifest messages=%d usages=%d vars=%d new_tags=%v changed=%d",
-		report.Messages, report.Usages, report.Vars, report.Added, report.Changed)
-	if report.ProvenanceOnly {
-		line += " (provenance version header only)"
-	}
-	return line
-}
-
-// updateCLIReport is the machine-readable report emitted by `ain update --json`
-// and by each `ain watch --json` event.
-type updateCLIReport struct {
-	ai18n.UpdateReport
-	Generated []string `json:"generated"`
-}
-
-func makeUpdateCLIReport(m *ai18n.Manager, report ai18n.UpdateReport) updateCLIReport {
-	generated := []string{}
-	if p := m.Paths().GoOutput; p != "" {
-		generated = append(generated, p)
-	}
-	for _, target := range m.CodegenTargets {
-		generated = append(generated, resolveAgainstRoot(m.Root, target.Output))
-	}
-	if report.Added == nil {
-		report.Added = map[string]int{}
-	}
-	return updateCLIReport{UpdateReport: report, Generated: generated}
-}
-
-func handleCheck(g globals, args []string, stdout, stderr io.Writer) int {
-	var jsonOut, verbose bool
-	maxUnused := -1
-	c := newCommand("check", g, func(fs *flag.FlagSet) {
-		fs.BoolVar(&jsonOut, "json", false, "print the CheckReport as JSON")
-		fs.IntVar(&maxUnused, "max-unused", -1, "fail when unused messages exceed this count (0 fails on any unused)")
-		fs.BoolVar(&verbose, "verbose", false, "show per-entry stale location details in human output")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) > 0 {
-		return usageError("check", "check does not take positional arguments", stderr)
-	}
-	if maxUnused < -1 {
-		return usageError("check", "--max-unused must be non-negative", stderr)
-	}
-	m, _, ok := loadManager(*c.root, *c.config, c.configExplicit, false, stderr)
-	if !ok {
-		return 1
-	}
-	if maxUnused >= 0 {
-		v := maxUnused
-		m.UnusedThreshold = &v
-	}
-	report, err := m.Check()
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	if jsonOut {
-		if report.Violations == nil {
-			report.Violations = []string{}
-		}
-		raw, err := json.MarshalIndent(report, "", "  ")
-		if err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		_, _ = fmt.Fprintln(stdout, string(raw))
-		if len(report.Violations) > 0 {
-			return 1
-		}
-		return 0
-	}
-	if len(report.Violations) > 0 {
-		display := report.Violations
-		if !verbose && report.StaleLocations > 1 {
-			// Collapse large stale-location lists into one actionable summary;
-			// JSON output and --verbose retain the per-entry details.
-			display = make([]string, 0, len(report.Violations)-report.StaleLocations+1)
-			for _, violation := range report.Violations {
-				if strings.HasPrefix(violation, "manifest locations stale for ") {
-					continue
-				}
-				display = append(display, violation)
-			}
-			summary := fmt.Sprintf("manifest has %d stale location entries (run \"ain update\")", report.StaleLocations)
-			display = append([]string{summary}, display...)
-		}
-		_, _ = fmt.Fprintf(stderr, "ai18n: FAIL (%d)\n", len(report.Violations))
-		for i, line := range display {
-			if i >= 80 {
-				break
-			}
-			_, _ = fmt.Fprintln(stderr, "  - "+line)
-		}
-		if report.MissingHints {
-			_, _ = fmt.Fprintln(stderr, `hint: run 'ain missing' to list untranslated sources, then 'ain set <locale> --source "<Source>" --text "<translation>"'`)
-		}
-		return 1
-	}
-	if len(m.FrontendSourceDirs) > 0 {
-		_, _ = fmt.Fprintf(stdout, "ai18n: ok locales=%s messages=%d vars=%d usages=%d frontend_usages=%d frontend_dynamic_usages=%d frontend_used=%d used=%d unused_entries=%d\n",
-			strings.Join(report.Locales, ","), report.Messages, report.Vars, report.Usages,
-			report.FrontendUsages, report.FrontendDynamicUsages, report.FrontendUsed, report.Used, report.Unused)
-	} else {
-		_, _ = fmt.Fprintf(stdout, "ai18n: ok locales=%s messages=%d vars=%d usages=%d unused_entries=%d\n",
-			strings.Join(report.Locales, ","), report.Messages, report.Vars, report.Usages, report.Unused)
-	}
-	return 0
-}
-
-func handleGenerate(g globals, args []string, stdout, stderr io.Writer) int {
-	var language, output, pkg, namespace, class, locale, template, runtimeImport, messageNamespace, messageScope, messageKeys, messageKeysFile string
-	var jsonOut bool
-	c := newCommand("generate", g, func(fs *flag.FlagSet) {
-		fs.StringVar(&language, "language", "", "target language")
-		fs.StringVar(&output, "out", "", "output path relative to root")
-		fs.StringVar(&output, "output", "", "alias for --out")
-		fs.StringVar(&pkg, "package", "", "package name for go/java/kotlin")
-		fs.StringVar(&namespace, "namespace", "", "namespace for php/csharp")
-		fs.StringVar(&class, "class", "", "class name for php/java/csharp/kotlin")
-		fs.StringVar(&locale, "locale", "", "target locale for language-specific targets (locale_json/locale_json_keyed/markdown)")
-		fs.StringVar(&template, "template", "", "template path for markdown/template target")
-		fs.StringVar(&runtimeImport, "runtime-import", "", "vue target: module specifier of shared generated vue_runtime to re-export")
-		fs.StringVar(&messageNamespace, "message-namespace", "", "filter generated messages by namespace (comma-separated names/globs)")
-		fs.StringVar(&messageScope, "message-scope", "", "filter generated messages by scope: frontend, backend, or shared (shared included, unset excluded)")
-		fs.StringVar(&messageKeys, "message-keys", "", "filter generated messages by semantic key or tag (comma-separated names/globs)")
-		fs.StringVar(&messageKeysFile, "message-keys-file", "", "read message_keys filter patterns from a file relative to project root (one per line or comma-separated)")
-		fs.BoolVar(&jsonOut, "json", false, "print generated paths as JSON")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) > 0 {
-		return usageError("generate", "generate does not take positional arguments", stderr)
-	}
-	if strings.TrimSpace(messageKeys) != "" && strings.TrimSpace(messageKeysFile) != "" {
-		return usageError("generate", "--message-keys and --message-keys-file cannot be used together", stderr)
-	}
-	m, configPath, ok := loadManager(*c.root, *c.config, c.configExplicit, false, stderr)
-	if !ok {
-		return 1
-	}
-	if language != "" {
-		if strings.TrimSpace(output) == "" {
-			return usageError("generate", "--out is required with --language", stderr)
-		}
-		path, err := m.Generate(ai18n.CodegenOptions{
-			Language: language, Output: output, Package: pkg, Namespace: namespace, Class: class, Locale: locale, Template: template,
-			RuntimeImport: runtimeImport, MessageNamespace: messageNamespace, MessageScope: messageScope, MessageKeys: messageKeys, MessageKeysFile: messageKeysFile,
-		})
-		if err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		if jsonOut {
-			report := generateCLIReport{Language: strings.ToLower(strings.TrimSpace(language)), Generated: []string{path}}
-			if err := writeJSON(stdout, report); err != nil {
-				_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-				return 1
-			}
-			return 0
-		}
-		_, _ = fmt.Fprintf(stdout, "ai18n: generated %s interface -> %s\n", strings.ToLower(language), path)
-		return 0
-	}
-	if len(m.CodegenTargets) == 0 && m.Paths().GoOutput == "" {
-		_, _ = fmt.Fprintf(stderr, "ai18n: no generate targets configured in %s\n", configPath)
-		return 1
-	}
-	paths, err := m.GenerateAll()
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	if jsonOut {
-		if paths == nil {
-			paths = []string{}
-		}
-		if err := writeJSON(stdout, generateCLIReport{Generated: paths}); err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		return 0
-	}
-	printGeneratedAll(m, paths, stdout)
-	return 0
-}
-
-// generateCLIReport is the machine-readable report emitted by
-// `ain generate --json`.
-type generateCLIReport struct {
-	Language  string   `json:"language,omitempty"`
-	Generated []string `json:"generated"`
-}
-
-func handleMissing(g globals, args []string, stdout, stderr io.Writer) int {
-	var jsonOut bool
-	c := newCommand("missing", g, func(fs *flag.FlagSet) {
-		fs.BoolVar(&jsonOut, "json", false, "print missing translations as JSON")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) > 0 {
-		return usageError("missing", "missing does not take positional arguments", stderr)
-	}
-	m, _, ok := loadManager(*c.root, *c.config, c.configExplicit, false, stderr)
-	if !ok {
-		return 1
-	}
-	items, err := m.Missing()
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	if jsonOut {
-		if items == nil {
-			items = []ai18n.MissingTranslation{}
-		}
-		raw, err := json.MarshalIndent(items, "", "  ")
-		if err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		_, _ = fmt.Fprintln(stdout, string(raw))
-	} else {
-		for _, item := range items {
-			_, _ = fmt.Fprintf(stdout, "%s\t%s\t%s\n", item.Locale, item.Tag, item.Source)
-		}
-	}
-	_, _ = fmt.Fprintf(stderr, "ai18n: %d missing translation(s); set with: ain set <locale> --source \"<Source>\" --text \"<translation>\"\n", len(items))
-	return 0
-}
-
-func handleDoctor(g globals, args []string, stdout, stderr io.Writer) int {
-	var jsonOut bool
-	c := newCommand("doctor", g, func(fs *flag.FlagSet) {
-		fs.BoolVar(&jsonOut, "json", false, "print the DoctorReport as JSON")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) > 0 {
-		return usageError("doctor", "doctor does not take positional arguments", stderr)
-	}
-	m, _, ok := loadManager(*c.root, *c.config, c.configExplicit, false, stderr)
-	if !ok {
-		return 1
-	}
-	report := m.Doctor()
-	if jsonOut {
-		enc := json.NewEncoder(stdout)
-		enc.SetIndent("", "  ")
-		_ = enc.Encode(report)
-		if report.OK {
-			return 0
-		}
-		return 1
-	}
-	_, _ = fmt.Fprintln(stdout, "ai18n: doctor")
-	_, _ = fmt.Fprintf(stdout, "  version: %s\n", report.Version)
-	_, _ = fmt.Fprintf(stdout, "  manifest: %s\n", report.Manifest)
-	if report.SchemaVersion != 0 || report.Seed != "" || report.SourceLocale != "" {
-		_, _ = fmt.Fprintf(stdout, "  schema: %d seed=%s profile=%s primary=%s\n", report.SchemaVersion, ai18n.DisplaySeed(report.Seed), seedProfileLabel(report.SeedProfile), report.SourceLocale)
-	}
-	_, _ = fmt.Fprintf(stdout, "  catalog: messages=%d vars=%d usages=%d unused=%d\n", report.Messages, report.Vars, report.Usages, report.Unused)
-	if len(report.Locales) > 0 {
-		_, _ = fmt.Fprintf(stdout, "  locales: %s\n", strings.Join(report.Locales, ","))
-	}
-	if report.LocationsDB == "" {
-		_, _ = fmt.Fprintln(stdout, "  locations: disabled")
-	} else if report.LocationsDBExists {
-		_, _ = fmt.Fprintf(stdout, "  locations: %s (present; optional local index)\n", report.LocationsDB)
-	} else {
-		_, _ = fmt.Fprintf(stdout, "  locations: %s (absent; optional local index)\n", report.LocationsDB)
-	}
-	if report.OK {
-		_, _ = fmt.Fprintln(stdout, "  check: ok")
-	} else {
-		_, _ = fmt.Fprintf(stdout, "  check: %d violation(s)\n", len(report.Violations))
-		for _, v := range report.Violations {
-			_, _ = fmt.Fprintf(stdout, "    - %s\n", v)
-		}
-	}
-	if len(report.Hints) > 0 {
-		_, _ = fmt.Fprintln(stdout, "  hints:")
-		for _, h := range report.Hints {
-			_, _ = fmt.Fprintf(stdout, "    - %s\n", h)
-		}
-	}
-	if report.OK {
-		return 0
-	}
-	return 1
-}
-
-type migrateLeaf struct {
-	Source       string            `json:"source"`
-	Key          string            `json:"key,omitempty"`
-	Context      string            `json:"context,omitempty"`
-	Description  string            `json:"description,omitempty"`
-	Namespace    string            `json:"namespace,omitempty"`
-	Scope        string            `json:"scope,omitempty"`
-	Translations map[string]string `json:"translations,omitempty"`
-}
-
-func decodeJSONRaw(raw []byte, dst any) error {
-	dec := json.NewDecoder(bytes.NewReader(raw))
-	if err := dec.Decode(dst); err != nil {
-		return err
-	}
-	var extra any
-	if err := dec.Decode(&extra); err != io.EOF {
-		return fmt.Errorf("trailing JSON data")
-	}
-	return nil
-}
-
-func flattenLegacyCatalog(prefix string, raw []byte, defaultNamespace string, out *[]ai18n.MessageInput) error {
-	trimmed := bytes.TrimSpace(raw)
-	if len(trimmed) == 0 {
-		return fmt.Errorf("empty value")
-	}
-	if trimmed[0] == '"' {
-		var source string
-		if err := decodeJSONRaw(trimmed, &source); err != nil {
-			return err
-		}
-		if strings.TrimSpace(prefix) == "" {
-			return fmt.Errorf("root catalog must be a JSON object of key -> text")
-		}
-		*out = append(*out, ai18n.MessageInput{Source: source, Key: prefix, Namespace: defaultNamespace})
-		return nil
-	}
-	if trimmed[0] != '{' {
-		return fmt.Errorf("entry %q: expected a string or object, got %s", prefix, string(trimmed[:1]))
-	}
-	var obj map[string]json.RawMessage
-	if err := decodeJSONRaw(trimmed, &obj); err != nil {
-		return err
-	}
-	// A leaf metadata object has a string "source" and only allowed metadata fields.
-	if rawSource, ok := obj["source"]; ok && bytes.TrimSpace(rawSource)[0] == '"' {
-		allowed := map[string]bool{"source": true, "key": true, "context": true, "description": true, "namespace": true, "scope": true, "translations": true}
-		leaf := true
-		for k := range obj {
-			if !allowed[k] {
-				leaf = false
-				break
-			}
-		}
-		if leaf {
-			var item migrateLeaf
-			if err := decodeJSONRaw(trimmed, &item); err != nil {
-				return fmt.Errorf("entry %q: %w", prefix, err)
-			}
-			key := item.Key
-			if key == "" {
-				key = prefix
-			}
-			if strings.TrimSpace(key) == "" {
-				return fmt.Errorf("entry at root: missing key")
-			}
-			ns := item.Namespace
-			if ns == "" {
-				ns = defaultNamespace
-			}
-			*out = append(*out, ai18n.MessageInput{
-				Source: item.Source, Key: key, Context: item.Context,
-				Description: item.Description, Namespace: ns, Scope: item.Scope,
-				Translations: item.Translations,
-			})
-			return nil
-		}
-	}
-	keys := make([]string, 0, len(obj))
-	for k := range obj {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	for _, k := range keys {
-		child := k
-		if prefix != "" {
-			child = prefix + "." + k
-		}
-		if err := flattenLegacyCatalog(child, obj[k], defaultNamespace, out); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-func loadNamespaceMapping(filePath string) (map[string]string, error) {
-	raw, err := os.ReadFile(filePath)
-	if err != nil {
-		return nil, err
-	}
-	mapping := map[string]string{}
-	if err := json.Unmarshal(raw, &mapping); err != nil {
-		return nil, fmt.Errorf("expected a JSON object mapping semantic keys/globs to namespaces: %w", err)
-	}
-	for key, namespace := range mapping {
-		if strings.TrimSpace(key) == "" {
-			return nil, fmt.Errorf("mapping key must not be empty")
-		}
-		if strings.TrimSpace(namespace) == "" {
-			return nil, fmt.Errorf("mapping for %q has an empty namespace", key)
-		}
-		if _, err := path.Match(key, "key"); err != nil {
-			return nil, fmt.Errorf("invalid mapping pattern %q: %w", key, err)
-		}
-	}
-	return mapping, nil
-}
-
-func applyNamespaceMapping(inputs []ai18n.MessageInput, mapping map[string]string) {
-	patterns := make([]string, 0, len(mapping))
-	for pattern := range mapping {
-		patterns = append(patterns, pattern)
-	}
-	sort.Slice(patterns, func(i, j int) bool {
-		if len(patterns[i]) != len(patterns[j]) {
-			return len(patterns[i]) > len(patterns[j])
-		}
-		return patterns[i] < patterns[j]
-	})
-	for i := range inputs {
-		if strings.TrimSpace(inputs[i].Namespace) != "" {
-			continue
-		}
-		key := strings.TrimSpace(inputs[i].Key)
-		if key == "" {
-			continue
-		}
-		if namespace, ok := mapping[key]; ok {
-			inputs[i].Namespace = namespace
-			continue
-		}
-		for _, pattern := range patterns {
-			if matched, err := path.Match(pattern, key); err == nil && matched {
-				inputs[i].Namespace = mapping[pattern]
-				break
-			}
-		}
-	}
-}
-
-func writeMigrationMappingFile(outPath string, report ai18n.AddBatchReport) error {
-	keyToTag := map[string]string{}
-	keyToVariable := map[string]string{}
-	for _, mapping := range report.Mappings {
-		keyToTag[mapping.Key] = mapping.Tag
-		keyToVariable[mapping.Key] = mapping.Variable
-	}
-	payload := struct {
-		SchemaVersion int                    `json:"schema_version"`
-		KeyToTag      map[string]string      `json:"key_to_tag"`
-		KeyToVariable map[string]string      `json:"key_to_variable"`
-		Mappings      []ai18n.MessageMapping `json:"mappings"`
-	}{
-		SchemaVersion: 1,
-		KeyToTag:      keyToTag,
-		KeyToVariable: keyToVariable,
-		Mappings:      report.Mappings,
-	}
-	raw, err := json.MarshalIndent(payload, "", "  ")
-	if err != nil {
-		return err
-	}
-	raw = append(raw, '\n')
-	if dir := filepath.Dir(outPath); dir != "" && dir != "." {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return err
-		}
-	}
-	return os.WriteFile(outPath, raw, 0o644)
-}
-
-func handleMigrate(g globals, args []string, stdout, stderr io.Writer) int {
-	var dryRun, noGenerate, jsonOut bool
-	var namespace, scope, namespaceFrom, mappingOut string
-	c := newCommand("migrate", g, func(fs *flag.FlagSet) {
-		fs.BoolVar(&dryRun, "dry-run", false, "preview mapping without writing files")
-		fs.BoolVar(&noGenerate, "no-generate", false, "skip refreshing configured codegen targets")
-		fs.BoolVar(&jsonOut, "json", false, "print the migration report as JSON")
-		fs.StringVar(&namespace, "namespace", "", "default namespace for imported messages")
-		fs.StringVar(&namespaceFrom, "namespace-from", "", "JSON map of key/glob -> namespace")
-		fs.StringVar(&scope, "scope", "", "default scope for imported messages: frontend, backend, or shared")
-		fs.StringVar(&mappingOut, "mapping-out", "", "write key -> tag/variable mapping JSON")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) != 1 || strings.TrimSpace(pos[0]) == "" {
-		return usageError("migrate", "usage: ai18n migrate <legacy.json> [--dry-run] [--no-generate] [--namespace <name>] [--namespace-from <map.json>] [--scope <scope>] [--mapping-out <path>] [--json]", stderr)
-	}
-	scope = strings.ToLower(strings.TrimSpace(scope))
-	if scope != "" && scope != "frontend" && scope != "backend" && scope != "shared" {
-		return usageError("migrate", "--scope must be frontend, backend, or shared", stderr)
-	}
-	legacyPath := pos[0]
-	raw, err := os.ReadFile(legacyPath)
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	trimmed := bytes.TrimSpace(raw)
-	if len(trimmed) == 0 || trimmed[0] != '{' {
-		_, _ = fmt.Fprintf(stderr, "ai18n: %s: legacy catalog must be a JSON object of key -> text\n", legacyPath)
-		return 1
-	}
-	var inputs []ai18n.MessageInput
-	if err := flattenLegacyCatalog("", raw, strings.TrimSpace(namespace), &inputs); err != nil {
-		_, _ = fmt.Fprintf(stderr, "ai18n: %s: %v\n", legacyPath, err)
-		return 1
-	}
-	if scope != "" {
-		for i := range inputs {
-			if strings.TrimSpace(inputs[i].Scope) == "" {
-				inputs[i].Scope = scope
-			}
-		}
-	}
-	if strings.TrimSpace(namespaceFrom) != "" {
-		mapping, err := loadNamespaceMapping(namespaceFrom)
-		if err != nil {
-			_, _ = fmt.Fprintf(stderr, "ai18n: --namespace-from %s: %v\n", namespaceFrom, err)
-			return 1
-		}
-		applyNamespaceMapping(inputs, mapping)
-	}
-	if len(inputs) == 0 {
-		_, _ = fmt.Fprintf(stderr, "ai18n: %s: no messages found\n", legacyPath)
-		return 1
-	}
-	m, _, ok := loadManager(*c.root, *c.config, c.configExplicit, false, stderr)
-	if !ok {
-		return 1
-	}
-	report, err := m.AddBatch(inputs, ai18n.AddOptions{DryRun: dryRun, NoGenerate: noGenerate})
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	if strings.TrimSpace(mappingOut) != "" {
-		if err := writeMigrationMappingFile(mappingOut, report); err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-	}
-	if jsonOut {
-		enc := json.NewEncoder(stdout)
-		enc.SetIndent("", "  ")
-		_ = enc.Encode(report)
-		return 0
-	}
-	verb := "migrated"
-	if dryRun {
-		verb = "dry-run migrate"
-	}
-	_, _ = fmt.Fprintf(stdout, "ai18n: %s %s total=%d added=%d existing=%d translations=%d\n",
-		verb, legacyPath, report.Total, report.Added, report.Existing, report.Translations)
-	if len(report.SourceCollisions) > 0 {
-		conflictGroups := 0
-		for _, group := range report.SourceCollisions {
-			if len(group.Conflicts) > 0 {
-				conflictGroups++
-			}
-		}
-		_, _ = fmt.Fprintf(stdout, "  source_collisions=%d translation_conflict_groups=%d\n", len(report.SourceCollisions), conflictGroups)
-	}
-	if strings.TrimSpace(mappingOut) != "" {
-		_, _ = fmt.Fprintf(stdout, "  mapping_out=%s\n", mappingOut)
-	}
-	for i, info := range report.Items {
-		action := "added"
-		if info.Existed {
-			action = "reused"
-		}
-		_, _ = fmt.Fprintf(stdout, "  [%d] %s -> %s %s variable=%s (%s)\n",
-			i+1, inputs[i].Key, info.Tag, strconv.Quote(info.Source), info.VarName, action)
-	}
-	if !noGenerate && !dryRun {
-		printGeneratedTargets(m, stdout)
-	}
-	return 0
-}
-
-func handleConvert(g globals, args []string, stdout, stderr io.Writer) int {
-	var to, layout, stripPrefix, seed, renameMap, scope string
-	var replace, dryRun, jsonOut bool
-	c := newCommand("convert", g, func(fs *flag.FlagSet) {
-		fs.StringVar(&to, "to", "", "target locale format: i18n or json")
-		fs.StringVar(&layout, "layout", "", ".i18n layout: bundle (default) or split")
-		fs.StringVar(&stripPrefix, "strip-tag-prefix", "", "legacy tag prefix to strip (default manifest tag_prefix)")
-		fs.StringVar(&seed, "seed", "", "adopt a legacy catalog seed when the manifest has no seed")
-		fs.StringVar(&scope, "scope", "", "assign a default scope (frontend/backend/shared) to messages with unset scope")
-		fs.StringVar(&renameMap, "rename-map", "", "write old_tag -> new_tag/new_variable mapping JSON (relative to root)")
-		fs.BoolVar(&replace, "replace", false, "remove old locale source files after writing")
-		fs.BoolVar(&dryRun, "dry-run", false, "preview without writing files")
-		fs.BoolVar(&jsonOut, "json", false, "print conversion report as JSON")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) > 0 {
-		return usageError("convert", "convert does not take positional arguments", stderr)
-	}
-	if strings.TrimSpace(to) == "" {
-		return usageError("convert", "usage: ai18n convert --to <i18n|json> [--layout bundle|split] [--replace] [--dry-run] [--json]", stderr)
-	}
-	m, configPath, ok := loadManager(*c.root, *c.config, c.configExplicit, false, stderr)
-	if !ok {
-		return 1
-	}
-	report, err := m.ConvertWithOptions(ai18n.ConvertOptions{
-		To: to, Layout: layout, StripTagPrefix: stripPrefix, Seed: seed, Scope: scope, RenameMap: renameMap, Replace: replace, DryRun: dryRun,
-	})
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	if !dryRun && configPath != "" {
-		if _, statErr := os.Stat(configPath); statErr == nil {
-			if cfg, loadErr := ai18n.LoadConfig(configPath); loadErr == nil {
-				cfg.LocaleFormat = report.To
-				if report.To == "i18n" {
-					cfg.LocaleLayout = report.Layout
-				} else {
-					cfg.LocaleLayout = ""
-				}
-				if report.Seed != "" {
-					cfg.Seed = report.Seed
-				}
-				if saveErr := ai18n.SaveConfig(configPath, cfg); saveErr != nil {
-					_, _ = fmt.Fprintln(stderr, "ai18n:", saveErr)
-					return 1
-				}
-			}
-		}
-	}
-	if jsonOut {
-		enc := json.NewEncoder(stdout)
-		enc.SetIndent("", "  ")
-		_ = enc.Encode(report)
-		return 0
-	}
-	_, _ = fmt.Fprintf(stdout, "ai18n: convert to=%s", report.To)
-	if report.Layout != "" {
-		_, _ = fmt.Fprintf(stdout, " layout=%s", report.Layout)
-	}
-	_, _ = fmt.Fprintf(stdout, " messages=%d locales=%s dry_run=%v\n", report.Messages, strings.Join(report.Locales, ","), report.DryRun)
-	if report.StrippedTagPrefix != "" {
-		_, _ = fmt.Fprintf(stdout, "  stripped_tag_prefix=%q\n", report.StrippedTagPrefix)
-	}
-	if report.AdoptedSeed != "" {
-		_, _ = fmt.Fprintf(stdout, "  adopted_seed=%q\n", report.AdoptedSeed)
-	}
-	if report.AssignedScope != "" {
-		_, _ = fmt.Fprintf(stdout, "  assigned_scope=%q\n", report.AssignedScope)
-	}
-	if report.RenameMap != "" {
-		_, _ = fmt.Fprintf(stdout, "  rename_map=%s\n", report.RenameMap)
-	}
-	for _, path := range report.Outputs {
-		_, _ = fmt.Fprintf(stdout, "  output: %s\n", path)
-	}
-	for _, path := range report.Removed {
-		_, _ = fmt.Fprintf(stdout, "  removed: %s\n", path)
-	}
-	return 0
-}
-
-func handleExport(g globals, args []string, stdout, stderr io.Writer) int {
-	var jsonOut bool
-	c := newCommand("export", g, func(fs *flag.FlagSet) {
-		fs.BoolVar(&jsonOut, "json", false, "print the export report as JSON")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) > 1 {
-		return usageError("export", "export accepts at most one output path", stderr)
-	}
-	m, _, ok := loadManager(*c.root, *c.config, c.configExplicit, false, stderr)
-	if !ok {
-		return 1
-	}
-	path := "translations.csv"
-	if strings.TrimSpace(m.TableOutput) != "" {
-		path = m.TableOutput
-	}
-	if len(pos) == 1 && pos[0] != "" {
-		path = pos[0]
-	}
-	report, err := m.ExportTable(path)
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	if jsonOut {
-		if report.Locales == nil {
-			report.Locales = []string{}
-		}
-		if err := writeJSON(stdout, report); err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		return 0
-	}
-	_, _ = fmt.Fprintf(stdout, "ai18n: exported table %s rows=%d locales=%s\n",
-		report.Path, report.Rows, strings.Join(report.Locales, ","))
-	return 0
-}
-
-func handleImport(g globals, args []string, stdout, stderr io.Writer) int {
-	var jsonOut bool
-	c := newCommand("import", g, func(fs *flag.FlagSet) {
-		fs.BoolVar(&jsonOut, "json", false, "print the import report as JSON")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) != 1 || strings.TrimSpace(pos[0]) == "" {
-		return usageError("import", "import requires exactly one table path", stderr)
-	}
-	m, _, ok := loadManager(*c.root, *c.config, c.configExplicit, false, stderr)
-	if !ok {
-		return 1
-	}
-	report, err := m.ImportTable(pos[0])
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	if jsonOut {
-		if report.Locales == nil {
-			report.Locales = []string{}
-		}
-		if report.IgnoredColumns == nil {
-			report.IgnoredColumns = []string{}
-		}
-		if err := writeJSON(stdout, report); err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		return 0
-	}
-	_, _ = fmt.Fprintf(stdout, "ai18n: imported table %s rows=%d changed=%d locales=%s",
-		report.Path, report.Rows, report.Changed, strings.Join(report.Locales, ","))
-	if len(report.IgnoredColumns) > 0 {
-		_, _ = fmt.Fprintf(stdout, " ignored_columns=%s", strings.Join(report.IgnoredColumns, ","))
-	}
-	_, _ = fmt.Fprintln(stdout)
-	return 0
-}
-
-func handleScan(g globals, args []string, stdout, stderr io.Writer) int {
-	var jsonOut, strict bool
-	c := newCommand("scan", g, func(fs *flag.FlagSet) {
-		fs.BoolVar(&jsonOut, "json", false, "print the ScanReport as JSON")
-		fs.BoolVar(&strict, "strict", false, "treat warnings as failures")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) > 0 {
-		return usageError("scan", "scan does not take positional arguments", stderr)
-	}
-	m, _, ok := loadManager(*c.root, *c.config, c.configExplicit, false, stderr)
-	if !ok {
-		return 1
-	}
-	report, err := m.Scan()
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	if jsonOut {
-		raw, err := json.MarshalIndent(report, "", "  ")
-		if err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		_, _ = fmt.Fprintln(stdout, string(raw))
-	} else {
-		_, _ = fmt.Fprintf(stdout, "ai18n: scan files=%d errors=%d warnings=%d ignored=%d\n",
-			report.Files, len(report.Errors), len(report.Warnings), report.Ignored)
-		for _, finding := range report.Errors {
-			_, _ = fmt.Fprintln(stdout, "  "+ai18n.FormatScanFinding(finding))
-		}
-		for _, finding := range report.Warnings {
-			_, _ = fmt.Fprintln(stdout, "  "+ai18n.FormatScanFinding(finding))
-		}
-	}
-	if len(report.Errors) > 0 || (strict && len(report.Warnings) > 0) {
-		return 1
-	}
-	return 0
-}
-
-func handleLocations(g globals, args []string, stdout, stderr io.Writer) int {
-	var tag, variable, source, file string
-	var jsonOut bool
-	c := newCommand("locations", g, func(fs *flag.FlagSet) {
-		fs.StringVar(&tag, "tag", "", "filter by exact tag")
-		fs.StringVar(&variable, "variable", "", "filter by exact generated variable name or key:<semantic-key>")
-		fs.StringVar(&source, "source", "", "filter by source text substring")
-		fs.StringVar(&file, "file", "", "filter by file path substring")
-		fs.BoolVar(&jsonOut, "json", false, "print rows as JSON")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) > 0 {
-		return usageError("locations", "locations does not take positional arguments", stderr)
-	}
-	m, _, ok := loadManager(*c.root, *c.config, c.configExplicit, false, stderr)
-	if !ok {
-		return 1
-	}
-	rows, err := m.Locations(ai18n.LocationFilter{Tag: tag, Variable: variable, Source: source, File: file})
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	if jsonOut {
-		raw, err := json.MarshalIndent(rows, "", "  ")
-		if err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		_, _ = fmt.Fprintln(stdout, string(raw))
-		return 0
-	}
-	for _, row := range rows {
-		_, _ = fmt.Fprintf(stdout, "%s:%d\t%d-%d\t%s\t%s\t%s\n",
-			row.File, row.Line, row.StartByte, row.EndByte, row.Tag, row.Variable, row.Source)
-	}
-	_, _ = fmt.Fprintf(stderr, "ai18n: %d location(s)\n", len(rows))
-	return 0
-}
-
-func handleWatch(g globals, args []string, stdout, stderr io.Writer) int {
-	var intervalText string
-	var once, jsonOut bool
-	c := newCommand("watch", g, func(fs *flag.FlagSet) {
-		fs.StringVar(&intervalText, "interval", "", "polling interval (for example 2s; allowed 100ms..24h)")
-		fs.BoolVar(&once, "once", false, "run one update and exit")
-		fs.BoolVar(&jsonOut, "json", false, "emit update reports as JSON objects (one per line when watching)")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) > 0 {
-		return usageError("watch", "watch does not take positional arguments", stderr)
-	}
-	m, _, ok := loadManager(*c.root, *c.config, c.configExplicit, false, stderr)
-	if !ok {
-		return 1
-	}
-	interval := m.WatchInterval
-	if strings.TrimSpace(intervalText) != "" {
-		d, err := time.ParseDuration(strings.TrimSpace(intervalText))
-		if err != nil || ai18n.ValidateWatchInterval(d) != nil {
-			return usageError("watch", "--interval must be a duration in 100ms..24h (for example 2s)", stderr)
-		}
-		interval = d
-	}
-	onChange := func(report ai18n.UpdateReport) {
-		if jsonOut {
-			if err := writeJSON(stdout, makeUpdateCLIReport(m, report)); err != nil {
-				_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			}
-			return
-		}
-		_, _ = fmt.Fprintln(stdout, updateSummaryLine(report))
-	}
-	if once {
-		report, err := m.Update()
-		if err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		onChange(report)
-		return 0
-	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	if err := m.Watch(ctx, interval, onChange); err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	return 0
-}
-
-func handleStatus(g globals, args []string, stdout, stderr io.Writer) int {
-	var jsonOut bool
-	c := newCommand("status", g, func(fs *flag.FlagSet) {
-		fs.BoolVar(&jsonOut, "json", false, "print the status as JSON")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) > 0 {
-		return usageError("status", "status does not take positional arguments", stderr)
-	}
-	m, configPath, ok := loadManager(*c.root, *c.config, c.configExplicit, false, stderr)
-	if !ok {
-		return 1
-	}
-	paths := m.Paths()
-	locales, err := m.Locales()
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	missing, err := m.Missing()
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	report, err := m.Check()
-	if err != nil {
-		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-		return 1
-	}
-	missingByLocale := map[string]int{}
-	for _, item := range missing {
-		missingByLocale[item.Locale]++
-	}
-	type statusReport struct {
-		Root                   string         `json:"root"`
-		Config                 string         `json:"config,omitempty"`
-		Manifest               string         `json:"manifest"`
-		Seed                   string         `json:"seed"`
-		SeedDisplay            string         `json:"seed_display"`
-		SeedKind               string         `json:"seed_kind"`
-		SeedProfile            string         `json:"seed_profile"`
-		SeedMinLength          int            `json:"seed_min_length"`
-		SeedMaxLength          int            `json:"seed_max_length"`
-		SeedChecksum           bool           `json:"seed_checksum"`
-		SeedReadability        bool           `json:"seed_readability"`
-		SeedCryptographic      bool           `json:"seed_cryptographic"`
-		GeneratorVersion       string         `json:"generator_version"`
-		GeneratorVersionSource string         `json:"generator_version_source"`
-		CLIVersion             string         `json:"cli_version,omitempty"`
-		GeneratedVersionPinned bool           `json:"generated_version_pinned"`
-		PrimaryLocale          string         `json:"primary_locale"`
-		Locales                []string       `json:"locales"`
-		Messages               int            `json:"messages"`
-		Missing                map[string]int `json:"missing"`
-		MissingTotal           int            `json:"missing_total"`
-		Violations             []string       `json:"violations"`
-		OK                     bool           `json:"ok"`
-	}
-	configShown := ""
-	if _, statErr := os.Stat(configPath); statErr == nil {
-		configShown = configPath
-	}
-	statusSeed := readManifestSeed(paths.Manifest)
-	statusSeedInfo := ai18n.InspectSeed(statusSeed)
-	statusGeneratorVersion, statusVersionSource := m.GeneratorVersionInfo()
-	status := statusReport{
-		Root:                   *c.root,
-		Config:                 configShown,
-		Manifest:               paths.Manifest,
-		Seed:                   statusSeed,
-		SeedDisplay:            ai18n.DisplaySeed(statusSeed),
-		SeedKind:               statusSeedInfo.Kind,
-		SeedProfile:            statusSeedInfo.Profile,
-		SeedMinLength:          statusSeedInfo.MinLength,
-		SeedMaxLength:          statusSeedInfo.MaxLength,
-		SeedChecksum:           statusSeedInfo.Checksum,
-		SeedReadability:        statusSeedInfo.Readability,
-		SeedCryptographic:      statusSeedInfo.Cryptographic,
-		GeneratorVersion:       statusGeneratorVersion,
-		GeneratorVersionSource: statusVersionSource,
-		CLIVersion:             m.CLIVersion,
-		GeneratedVersionPinned: m.GeneratedVersionPinned,
-		PrimaryLocale:          m.ResolveSourceLocale(),
-		Locales:                locales,
-		Messages:               report.Messages,
-		Missing:                missingByLocale,
-		MissingTotal:           len(missing),
-		Violations:             report.Violations,
-		OK:                     len(report.Violations) == 0,
-	}
-	if status.Locales == nil {
-		status.Locales = []string{}
-	}
-	if status.Violations == nil {
-		status.Violations = []string{}
-	}
-	if jsonOut {
-		raw, err := json.MarshalIndent(status, "", "  ")
-		if err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		_, _ = fmt.Fprintln(stdout, string(raw))
-		return 0
-	}
-	_, _ = fmt.Fprintf(stdout, "ai18n: status messages=%d locales=%d missing=%d violations=%d\n",
-		status.Messages, len(status.Locales), status.MissingTotal, len(status.Violations))
-	_, _ = fmt.Fprintf(stdout, "  manifest=%s seed=%s profile=%s primary=%s\n", status.Manifest, ai18n.DisplaySeed(status.Seed), seedProfileLabel(status.SeedProfile), status.PrimaryLocale)
-	_, _ = fmt.Fprintf(stdout, "  locales=%s\n", strings.Join(status.Locales, ","))
-	if len(missingByLocale) == 0 {
-		_, _ = fmt.Fprintln(stdout, "  missing: none")
-	} else {
-		parts := make([]string, 0, len(missingByLocale))
-		for locale, count := range missingByLocale {
-			parts = append(parts, fmt.Sprintf("%s=%d", locale, count))
-		}
-		sort.Strings(parts)
-		_, _ = fmt.Fprintf(stdout, "  missing: %s\n", strings.Join(parts, " "))
-	}
-	if status.OK {
-		_, _ = fmt.Fprintln(stdout, "  check: ok")
-	} else {
-		_, _ = fmt.Fprintf(stdout, "  check: %d violation(s); run 'ain check'\n", len(status.Violations))
-	}
-	return 0
-}
-
-const bashCompletionScript = `# bash completion for ain
-_ain_completions() {
-  local cur="${COMP_WORDS[COMP_CWORD]}"
-  local commands="init new-locale add set search update check generate missing scan locations watch status doctor migrate convert export import completion version help"
-  local global_flags="--root --config --help"
-  if [[ ${COMP_CWORD} -eq 1 ]]; then
-    COMPREPLY=( $(compgen -W "${commands}" -- "${cur}") )
-  elif [[ "${COMP_WORDS[1]}" == "completion" && ${COMP_CWORD} -eq 2 ]]; then
-    COMPREPLY=( $(compgen -W "bash zsh fish powershell" -- "${cur}") )
-  else
-    COMPREPLY=( $(compgen -W "${global_flags}" -- "${cur}") )
-  fi
-}
-complete -F _ain_completions ain
-`
-
-const zshCompletionScript = `#compdef ain
-_ain() {
-  local -a commands
-  commands=(
-    'init:Create config, manifest and primary locale'
-    'new-locale:Create an empty locale file'
-    'add:Add a canonical source message'
-    'set:Set a translation by source, context, semantic key, or tag/UNID'
-    'search:Search messages by tag/UNID, key, source, or translation'
-    'update:Refresh locations, scaffolds and generated files'
-    'check:Validate catalog, translations and generated files'
-    'generate:Generate the Go MessageKey file and configured targets'
-    'missing:List untranslated messages'
-    'scan:Scan for hardcoded user-facing copy'
-    'locations:Query the SQLite variable-location index'
-    'watch:Watch sources and refresh incrementally'
-    'status:Summarize catalog status'
-    'doctor:Diagnose catalog health and workflow hints'
-    'migrate:Import a legacy nested JSON catalog'
-    'convert:Convert locale format/layout and migrate legacy tag prefixes'
-    'export:Export a CSV/TSV translation table'
-    'import:Import a CSV/TSV translation table'
-    'completion:Print shell completion'
-    'version:Print the version'
-    'help:Show help'
-  )
-  if (( CURRENT == 2 )); then
-    _describe 'command' commands
-  else
-    _arguments '--root[project root directory]:dir:_files -/' '--config[project config file]:file:_files' '--help[show help]'
-  fi
-}
-_ain "$@"
-`
-
-const fishCompletionScript = `# fish completion for ain
-complete -c ain -f -n '__fish_use_subcommand' -a 'init new-locale add set search update check generate missing scan locations watch status doctor migrate convert export import completion version help'
-complete -c ain -l root -r -d 'Project root directory'
-complete -c ain -l config -r -d 'Project config file'
-complete -c ain -l help -s h -d 'Show help'
-complete -c ain -n '__fish_seen_subcommand_from completion' -a 'bash zsh fish powershell'
-`
-
-const powershellCompletionScript = `# PowerShell completion for ain
-Register-ArgumentCompleter -Native -CommandName ain -ScriptBlock {
-    param($wordToComplete, $commandAst, $cursorPosition)
-    $commands = @('init', 'new-locale', 'add', 'set', 'search', 'update', 'check', 'generate', 'missing', 'scan', 'locations', 'watch', 'status', 'doctor', 'migrate', 'convert', 'export', 'import', 'completion', 'version', 'help')
-    $commands | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {
-        [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
-    }
-}
-`
-
-func handleCompletion(g globals, args []string, stdout, stderr io.Writer) int {
-	c := newCommand("completion", g, nil)
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) != 1 || strings.TrimSpace(pos[0]) == "" {
-		return usageError("completion", "completion requires exactly one shell: bash, zsh, fish or powershell", stderr)
-	}
-	var script string
-	switch strings.ToLower(strings.TrimSpace(pos[0])) {
-	case "bash":
-		script = bashCompletionScript
-	case "zsh":
-		script = zshCompletionScript
-	case "fish":
-		script = fishCompletionScript
-	case "powershell", "pwsh":
-		script = powershellCompletionScript
-	default:
-		return usageError("completion", fmt.Sprintf("unsupported shell %q (supported: bash, zsh, fish, powershell)", pos[0]), stderr)
-	}
-	_, _ = fmt.Fprint(stdout, script)
-	return 0
-}
-
-func handleVersion(g globals, args []string, stdout, stderr io.Writer) int {
-	var jsonOut bool
-	c := newCommand("version", g, func(fs *flag.FlagSet) {
-		fs.BoolVar(&jsonOut, "json", false, "print version metadata as JSON")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) > 0 {
-		return usageError("version", "version does not take positional arguments", stderr)
-	}
-	if jsonOut {
-		report := versionCLIReport{Name: "ai18n", Version: effectiveVersion(), OS: runtime.GOOS, Arch: runtime.GOARCH}
-		if err := writeJSON(stdout, report); err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		return 0
-	}
-	_, _ = fmt.Fprintf(stdout, "ai18n %s\n", effectiveVersion())
-	return 0
-}
-
-// versionCLIReport is the machine-readable report emitted by
-// `ain version --json`.
-type versionCLIReport struct {
-	Name    string `json:"name"`
-	Version string `json:"version"`
-	OS      string `json:"os"`
-	Arch    string `json:"arch"`
-}
-
-func handleHelp(g globals, args []string, stdout, stderr io.Writer) int {
-	var jsonOut bool
-	c := newCommand("help", g, func(fs *flag.FlagSet) {
-		fs.BoolVar(&jsonOut, "json", false, "print command metadata or the selected command help as JSON")
-	})
-	pos, code, done := c.parse(args, stdout, stderr)
-	if done {
-		return code
-	}
-	if len(pos) == 0 {
-		if jsonOut {
-			report := rootHelpCLIReport()
-			if err := writeJSON(stdout, report); err != nil {
-				_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-				return 1
-			}
-			return 0
-		}
-		_, _ = fmt.Fprint(stdout, rootHelpText())
-		return 0
-	}
-	if len(pos) > 1 {
-		return usageError("help", "help accepts at most one command", stderr)
-	}
-	target := pos[0]
-	h, ok := commandHelp(target)
-	if !ok {
-		_, _ = fmt.Fprintf(stderr, "ai18n: unknown command %q\n", target)
-		_, _ = fmt.Fprint(stderr, rootHelpText())
-		return 2
-	}
-	if jsonOut {
-		report := commandHelpCLIReport{Command: target, Help: h}
-		if err := writeJSON(stdout, report); err != nil {
-			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
-			return 1
-		}
-		return 0
-	}
-	_, _ = fmt.Fprint(stdout, h)
-	return 0
-}
-
-// helpCLIReport is the machine-readable command catalog emitted by
-// `ain help --json`.
-type helpCLIReport struct {
-	Name        string            `json:"name"`
-	Version     string            `json:"version"`
-	Usage       string            `json:"usage"`
-	Commands    []helpCommandInfo `json:"commands"`
-	GlobalFlags []string          `json:"global_flags"`
-	Examples    []string          `json:"examples"`
-}
-
-type helpCommandInfo struct {
-	Name    string `json:"name"`
-	Summary string `json:"summary"`
-}
-
-type commandHelpCLIReport struct {
-	Command string `json:"command"`
-	Help    string `json:"help"`
-}
-
-func rootHelpCLIReport() helpCLIReport {
-	return helpCLIReport{
-		Name:    "ai18n",
-		Version: effectiveVersion(),
-		Usage:   "ai18n <command> [flags] [args]",
-		Commands: []helpCommandInfo{
-			{Name: "init", Summary: "Create .ai18n.json, manifest and primary locale file"},
-			{Name: "new-locale", Summary: "Create an empty locale file scaffolded with every manifest tag"},
-			{Name: "add", Summary: "Add a canonical source message and print its generated variable"},
-			{Name: "set", Summary: "Set a translation for a canonical source message"},
-			{Name: "search", Summary: "Search messages by tag/UNID, key, source, or translation text"},
-			{Name: "update", Summary: "Refresh usage locations, locale scaffolds and generated files"},
-			{Name: "check", Summary: "Validate the catalog, generated files and translations"},
-			{Name: "generate", Summary: "Generate the Go MessageKey file and configured codegen targets"},
-			{Name: "missing", Summary: "List untranslated messages (locale<TAB>tag<TAB>source)"},
-			{Name: "scan", Summary: "Scan sources for raw i18n calls and suspected hardcoded copy"},
-			{Name: "locations", Summary: "Query the SQLite variable-location index maintained by update"},
-			{Name: "watch", Summary: "Watch source files and incrementally refresh locations/generated files"},
-			{Name: "status", Summary: "Summarize the catalog, locales, missing translations and check result"},
-			{Name: "doctor", Summary: "Diagnose catalog health, seed/tag integrity, index and generated files"},
-			{Name: "migrate", Summary: "Import a legacy nested JSON key -> text catalog with semantic keys"},
-			{Name: "convert", Summary: "Convert locale source format/layout and/or migrate legacy tag prefixes"},
-			{Name: "export", Summary: "Export a complete CSV/TSV translation table"},
-			{Name: "import", Summary: "Import a CSV/TSV translation table"},
-			{Name: "completion", Summary: "Print shell completion for bash, zsh, fish or powershell"},
-			{Name: "version", Summary: "Print the version"},
-			{Name: "help", Summary: "Show help (optionally for one command)"},
-		},
-		GlobalFlags: []string{
-			"--root <dir>",
-			"--config <path>",
-			"-h, --help",
-			"--version",
-		},
-		Examples: rootHelpExamples(),
-	}
-}
-
-func rootHelpExamples() []string {
-	return []string{
-		"ain init --source-locale en-US --locale-format i18n --locale-layout bundle",
-		"ain add \"Save changes\" --key save_changes --namespace common --json",
-		"ain update --json",
-		"ain check --json",
-		"ain scan --strict --json",
-		"ain help --json",
-		"ain version --json",
-	}
-}
-
-func run(args []string, stdinIsTerminal bool, stdin io.Reader, stdout, stderr io.Writer) int {
-	g, helpFirst, versionFirst, rest, err := parseLeading(args)
-	if err != nil {
-		_, _ = fmt.Fprintf(stderr, "ai18n: %v\n", err)
-		printShortUsage(stderr)
-		return 2
-	}
-	if versionFirst {
-		_, _ = fmt.Fprintf(stdout, "ai18n %s\n", effectiveVersion())
-		return 0
-	}
-	if len(rest) == 0 {
-		if helpFirst {
-			_, _ = fmt.Fprint(stdout, rootHelpText())
-			return 0
-		}
-		printShortUsage(stderr)
-		return 2
-	}
-	cmd := rest[0]
-	cmdArgs := rest[1:]
-	if helpFirst {
-		if h, ok := commandHelp(cmd); ok {
-			_, _ = fmt.Fprint(stdout, h)
-			return 0
-		}
-		_, _ = fmt.Fprintf(stderr, "ai18n: unknown command %q\n", cmd)
-		printShortUsage(stderr)
-		return 2
-	}
-	switch cmd {
-	case "init":
-		return handleInit(g, cmdArgs, stdout, stderr)
-	case "new-locale":
-		return handleNewLocale(g, cmdArgs, stdout, stderr)
-	case "add":
-		return handleAdd(g, cmdArgs, stdinIsTerminal, stdin, stdout, stderr)
-	case "set":
-		return handleSet(g, cmdArgs, stdout, stderr)
-	case "search":
-		return handleSearch(g, cmdArgs, stdout, stderr)
-	case "update":
-		return handleUpdate(g, cmdArgs, stdout, stderr)
-	case "check":
-		return handleCheck(g, cmdArgs, stdout, stderr)
-	case "generate":
-		return handleGenerate(g, cmdArgs, stdout, stderr)
-	case "missing":
-		return handleMissing(g, cmdArgs, stdout, stderr)
-	case "scan":
-		return handleScan(g, cmdArgs, stdout, stderr)
-	case "locations":
-		return handleLocations(g, cmdArgs, stdout, stderr)
-	case "watch":
-		return handleWatch(g, cmdArgs, stdout, stderr)
-	case "status":
-		return handleStatus(g, cmdArgs, stdout, stderr)
-	case "doctor":
-		return handleDoctor(g, cmdArgs, stdout, stderr)
-	case "migrate":
-		return handleMigrate(g, cmdArgs, stdout, stderr)
-	case "convert":
-		return handleConvert(g, cmdArgs, stdout, stderr)
-	case "export":
-		return handleExport(g, cmdArgs, stdout, stderr)
-	case "import":
-		return handleImport(g, cmdArgs, stdout, stderr)
-	case "completion":
-		return handleCompletion(g, cmdArgs, stdout, stderr)
-	case "version":
-		return handleVersion(g, cmdArgs, stdout, stderr)
-	case "help":
-		return handleHelp(g, cmdArgs, stdout, stderr)
-	default:
-		_, _ = fmt.Fprintf(stderr, "ai18n: unknown command %q\n", cmd)
-		printShortUsage(stderr)
-		return 2
-	}
 }

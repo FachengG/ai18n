@@ -32,11 +32,11 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON 또�
  generated interfaces      SQLite location index        validation & scan
  (Go/Python/JS/TS/React/   (line + start_byte/end_byte)  (ain check / scan)
   Vue/Angular/Rust/PHP/
-  Java/C#/Ruby/Kotlin)
+  Java/C#/Ruby/Kotlin/Swift)
 ```
 
 - **`internal/core/catalog.go`**: 매니페스트/로케일 관리, 결정적 태그 코덱, 변수 명명, 검증, Go AST 사용 위치 스캔.
-- **`internal/core/tools.go`**: 엄격한 JSON/YAML 설정(기본 레이아웃 `backend/i18n`), CSV/TSV 테이블 왕복, 13개 대상 및 런타임/템플릿 코드 생성.
+- **`internal/core/tools.go`**: 엄격한 JSON/YAML 설정(기본 레이아웃 `backend/i18n`), CSV/TSV 테이블 왕복, 14개 대상 및 런타임/템플릿 코드 생성.
 - **`internal/core/scan.go`**: 하드코딩 문구 스캐너(오류/경고 계층).
 - **`internal/core/frontend.go`**: `frontend_source_dirs` 프런트엔드 사용/미지 참조 스캐너.
 - **`internal/core/backfill.go`**: 결정적 의미 키 자동 백필.
@@ -59,7 +59,7 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON 또�
 
 ## 증분 위치 인덱스와 watch
 
-- **SQLite 인덱스:** `backend/i18n/locations.sqlite`에 `indexed_files(file, sha256, size, mtime_ns, scanned_at)`와 `message_locations(tag, variable, source, file, line, start_byte, end_byte)`를 저장합니다. `line`은 사람을 위해 1부터 시작하고, `start_byte..end_byte`는 정확한 `i18n.VarName` 선택자 또는 의미 키 문자열 리터럴을 가리키는 0부터 시작하는 오프셋으로 AI/에디터가 직접 수정하기 좋습니다.
+- **SQLite 인덱스:** 기본으로 manifest 옆의 `locations.sqlite`(예: `backend/i18n/locations.sqlite`)에 `indexed_files(file, sha256, size, mtime_ns, scanned_at)`와 `message_locations(tag, variable, source, file, line, start_byte, end_byte)`를 저장합니다. `line`은 사람을 위해 1부터 시작하고, `start_byte..end_byte`는 정확한 `i18n.VarName` 선택자 또는 의미 키 문자열 리터럴을 가리키는 0부터 시작하는 오프셋으로 AI/에디터가 직접 수정하기 좋습니다.
 - **증분 갱신:** `ain update`는 먼저 `size`와 `mtime_ns`를 비교해 변하지 않으면 파일을 읽지 않고 저장된 행을 재사용합니다. 메타데이터가 바뀌면 SHA-256으로 메타데이터만 바뀐 경우(행 유지)와 내용 변경/새 파일(재파싱)을 구분하고 삭제된 파일의 행을 제거합니다. `ain check`는 항상 완전한 독립 스캔입니다. 인덱싱 대상은 Go 소스 참조뿐이며, 프런트엔드 사용은 소스 파일을 직접 스캔합니다.
 - **무시 규칙:** 설정 `ignore`와 디렉터리별 `.ai18nignore`/`ai18nIgnore` 파일이 gitignore 스타일 패턴(`*`, `**`, `?`, `[...]`, 선행 `/`, 후행 `/`, 후행 `/**`, `!` 재포함)을 지원하며 Go 스캔, 위치 인덱스, `watch`, `scan`에 적용됩니다. `scan_ignore`는 스캐너 전용입니다.
 - **Watch(air 스타일 폴링):** `ain watch`는 항상 이식 가능한 메타데이터 폴링(경로, 크기, 나노초 mtime)을 사용하며 fsnotify/inotify OS 이벤트에 의존하지 않습니다. air의 `poll = true` / `poll_interval` 절충과 같습니다. 네이티브 이벤트는 Docker Desktop, WSL2, `/mnt/c`(9P) 경계에서 신뢰할 수 없습니다. 간격은 기본 30s이며 100ms–24h로 설정 가능합니다(`watch_interval`, `--interval`). 트레이드오프: 크기와 나노초 mtime이 모두 같은 편집은 메타데이터가 바뀔 때까지 감지되지 않습니다. macOS와 Linux는 검증되었고, Windows 바이너리는 빌드·게시되지만 Windows watch는 **아직 테스트되지 않았습니다**(`configuration.md#watch-platform-behavior` 참고).
@@ -67,7 +67,7 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON 또�
 ## 스캐너와 코드 생성
 
 - **스캐너:** `ain scan`은 원시 `i18n.M("literal")`을 오류로, 휴리스틱으로 감지한 하드코딩 UI/오류 문구를 경고로 보고합니다. `ai18n-ignore`/`ai18n-ignore-file`, 공유 무시 규칙, `--strict`를 지원합니다. HTML/JSX `<code>`/`<pre>` 내부 텍스트는 마스킹하고, `package` 절 앞에 표준 `// Code generated ... DO NOT EDIT.` 헤더가 있는 Go 파일은 건너뛰며, JSX/Vue 텍스트나 문자열 속성의 날짜/시간 자리표시자 토큰은 보고하지 않습니다.
-- **코드 생성:** 13개 언어 대상(`go`, `python`, `javascript`/`js`, `typescript`/`ts`, `react`, `vue`, `angular`, `rust`, `php`, `java`, `csharp`, `ruby`, `kotlin`) 및 런타임/템플릿 대상(`go_runtime`, `namespace_manifest`, `key_map`, `locale_json`, `locale_json_keyed`, `vue_runtime`, `markdown`/`template`)이 네이티브 상수와 런타임 헬퍼(Go의 `MessageKey`, React의 `I18nProvider`/`useI18n`, Vue의 `createI18n`/`provideI18n`/`useI18n`/`createReactiveI18n`, Angular의 `@Injectable` `I18nService` 등)를 생성합니다. `message_namespace`/`message_scope`/`message_keys`/`message_keys_file` 필터를 지원하며, 설정된 대상은 `add`/`set`/`update`/`generate`에서 갱신되고 check에서 최신성을 검사합니다. 생성 메시지 주석에는 전 언어 `Translations:` 목록이 포함되고, `.i18n` 메타데이터 주석은 기본 `compact`(메타데이터가 있는 모든 항목에 한 줄; `duplicates`는 `compact`의 이전 별칭)이며, 카탈로그 파생 출력은 로케일/대상 전체에서 동일한 결정적 SHA-256 셔플 순서를 사용합니다.
+- **코드 생성:** 14개 언어 대상(`go`, `python`, `javascript`/`js`, `typescript`/`ts`, `react`, `vue`, `angular`, `rust`, `php`, `java`, `csharp`, `ruby`, `kotlin`, `swift`) 및 런타임/템플릿 대상(`go_runtime`, `namespace_manifest`, `key_map`, `locale_json`, `locale_json_keyed`, `vue_runtime`, `markdown`/`template`)이 네이티브 상수와 런타임 헬퍼(Go의 `MessageKey`, React의 `I18nProvider`/`useI18n`, Vue의 `createI18n`/`provideI18n`/`useI18n`/`createReactiveI18n`, Angular의 `@Injectable` `I18nService` 등)를 생성합니다. `message_namespace`/`message_scope`/`message_keys`/`message_keys_file` 필터를 지원하며, 설정된 대상은 `add`/`set`/`update`/`generate`에서 갱신되고 check에서 최신성을 검사합니다. 생성 메시지 주석에는 전 언어 `Translations:` 목록이 포함되고, `.i18n` 메타데이터 주석은 기본 `compact`(메타데이터가 있는 모든 항목에 한 줄; `duplicates`는 `compact`의 이전 별칭)이며, 카탈로그 파생 출력은 로케일/대상 전체에서 동일한 결정적 SHA-256 셔플 순서를 사용합니다.
 - **번역 테이블:** `export`/`import` CSV/TSV, 원자적 검증, 태그와 플레이스홀더 보존. 스프레드시트 또는 AI 에이전트 워크플로에 적합합니다.
 
 ## 의미 메타데이터, 배치 마이그레이션, 진단

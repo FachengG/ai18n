@@ -29,49 +29,107 @@ type ScanFinding struct {
 
 // ScanReport summarizes a hardcoded-copy scan. Errors are definite raw
 // i18n.M("literal") violations; Warnings are suspected hardcoded user-facing
-// strings for human or AI-agent triage.
+// strings for human or AI-agent triage. Ignored is the total number of
+// suppressed findings and always equals the sum of the split counters:
+// IgnoredPaths (path/pattern ignore, ai18n-ignore-file, file-level ignore),
+// IgnoredAllowlist (exact scan_allowlist text matches), IgnoredKinds
+// (scan_ignore_kinds suppression), and IgnoredLines (ai18n-ignore line
+// markers).
 type ScanReport struct {
-	Root     string        `json:"root"`
-	Files    int           `json:"files"`
-	Errors   []ScanFinding `json:"errors"`
-	Warnings []ScanFinding `json:"warnings"`
-	Ignored  int           `json:"ignored"`
+	Root             string        `json:"root"`
+	Files            int           `json:"files"`
+	Errors           []ScanFinding `json:"errors"`
+	Warnings         []ScanFinding `json:"warnings"`
+	Ignored          int           `json:"ignored"`
+	IgnoredPaths     int           `json:"ignored_paths"`
+	IgnoredAllowlist int           `json:"ignored_allowlist"`
+	IgnoredKinds     int           `json:"ignored_kinds"`
+	IgnoredLines     int           `json:"ignored_lines"`
+}
+
+// The noteIgnored* helpers keep the split ignored counters and the total
+// Ignored count in sync so Ignored always equals their sum.
+func (r *ScanReport) noteIgnoredPath() {
+	r.IgnoredPaths++
+	r.Ignored++
+}
+
+func (r *ScanReport) noteIgnoredAllowlist() {
+	r.IgnoredAllowlist++
+	r.Ignored++
+}
+
+func (r *ScanReport) noteIgnoredKind() {
+	r.IgnoredKinds++
+	r.Ignored++
+}
+
+func (r *ScanReport) noteIgnoredLine() {
+	r.IgnoredLines++
+	r.Ignored++
 }
 
 var (
-	scanGoRawM         = regexp.MustCompile(`\b(?:[A-Za-z_]\w*)?i18n\.M\(\s*(?:"[^"]*"|` + "`[^`]*`" + `)\s*\)`)
-	scanGoErrorsNew    = regexp.MustCompile(`errors\.New\(\s*(?:"([^"]+)"|` + "`([^`]+)`" + `)`)
-	scanGoErrorf       = regexp.MustCompile(`fmt\.Errorf\(\s*(?:"([^"]+)"|` + "`([^`]+)`" + `)`)
-	scanGoHTTPError    = regexp.MustCompile(`http\.Error\(\s*[^,]+,\s*"([^"]+)"`)
-	scanGoGinMessage   = regexp.MustCompile(`gin\.H\{\s*"(?:message|error|msg)":\s*"([^"]+)"`)
-	scanJSXText        = regexp.MustCompile(`>([^<>{}]+)<`)
-	scanJSXAttr        = regexp.MustCompile(`\b(?:title|placeholder|alt|aria-label|label|tooltip|helperText|description|message|errorMessage|heading|subheading|subtitle)\s*=\s*["']([^"']*[A-Za-z][^"']*)["']`)
-	scanJSStringAssign = regexp.MustCompile(`\b(?:const|let|var)\s+(?:title|placeholder|alt|ariaLabel|label|tooltip|helperText|description|message|errorMessage|heading|subheading|subtitle)\s*(?::\s*[A-Za-z_$][\w$<>,\s|]*)?=\s*["']([^"']*[A-Za-z][^"']*)["']`)
-	scanVueBlock       = regexp.MustCompile(`(?is)<(?:script|style)\b[^>]*>.*?</(?:script|style)>`)
-	scanVueBoundAttr   = regexp.MustCompile(`(?i)(?::|v-bind:|v-|@|#|\.)[\w.:\-\[\]]+\s*=\s*(?:"[^"]*"|'[^']*')`)
-	scanJSAlert        = regexp.MustCompile(`\b(?:alert|confirm|prompt)\(\s*["'` + "`" + `]([^"'` + "`" + `]+)["'` + "`" + `]`)
-	scanJSToast        = regexp.MustCompile(`\b(?:message|toast|notification|notify)\.(?:show|success|error|warning|info|warn|open)\(\s*(?:"([^"]+)"|'([^']+)')`)
-	scanTestFile       = regexp.MustCompile(`\.(test|spec)\.[a-z]+$`)
-	scanPythonRaise    = regexp.MustCompile(`\braise\s+[A-Za-z_]\w*(?:Error|Exception)\(\s*f?["']([^"']+)["']`)
-	scanPythonMessage  = regexp.MustCompile(`\b(?:flash|jsonify)\(\s*(?:(?:[^,]+,\s*)?(?:message\s*=\s*)?|message\s*=\s*)["']([^"']+)["']`)
-	scanPythonAbort    = regexp.MustCompile(`\babort\(\s*\d+\s*,\s*description\s*=\s*["']([^"']+)["']`)
+	scanGoRawM              = regexp.MustCompile(`\b(?:[A-Za-z_]\w*)?i18n\.M\(\s*(?:"[^"]*"|` + "`[^`]*`" + `)\s*\)`)
+	scanGoErrorsNew         = regexp.MustCompile(`errors\.New\(\s*(?:"([^"]+)"|` + "`([^`]+)`" + `)`)
+	scanGoErrorf            = regexp.MustCompile(`fmt\.Errorf\(\s*(?:"([^"]+)"|` + "`([^`]+)`" + `)`)
+	scanGoHTTPError         = regexp.MustCompile(`http\.Error\(\s*[^,]+,\s*"([^"]+)"`)
+	scanGoGinMessage        = regexp.MustCompile(`gin\.H\{\s*"(?:message|error|msg)":\s*"([^"]+)"`)
+	scanJSXText             = regexp.MustCompile(`>([^<>{}]+)<`)
+	scanJSXAttr             = regexp.MustCompile(`\b(?:title|placeholder|alt|aria-label|label|tooltip|helperText|description|message|errorMessage|heading|subheading|subtitle)\s*=\s*["']([^"']*[A-Za-z][^"']*)["']`)
+	scanJSStringAssign      = regexp.MustCompile(`\b(?:const|let|var)\s+(?:title|placeholder|alt|ariaLabel|label|tooltip|helperText|description|message|errorMessage|heading|subheading|subtitle)\s*(?::\s*[A-Za-z_$][\w$<>,\s|]*)?=\s*["']([^"']*[A-Za-z][^"']*)["']`)
+	scanVueBlock            = regexp.MustCompile(`(?is)<(?:script|style)\b[^>]*>.*?</(?:script|style)>`)
+	scanVueBoundAttr        = regexp.MustCompile(`(?i)(?::|v-bind:|v-|@|#|\.)[\w.:\-\[\]]+\s*=\s*(?:"[^"]*"|'[^']*')`)
+	scanJSAlert             = regexp.MustCompile(`\b(?:alert|confirm|prompt)\(\s*["'` + "`" + `]([^"'` + "`" + `]+)["'` + "`" + `]`)
+	scanJSToast             = regexp.MustCompile(`\b(?:message|toast|notification|notify)\.(?:show|success|error|warning|info|warn|open)\(\s*(?:"([^"]+)"|'([^']+)')`)
+	scanTestFile            = regexp.MustCompile(`\.(test|spec)\.[a-z]+$`)
+	scanPythonRaise         = regexp.MustCompile(`\braise\s+[A-Za-z_]\w*(?:Error|Exception)\(\s*f?["']([^"']+)["']`)
+	scanPythonMessage       = regexp.MustCompile(`\b(?:flash|jsonify)\(\s*(?:(?:[^,]+,\s*)?(?:message\s*=\s*)?|message\s*=\s*)["']([^"']+)["']`)
+	scanPythonAbort         = regexp.MustCompile(`\babort\(\s*\d+\s*,\s*description\s*=\s*["']([^"']+)["']`)
+	scanSwiftUICall         = regexp.MustCompile(`\b(?:Text|Button|Label|Link|Toggle|Section|NavigationLink|Alert|Menu|Picker)\s*\(\s*(?:title:\s*|label:\s*)?"((?:\\.|[^"\\\n])+)"`)
+	scanSwiftUIModifier     = regexp.MustCompile(`\.(?:navigationTitle|navigationBarTitle|alert|help|accessibilityLabel|accessibilityHint)\s*\(\s*"((?:\\.|[^"\\\n])+)"`)
+	scanSwiftLabelArg       = regexp.MustCompile(`\b(?:title|withTitle|checkboxWithTitle|radioButtonWithTitle|labelWithString|label|messageText|informativeText|placeholderString|placeholderText|subtitle|tooltip|helpText|message|confirmTitle|cancelTitle|localizedReason)\s*:\s*"((?:\\.|[^"\\\n])+)"`)
+	scanSwiftPropertyAssign = regexp.MustCompile(`\b(?:messageText|informativeText|placeholderString|placeholderText|title|subtitle|stringValue|toolTip|localizedCancelTitle|localizedFallbackTitle)\s*=\s*"((?:\\.|[^"\\\n])+)"`)
+	scanSwiftTitlesArray    = regexp.MustCompile(`\b(?:withTitles|titles)\s*:\s*\[([^\]]*)\]`)
+	scanSwiftI18nCall       = regexp.MustCompile(`\bI18n\.(?:t|translate)\s*\(\s*"((?:\\.|[^"\\\n])+)"`)
+	swiftSemanticKeyPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.:/-]*$`)
+
+	scanSwiftLocalizedErrorType  = regexp.MustCompile(`\b(?:enum|struct|class|extension)\s+[A-Za-z_][\w.]*[^{}]*\bLocalizedError\b[^{}]*\{`)
+	scanSwiftLocalizedErrorNamed = regexp.MustCompile(`\b(?:enum|struct|class|extension)\s+([A-Za-z_][A-Za-z0-9_.]*)[^{}]*\bLocalizedError\b[^{}]*\{`)
+	scanSwiftErrorDescription    = regexp.MustCompile(`\bvar\s+(?:errorDescription|failureReason|recoverySuggestion)\s*:\s*String\s*\??\s*\{`)
+	scanSwiftFuncDecl            = regexp.MustCompile(`\bfunc\s+([A-Za-z_]\w*)\s*\(`)
+	scanSwiftStringReturnType    = regexp.MustCompile(`^\s*(?:async\s+)?(?:(?:throws|rethrows)\s*)?->\s*String\s*\??\s*\{`)
+	scanSwiftPropertyAssignAny   = regexp.MustCompile(`\b(?:messageText|informativeText|placeholderString|placeholderText|title|subtitle|stringValue|toolTip|localizedCancelTitle|localizedFallbackTitle)[ \t]*=`)
+	scanSwiftCaseWithPayload     = regexp.MustCompile(`(?:\bcase\s+|,\s*)([A-Za-z_][A-Za-z0-9_]*)\s*\(`)
+	scanSwiftLocalizedHelperDecl = regexp.MustCompile(`\bfunc\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)\s*(?:async\s+)?(?:(?:throws|rethrows)\s+)?->\s*String\s*\??\s*\{`)
+	scanSwiftNSErrorLocalizedKey = regexp.MustCompile(`\b(?:NSLocalizedDescriptionKey|NSLocalizedFailureReasonErrorKey|NSLocalizedRecoverySuggestionErrorKey|NSLocalizedFailureReason|NSLocalizedRecoveryOptions)\s*:\s*"((?:\\.|[^"\\\n])+)"`)
 )
 
 // scanWarningKinds is the set of scanner warning kinds that may be
 // suppressed via scan_ignore_kinds. raw_i18n_literal errors are never
 // suppressible.
 var scanWarningKinds = map[string]bool{
-	"jsx_text":                true,
-	"jsx_attribute":           true,
-	"js_string_assignment":    true,
-	"js_dialog":               true,
-	"js_toast_message":        true,
-	"go_error_text":           true,
-	"go_http_error":           true,
-	"go_response_message":     true,
-	"python_error_text":       true,
-	"python_http_error":       true,
-	"python_response_message": true,
+	"jsx_text":                   true,
+	"jsx_attribute":              true,
+	"js_string_assignment":       true,
+	"js_dialog":                  true,
+	"js_toast_message":           true,
+	"js_language_ternary":        true,
+	"js_language_map":            true,
+	"js_language_branch":         true,
+	"go_error_text":              true,
+	"go_http_error":              true,
+	"go_response_message":        true,
+	"python_error_text":          true,
+	"python_http_error":          true,
+	"python_response_message":    true,
+	"swift_ui_string":            true,
+	"swift_ui_property":          true,
+	"swift_i18n_literal":         true,
+	"swift_localized_error_text": true,
+	"swift_interpolated_string":  true,
+	"go_html_template":           true,
+	"swift_multiline_string":     true,
 }
 
 var scanSkipDirs = map[string]bool{
@@ -80,6 +138,7 @@ var scanSkipDirs = map[string]bool{
 	"bin": true, "tmp": true, "testdata": true, "tests": true, "test": true,
 	"__tests__": true, "fixtures": true, "coverage": true, "i18n": true,
 	"locales": true, "__pycache__": true, ".next": true, ".nuxt": true,
+	"Tests": true,
 }
 
 // Scan walks the configured source directories (default: the project root)
@@ -123,6 +182,7 @@ func (m *Manager) Scan() (ScanReport, error) {
 				return nil
 			}
 			if ignore.ignored(p, false) {
+				report.noteIgnoredPath()
 				return nil
 			}
 			seen[p] = true
@@ -148,19 +208,42 @@ func (m *Manager) Scan() (ScanReport, error) {
 			ignoredKinds[k] = true
 		}
 	}
+	seenAttempts := map[string]bool{}
 	add := func(f ScanFinding) {
+		attemptKey := fmt.Sprintf("%s\x00%s\x00%d\x00%d\x00%d\x00%s\x00%s", f.Severity, f.File, f.Line, f.StartByte, f.EndByte, f.Kind, f.Text)
+		if seenAttempts[attemptKey] {
+			return
+		}
+		seenAttempts[attemptKey] = true
 		if f.Severity == "warning" && ignoredKinds[f.Kind] {
-			report.Ignored++
+			report.noteIgnoredKind()
 			return
 		}
 		if f.Severity == "warning" && allowlist[strings.TrimSpace(f.Text)] {
-			report.Ignored++
+			report.noteIgnoredAllowlist()
 			return
 		}
 		key := fmt.Sprintf("%s\x00%s\x00%d\x00%d\x00%d\x00%s", f.Severity, f.File, f.Line, f.StartByte, f.EndByte, f.Text)
-		if _, ok := findings[key]; !ok {
-			findings[key] = f
+		if existing, ok := findings[key]; ok {
+			if existing.Kind != f.Kind {
+				switch {
+				case existing.Kind == "swift_ui_string" && f.Kind == "swift_localized_error_text":
+					// A LocalizedError payload/return classification wins over a
+					// generic label/property match for the same literal.
+					findings[key] = f
+				case existing.Kind == "go_html_template" || f.Kind == "go_html_template":
+					// Keep dedicated HTML/template guidance alongside a Go
+					// error/http finding that shares the same literal span.
+					findings[key+"\x00"+f.Kind] = f
+				case isJSLanguageScanKind(f.Kind) && !isJSLanguageScanKind(existing.Kind):
+					// Language-aware JS/TS/Vue branch/map/ternary findings win
+					// over generic JS assignment/attribute heuristics.
+					findings[key] = f
+				}
+			}
+			return
 		}
+		findings[key] = f
 	}
 	for _, abs := range files {
 		rel, err := filepath.Rel(m.Root, abs)
@@ -169,7 +252,7 @@ func (m *Manager) Scan() (ScanReport, error) {
 		}
 		rel = filepath.ToSlash(rel)
 		if m.scanIgnored(rel) {
-			report.Ignored++
+			report.noteIgnoredPath()
 			continue
 		}
 		raw, err := os.ReadFile(abs)
@@ -177,7 +260,7 @@ func (m *Manager) Scan() (ScanReport, error) {
 			continue
 		}
 		if bytes.Contains(raw[:min(len(raw), 2048)], []byte("ai18n-ignore-file")) {
-			report.Ignored++
+			report.noteIgnoredPath()
 			continue
 		}
 		if bytes.Contains(raw[:min(len(raw), 2048)], []byte("Code generated by ai18n")) {
@@ -209,6 +292,8 @@ func (m *Manager) Scan() (ScanReport, error) {
 			scanJSFile(rel, ext, text, ignoredLine, add, &report)
 		case ".py":
 			scanPythonFile(rel, text, ignoredLine, add, &report)
+		case ".swift":
+			scanSwiftFile(rel, text, ignoredLine, add, &report, m.ScanSwiftMultiline)
 		}
 	}
 	for _, f := range findings {
@@ -255,14 +340,16 @@ func scanSourceFile(name string) bool {
 	lower := strings.ToLower(name)
 	if strings.HasSuffix(lower, "_test.go") || strings.HasSuffix(lower, ".min.js") ||
 		strings.HasSuffix(lower, ".min.css") || strings.HasSuffix(lower, ".d.ts") ||
-		strings.HasSuffix(lower, "_pb.ts") || strings.HasSuffix(lower, "_pb.js") {
+		strings.HasSuffix(lower, "_pb.ts") || strings.HasSuffix(lower, "_pb.js") ||
+		strings.HasSuffix(lower, "_connect.ts") || strings.HasSuffix(lower, "_connect.js") ||
+		strings.HasSuffix(lower, "_connect.mjs") || strings.HasSuffix(lower, "_connect.cjs") {
 		return false
 	}
-	if scanTestFile.MatchString(lower) {
+	if scanTestFile.MatchString(lower) || lower == "package.swift" {
 		return false
 	}
 	switch strings.ToLower(filepath.Ext(name)) {
-	case ".go", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".py":
+	case ".go", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs", ".vue", ".py", ".swift":
 		return true
 	}
 	return false
@@ -306,420 +393,6 @@ func firstCapture(text string, loc []int) (string, int, int) {
 		}
 	}
 	return "", loc[0], loc[1]
-}
-
-func scanGoFile(rel, text string, lines []string, ignoredLine func(int) bool, add func(ScanFinding), report *ScanReport) {
-	for _, loc := range scanGoRawM.FindAllStringIndex(text, -1) {
-		line := lineAt(text, loc[0])
-		if ignoredLine(line) {
-			report.Ignored++
-			continue
-		}
-		snippet := strings.TrimSpace(text[loc[0]:loc[1]])
-		add(ScanFinding{
-			Severity: "error", File: rel, Line: line, StartByte: loc[0], EndByte: loc[1], Kind: "raw_i18n_literal", Text: snippet,
-			Message:    `raw i18n.M("literal") call; use a generated MessageKey variable`,
-			Suggestion: "use a generated message variable such as i18n.M(i18n.EN_...)",
-		})
-	}
-	patterns := []struct {
-		re   *regexp.Regexp
-		kind string
-	}{
-		{scanGoErrorsNew, "go_error_text"},
-		{scanGoErrorf, "go_error_text"},
-		{scanGoHTTPError, "go_http_error"},
-		{scanGoGinMessage, "go_response_message"},
-	}
-	for _, pat := range patterns {
-		for _, loc := range pat.re.FindAllStringSubmatchIndex(text, -1) {
-			line := lineAt(text, loc[0])
-			if ignoredLine(line) {
-				report.Ignored++
-				continue
-			}
-			value, start, end := firstCapture(text, loc)
-			if !looksLikeUserText(value) {
-				continue
-			}
-			add(ScanFinding{
-				Severity: "warning", File: rel, Line: line, StartByte: start, EndByte: end, Kind: pat.kind, Text: value,
-				Message:    "potential hardcoded user-facing text",
-				Suggestion: fmt.Sprintf("ain add %q", value),
-			})
-		}
-	}
-	_ = lines
-}
-
-// maskVueBlocks replaces <script>/<style> blocks with spaces while preserving
-// byte offsets and line numbers, so JSX text/attribute matching in .vue files
-// never spans executable code or styles.
-func maskVueBlocks(text string) string {
-	if !scanVueBlock.MatchString(text) {
-		return text
-	}
-	b := []byte(text)
-	for _, loc := range scanVueBlock.FindAllStringIndex(text, -1) {
-		for i := loc[0]; i < loc[1]; i++ {
-			if b[i] != '\n' && b[i] != '\r' {
-				b[i] = ' '
-			}
-		}
-	}
-	return string(b)
-}
-
-// jsAssignmentBefore reports whether the match at offset is the identifier in
-// a const/let/var declaration, so jsx_attribute matching does not double-report
-// it (scanJSStringAssign extracts the initializer string instead).
-func jsAssignmentBefore(text string, offset int) bool {
-	if offset < 0 || offset > len(text) {
-		return false
-	}
-	lineStart := strings.LastIndex(text[:offset], "\n") + 1
-	prefix := strings.TrimSpace(text[lineStart:offset])
-	for _, kw := range []string{"const", "let", "var"} {
-		if prefix == kw {
-			return true
-		}
-	}
-	return false
-}
-
-func maskVueBoundAttributes(text string) string {
-	if !scanVueBoundAttr.MatchString(text) {
-		return text
-	}
-	b := []byte(text)
-	for _, loc := range scanVueBoundAttr.FindAllStringIndex(text, -1) {
-		for i := loc[0]; i < loc[1]; i++ {
-			if b[i] != '\n' && b[i] != '\r' {
-				b[i] = ' '
-			}
-		}
-	}
-	return string(b)
-}
-
-// jsxTextOpeningTag reports whether the `>` at gt (the start of a
-// scanJSXText match) ends a plausible JSX opening tag, closing tag, or
-// fragment rather than a TypeScript generic/type-argument list. The opening
-// `<` is found by scanning backward across bracketed attribute expressions and
-// quoted attribute values, so `<` operators inside attributes do not confuse
-// it. TypeScript generics such as `apiCall<T>` or `useState<...>` are rejected
-// because the `<` follows an identifier or `.`.
-
-// jsQuoteOpeningBackward returns the index of the matching opening quote for
-// the quote at quoteIdx, or ok=false when no same-line partner exists (for
-// example a quote character inside a regex literal such as /["']/ or /"/g),
-// in which case the caller treats the character as ordinary expression text.
-func jsQuoteOpeningBackward(markup string, quoteIdx int) (int, bool) {
-	if quoteIdx < 0 || quoteIdx >= len(markup) {
-		return 0, false
-	}
-	quote := markup[quoteIdx]
-	for j := quoteIdx - 1; j >= 0; j-- {
-		if quote != '`' && (markup[j] == '\n' || markup[j] == '\r') {
-			return 0, false
-		}
-		if markup[j] == quote {
-			backslashes := 0
-			for k := j - 1; k >= 0 && markup[k] == '\\'; k-- {
-				backslashes++
-			}
-			if backslashes%2 == 0 {
-				return j, true
-			}
-		}
-	}
-	return 0, false
-}
-
-func jsxTextOpeningTag(markup string, gt int) bool {
-	if gt < 0 || gt >= len(markup) || markup[gt] != '>' {
-		return false
-	}
-	lt := -1
-	braceDepth := 0
-	for i := gt - 1; i >= 0; i-- {
-		c := markup[i]
-		switch c {
-		case '"', '\'', '`':
-			if open, ok := jsQuoteOpeningBackward(markup, i); ok {
-				i = open
-			}
-		case '}':
-			braceDepth++
-		case '{':
-			if braceDepth > 0 {
-				braceDepth--
-			}
-		case '<':
-			if braceDepth == 0 {
-				lt = i
-				i = -1
-			}
-		}
-		if lt >= 0 {
-			break
-		}
-	}
-	if lt < 0 {
-		return false
-	}
-	closing := lt+1 < len(markup) && markup[lt+1] == '/'
-	if !closing && lt > 0 {
-		prev := markup[lt-1]
-		if prev == '.' || isJSXNameByte(prev) {
-			return false
-		}
-	}
-	return jsxTagShape(markup, lt, gt)
-}
-
-func jsxTagShape(markup string, lt, gt int) bool {
-	if lt < 0 || gt >= len(markup) || markup[gt] != '>' || markup[lt] != '<' {
-		return false
-	}
-	i := lt + 1
-	if i >= len(markup) {
-		return false
-	}
-	if markup[i] == '/' {
-		i++
-		if i == gt {
-			return true // </>
-		}
-		if i > gt || !isJSXNameStart(markup[i]) {
-			return false
-		}
-		for i < gt && (isJSXNameByte(markup[i]) || markup[i] == '.') {
-			i++
-		}
-		for i < gt {
-			switch markup[i] {
-			case ' ', '\t', '\n', '\r':
-				i++
-			default:
-				return false
-			}
-		}
-		return i == gt
-	}
-	if i == gt {
-		return true // <>
-	}
-	if !isJSXNameStart(markup[i]) {
-		return false
-	}
-	for i < gt && (isJSXNameByte(markup[i]) || markup[i] == '.') {
-		i++
-	}
-	if i < gt {
-		switch markup[i] {
-		case ' ', '\t', '\n', '\r', '/':
-		default:
-			return false
-		}
-	}
-	return true
-}
-
-func isJSXNameStart(c byte) bool {
-	return c == '_' || c == '$' || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
-}
-
-func isJSXNameByte(c byte) bool {
-	return isJSXNameStart(c) || (c >= '0' && c <= '9') || c == '-' || c == ':'
-}
-
-// maskCodePreContent spaces out the inner text of HTML/JSX <code> and <pre>
-// elements (preserving newlines and string offsets) so code samples and
-// literal snippets such as <code>POST</code> are not reported as hardcoded
-// user-facing copy.
-func maskCodePreContent(text string) string {
-	lower := strings.ToLower(text)
-	out := []byte(text)
-	for i := 0; i < len(lower); {
-		next := -1
-		tag := ""
-		for _, candidate := range []string{"<code", "<pre"} {
-			if idx := strings.Index(lower[i:], candidate); idx >= 0 {
-				idx += i
-				after := idx + len(candidate)
-				if after < len(lower) && lower[after] != '>' && lower[after] != '/' && !isSpaceByte(lower[after]) {
-					continue
-				}
-				if next == -1 || idx < next {
-					next = idx
-					tag = candidate[1:]
-				}
-			}
-		}
-		if next < 0 {
-			break
-		}
-		openEnd := strings.IndexByte(lower[next:], '>')
-		if openEnd < 0 {
-			break
-		}
-		openEnd += next
-		// Self-closing <code/> or <pre/> has no content.
-		if openEnd > next && lower[openEnd-1] == '/' {
-			i = openEnd + 1
-			continue
-		}
-		closeTag := "</" + tag + ">"
-		closeIdx := strings.Index(lower[openEnd+1:], closeTag)
-		if closeIdx < 0 {
-			// Unclosed tag: ignore the rest of the element content.
-			closeIdx = len(lower)
-		} else {
-			closeIdx += openEnd + 1
-		}
-		for j := openEnd + 1; j < closeIdx; j++ {
-			if out[j] != '\n' && out[j] != '\r' {
-				out[j] = ' '
-			}
-		}
-		if closeIdx >= len(lower) {
-			break
-		}
-		i = closeIdx + len(closeTag)
-	}
-	return string(out)
-}
-
-func isSpaceByte(b byte) bool {
-	return b == ' ' || b == '\t' || b == '\n' || b == '\r' || b == '\f'
-}
-
-func scanJSFile(rel, ext, text string, ignoredLine func(int) bool, add func(ScanFinding), report *ScanReport) {
-	markup := text
-	if ext == ".vue" {
-		markup = maskVueBoundAttributes(maskVueBlocks(text))
-	}
-	if ext == ".jsx" || ext == ".tsx" || ext == ".vue" {
-		markup = maskCodePreContent(markup)
-		for _, loc := range scanJSXText.FindAllStringSubmatchIndex(markup, -1) {
-			// Only treat `>text<` as JSX text when the opening `>` closes a
-			// plausible JSX tag or fragment. This filters TypeScript generic
-			// and type-argument pairs such as `apiCall<T>(...)` or
-			// `useState<"a" | "b">("a")` (where the `<` is preceded by an
-			// identifier) while still recognizing text before nested tags and
-			// closing tags.
-			if !jsxTextOpeningTag(markup, loc[0]) {
-				continue
-			}
-			value := strings.Join(strings.Fields(markup[loc[2]:loc[3]]), " ")
-			if !looksLikeUserText(value) || looksLikeCode(value) {
-				continue
-			}
-			line := lineAt(markup, loc[0])
-			if ignoredLine(line) {
-				report.Ignored++
-				continue
-			}
-			add(ScanFinding{
-				Severity: "warning", File: rel, Line: line, StartByte: loc[2], EndByte: loc[3], Kind: "jsx_text", Text: value,
-				Message:    "potential hardcoded user-facing text",
-				Suggestion: fmt.Sprintf("ain add %q", value),
-			})
-		}
-	}
-	for _, loc := range scanJSStringAssign.FindAllStringSubmatchIndex(text, -1) {
-		line := lineAt(text, loc[0])
-		if ignoredLine(line) {
-			report.Ignored++
-			continue
-		}
-		value, start, end := firstCapture(text, loc)
-		if !looksLikeUserText(value) || looksLikeCode(value) {
-			continue
-		}
-		add(ScanFinding{
-			Severity: "warning", File: rel, Line: line, StartByte: start, EndByte: end, Kind: "js_string_assignment", Text: value,
-			Message:    "potential hardcoded user-facing text",
-			Suggestion: fmt.Sprintf("ain add %q", value),
-		})
-	}
-	attrAllowed := ext == ".jsx" || ext == ".tsx" || ext == ".vue" || ext == ".js"
-	if attrAllowed {
-		for _, loc := range scanJSXAttr.FindAllStringSubmatchIndex(markup, -1) {
-			if ext != ".vue" && jsAssignmentBefore(markup, loc[0]) {
-				continue
-			}
-			line := lineAt(markup, loc[0])
-			if ignoredLine(line) {
-				report.Ignored++
-				continue
-			}
-			value, start, end := firstCapture(markup, loc)
-			if !looksLikeUserText(value) || looksLikeCode(value) {
-				continue
-			}
-			add(ScanFinding{
-				Severity: "warning", File: rel, Line: line, StartByte: start, EndByte: end, Kind: "jsx_attribute", Text: value,
-				Message:    "potential hardcoded user-facing text",
-				Suggestion: fmt.Sprintf("ain add %q", value),
-			})
-		}
-	}
-	patterns := []struct {
-		re   *regexp.Regexp
-		kind string
-	}{
-		{scanJSAlert, "js_dialog"},
-		{scanJSToast, "js_toast_message"},
-	}
-	for _, pat := range patterns {
-		for _, loc := range pat.re.FindAllStringSubmatchIndex(text, -1) {
-			line := lineAt(text, loc[0])
-			if ignoredLine(line) {
-				report.Ignored++
-				continue
-			}
-			value, start, end := firstCapture(text, loc)
-			if !looksLikeUserText(value) || looksLikeCode(value) {
-				continue
-			}
-			add(ScanFinding{
-				Severity: "warning", File: rel, Line: line, StartByte: start, EndByte: end, Kind: pat.kind, Text: value,
-				Message:    "potential hardcoded user-facing text",
-				Suggestion: fmt.Sprintf("ain add %q", value),
-			})
-		}
-	}
-}
-
-func scanPythonFile(rel, text string, ignoredLine func(int) bool, add func(ScanFinding), report *ScanReport) {
-	patterns := []struct {
-		re   *regexp.Regexp
-		kind string
-	}{
-		{scanPythonRaise, "python_error_text"},
-		{scanPythonMessage, "python_response_message"},
-		{scanPythonAbort, "python_http_error"},
-	}
-	for _, pat := range patterns {
-		for _, loc := range pat.re.FindAllStringSubmatchIndex(text, -1) {
-			line := lineAt(text, loc[0])
-			if ignoredLine(line) {
-				report.Ignored++
-				continue
-			}
-			value, start, end := firstCapture(text, loc)
-			if !looksLikeUserText(value) || looksLikeCode(value) {
-				continue
-			}
-			add(ScanFinding{
-				Severity: "warning", File: rel, Line: line, StartByte: start, EndByte: end, Kind: pat.kind, Text: value,
-				Message:    "potential hardcoded user-facing text",
-				Suggestion: fmt.Sprintf("ain add %q", value),
-			})
-		}
-	}
 }
 
 func lineAt(text string, offset int) int {

@@ -35,7 +35,7 @@
 - **Verifiable** — fail-closed ain check; ain scan finds remaining hardcoded copy.
 - **Human-reviewable by design** — source, translations, generated interfaces, and usage lines visible together in one review.
 - **Any language, equally** — any BCP-47 locale, no default target language; readable Unicode/pinyin identifiers with locale_codes overrides.
-- **13 codegen targets** — Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin — plus `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` outputs, CSV/TSV tables, and agent templates.
+- **14 codegen targets** — Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift — plus `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` outputs, CSV/TSV tables, and agent templates.
 - **Fits real workflows** — YAML/JSON config, incremental SQLite location index, portable metadata-polling watch, gitignore-like ignores, single static CLI.
 
 Design and technical details: [`docs/design.md`](docs/design.md) ([English](docs/design.md) · [简体中文](docs/design.zh-CN.md) · [日本語](docs/design.ja.md) · [한국어](docs/design.ko.md) · [Español](docs/design.es.md)) · [`docs/technical.md`](docs/technical.md).
@@ -69,7 +69,7 @@ See these guides: [`docs/TUTORIAL.md`](docs/TUTORIAL.md) · [`docs/cli.md`](docs
 
 - **Built for scale and legacy migration** — optional semantic key/context/namespace/scope metadata, atomic batch add, legacy JSON migrate, doctor diagnostics, and whitespace-exact sources.
 
-- **Production-ready generated runtimes** — go_runtime with embedded catalog and scope-filtered views, reactive Vue runtime + I18nT, namespace_manifest, frontend usage scanning, configurable placeholder order, and provenance headers.
+- **Production-ready generated runtimes** — go_runtime with embedded catalog and scope-filtered views, self-contained Swift runtime for macOS/AppKit apps (Swift code literals plus a built-in `apple_strings` target for `Localizable.strings`/`InfoPlist.strings`), reactive Vue runtime + I18nT, namespace_manifest, frontend usage scanning, configurable placeholder order, and provenance headers.
 
 ## Supported stacks and real-world validation
 
@@ -80,7 +80,7 @@ We only mark a stack as real-world validated after actually running ai18n agains
 | **Vue 3 + Go** | `vue`, `go` | [`examples/vue/`](examples/vue/README.md) (CI) | **In production use by two Vue 3 + Go projects**: full catalog migration completed efficiently, with Vue + Go runtime/codegen and `ain check`/`scan`/`update` gates running on real catalogs. |
 | **React + Python** (Flask / FastAPI / Django adapters) | `react`, `python` | [`examples/react/`](examples/react/README.md) (CI) | Not yet validated on an external project. |
 | **Angular + JavaScript/Node.js** | `angular`, `javascript`, `typescript` | [`examples/angular/`](examples/angular/README.md) (CI) | Not yet validated on an external project. |
-| **Other supported combinations** (Go backend + React/Vue/Angular; Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin codegen + any supported frontend) | All 13 targets | Unit/codegen tests | Not yet validated on real projects — reports welcome. |
+| **Other supported combinations** (Go backend + React/Vue/Angular; Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin/Swift codegen + any supported frontend) | All 23 targets | Unit/codegen tests | Not yet validated on real projects — reports welcome. |
 
 Legacy catalog migration is well suited to AI-agent-assisted workflows: ai18n's deterministic catalog, validation, and fail-closed checks make agent-driven migration fast and reliable. Vue 3 + Go has been migrated end to end with good efficiency (two real projects); other stack combinations still need more real-world data points before being marked validated.
 

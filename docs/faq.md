@@ -257,11 +257,11 @@ manifest seed disagree.
 ### How do I control `.i18n` translator metadata comments?
 
 Set `metadata_comments` in config: `off` (none), `compact` (default: one
-single-line `# ai18n key="..." context="..." namespace="..." scope="..."`
+single-line `# ai18n key="..." strings_key="..." usage="..." context="..." namespace="..." scope="..."`
 comment per entry with any metadata fields, including backend and unique-source
 entries), `duplicates` (legacy alias for `compact`; it no longer limits
 comments to duplicate-source entries), or `all` (multi-line fields for every
-entry with metadata). Single-line comments include context/namespace/scope/
+entry with metadata). Single-line comments include strings_key/usage/context/namespace/scope/
 description when populated and do not HTML-escape. Generated comments are
 refreshed from the manifest and filtered when user comments are preserved.
 
@@ -278,7 +278,7 @@ order. `locale_hashes` remain canonical sorted bytes.
 
 Generated message comments for `go_output` and every target that emits
 message comments (`go`, `python`, `javascript`, `typescript`, `react`, `vue`,
-`angular`, `rust`, `php`, `java`, `csharp`, `ruby`, `kotlin`) append
+`angular`, `rust`, `php`, `java`, `csharp`, `ruby`, `kotlin`, `swift`) append
 `Translations: en-US="..."; zh-CN="...".` (primary locale first, then
 `locale_order`, then remaining locales sorted; values quoted single-line), so
 hovering `i18n.EN_<UNID>_<slug>` in an IDE shows the primary source and all
@@ -304,6 +304,16 @@ allowlists, put the keys in a root-relative `message_keys_file` (one or more
 comma-separated patterns per line, `#` comments and blank lines ignored;
 mutually exclusive with `message_keys`); editing it marks generated outputs
 stale until regenerated.
+A filtered target that selects zero messages fails with `target <lang>
+(<output>) filter selected 0 messages` plus migration guidance. To move
+messages to a new namespace/scope, migrate in two steps
+(`ain add --batch-file moves.json --no-generate`, update the target's
+`message_namespace`/`message_scope`/`message_keys`, then `ain update`);
+`allow_empty: true` is only a temporary escape hatch because the empty-target
+guard rejects a one-step batch atomically. `go_output` has the same guard
+(`go_output_scope`/`go_output_namespace`); if it is affected, disable it with
+`go_output: none` before the metadata batch or update its filter first, since
+`--no-generate` still refreshes Go output.
 A `vue` target already emits `messageKeys`/`resolveMessageKey`; for legacy
 semantic-key apps prefer `vue_runtime` + `key_map` + per-namespace
 `locale_json_keyed`/`locale_json` without a `vue` constants target to avoid
@@ -327,7 +337,22 @@ unset scope; backend-only keys are excluded) appearing as ordinary string
 literals (view/prop metadata, ternary branches, and Vue bound-attribute
 expressions). Keys built at runtime by concatenation cannot be known
 statically; list them explicitly in metadata string literals or use
-`ai18n-ignore` for special cases. `check` reports `frontend_usages`,
+`ai18n-ignore` for special cases. Resource-only messages with no static code
+references (for example InfoPlist strings, markdown/template keys, or manual
+`.strings` entries) should be selected by an `apple_strings` target or marked
+with `usage: resource` (`ain add --usage resource` / `ain edit-source --usage
+resource`); they count as used and are excluded from `unused`/`unused_tags`/
+`unused_keys`, doctor unused warnings, and `ain remove --prune-unused`. Keep
+resource-only entries in a dedicated namespace (for example
+`macapp_resources`) or filter runtime targets to exclude them: `ain doctor`
+warns non-fatally when a runtime codegen target includes `usage: resource`
+messages (`generate target <lang> (<output>) includes N usage=resource
+message(s) (<tags>); resource-only messages usually belong in resource targets
+such as apple_strings — use a dedicated namespace or
+message_namespace/message_scope/message_keys filters to keep them out of
+runtime output`), while resource/data targets (`apple_strings`, `markdown`,
+`template`, `locale_json`, `locale_json_keyed`, `namespace_manifest`,
+`key_map`) do not trigger that warning. `check` reports `frontend_usages`,
 `frontend_dynamic_usages`, `frontend_used`, and `used`; `unused_threshold` /
 `--max-unused` can gate dead entries.
 
@@ -335,7 +360,7 @@ statically; list them explicitly in metadata string literals or use
 
 By default (`metadata_comments: compact`) every entry with metadata (including
 backend and unique-source messages) carries a generated single-line
-`# ai18n key="..." context="..." namespace="..." scope="..." description="..."`
+`# ai18n key="..." strings_key="..." usage="..." context="..." namespace="..." scope="..." description="..."`
 comment; `duplicates` is a legacy alias for `compact`, `all` writes multi-line
 fields, and `off` disables them. This keeps duplicate-source and backend
 messages distinguishable without opening `manifest.json`. `search` finds by
@@ -350,7 +375,138 @@ are not reported as hardcoded copy, and Go files with the standard
 protobuf/Connect/sqlc outputs) are skipped automatically. Status enum labels, brand names, and
 similar app-specific literals can be listed in `scan_allowlist` (exact text),
 while advisory Go/Python backend error-text kinds can be suppressed with
-`scan_ignore_kinds`. A starter full-stack configuration:
+`scan_ignore_kinds`. Frontend language-branch ternaries such as
+`lang === 'en' ? 'Sports & Health Workbench' : t('nav.workbench')`,
+`effectiveLanguage.value === 'en' ? 'Copy' : t('key')`, or Vue
+`:title="lang === 'en' ? 'Copy' : t('title')"` are reported as
+`js_language_ternary` warnings; replace hardcoded branches with `t(...)` in
+both branches (derived/alias language variables bound with simple `const`/`let`/`var` declarations (`const lower = lang.toLowerCase()`, `const stored = localStorage.getItem('language')`) are recognized in later comparisons/method checks (`lower === 'zh'`, `lower.startsWith('zh')`, `stored === 'zh'`; non-language bindings like `other.getItem('theme')` stay silent); conditions match case-insensitive locale literals such as
+`'en'`/`'EN'`/`'EN-US'`/`'ZH-CN'`/`'zh-Hans'`, `.toLowerCase()`/`.toUpperCase()`
+and no-argument getter calls on language chains, other normalization chains
+such as `.toLocaleLowerCase()`/`.trim()`/`.slice(...)`/`.split(...)`/
+`.replace(...)`/`.padStart(...)`/`.normalize()`/`.concat(...)`,
+`String(...)`/`Number(...)`/`Boolean(...)` wrappers and parenthesized fallback
+subjects like `(lang || 'en').toLowerCase() === 'zh'` or
+`(lang || 'en').toLocaleLowerCase() === 'zh'`, bracket indexing and
+optional chaining/calls (`?.(` anywhere a method call is recognized, e.g.
+`navigator.languages?.[0]?.startsWith?.('zh')`,
+`Intl.DateTimeFormat().resolvedOptions().locale?.startsWith?.('zh')`,
+`lang?.toLowerCase?.() === 'zh'`),
+`.startsWith()`/`.endsWith()`/`.includes()` language chains, Map/Set `.has()`
+locale checks (`map.has(lang)`, `set.has(lang.toLowerCase())`, inline
+`new Map([...]).has(String(lang))` / `new Set([...]).has(...)`, optional
+`map?.has(lang)` / `map.has?.(lang)`, wrapped/normalized subjects such as
+`String(lang)` or `(lang || 'en').toLowerCase()`; receiver-aware: only inline
+or variable-bound Map/Set receivers whose literal entries are locale codes
+are recognized, such as `new Map([['zh', 'zh'], ['en', 'en']])`,
+`new Set(['zh', 'en'])`, `const map = new Map(...)` / `const set = new Set(...)`,
+and parenthesized/asserted equivalents, while non-locale receivers like
+`new Map([['a', 'A']])`/`new Set(['read', 'write'])` and non-language
+`.has(role)` stay silent), locale-existence checks (`(lang in labels)` /
+`lang in labels` with a locale-keyed object literal/binding like
+`{ zh: true, en: true }`, `Object.hasOwn(labels, lang)`, direct `labels.hasOwnProperty(lang)`,
+`Object.prototype.hasOwnProperty.call(labels, lang)`, `Object.keys(labels).includes(lang)` /
+`Object.keys(labels).some((k) => k === lang)` and other array methods over `Object.keys(labels)`,
+and truthy locale-map index checks like `labels[lang] ? ... : ...` (`{ zh: true, en: true }`);
+non-locale objects like `{ a: true }` and non-locale `other[lang]` stay silent), regex literal
+checks containing a locale code token with optional flags on language-ish
+subjects (`/^zh/i.test(navigator.language)`,
+`navigator.language.match(/^zh/i)`,
+`/^(zh|en)/i.test(String(navigator.language || ''))`,
+`(navigator.language || '').match(/^zh/i)`, plus result comparisons/combinations (`!== null`, `=== true`, `&& ...`), `.exec()`, `.search(...)`, and wrapped `(/^zh/i).test(...)`), and array checks
+`['en', 'zh'].includes(lang)`/variable-held locale arrays such as `const arr = ['zh', 'en']` with `.includes`/`.indexOf`/`.lastIndexOf`/`.some`/`.find`/`.every`/`.findIndex` (e.g. `arr.includes(lang)`, `arr.indexOf(lang) !== -1`, `arr.find((x) => x === lang)`, `arr.findIndex((x) => x === lang) >= 0`; non-locale arrays stay silent)/`.indexOf()` integer comparisons
+(`['zh', 'en'].indexOf(lang) >= 0`, `!== -1`, `> -1`, `=== -1`, reversed `0 <= ['zh', 'en'].indexOf(lang)` / `-1 !== ...`, parenthesized `(['zh', 'en'].indexOf(lang)) >= 0`, string `lang.indexOf('zh') >= 0`, and callback `lang.toLowerCase().indexOf(x) >= 0`)/
+`.some()`/`.find()`/`.every()`/`.findIndex()` callbacks such as
+`['zh', 'en'].some((x) => lang.startsWith(x))`,
+`['zh', 'en'].every((x) => x !== lang)`, reversed
+`['zh', 'en'].some(x => x === lang)`, `.findIndex((x) => x === lang) >= 0`/`!== -1`/`=== -1`,
+multi-parameter/`function`/rest/destructured/TypeScript typed callbacks,
+parenthesized arrays (including TS `as const`/`satisfies` assertions) and TypeScript typed callback parameters/return types, normalized/wrapped or extra arguments like
+`lang.startsWith(x.toLowerCase())`, and callback/fromIndex `indexOf` variants
+like `(x) => lang.startsWith(x)`, `indexOf(lang, 0)`, `lastIndexOf(lang, 1)`, `includes(lang, 0)` (`foo(lang) === 'en'` is not a
+condition and interpolated locale-condition literals still do not match));
+interpolated template branches are reported with JavaScript guidance: derived
+placeholders (`${count}` -> `{count}`; simple identifiers reserve names so
+`${value}` stays `{value}`; complex expressions use `value`/`value2` skipping
+reserved names; duplicates share one placeholder; `${...}` with `}` inside
+strings/objects/nested templates is scanned; escapes are unescaped,
+`\${literal}` -> `${literal}`, with escaped-only `\${...}` text treated as
+literal copy), `ain add` for the catalog source sample, and
+`t("<tag-or-key>", { name: expr })` (interpolation-only templates like
+`` `${name}` `` are skipped), and `${...}` interpolations inside
+templates are recursively scanned; literals inside `t('key')` calls, comments,
+locale-code tokens, hyphenated class/copy tokens like `Log-in`/`Wi-Fi`/
+`Pre-order`/`Co-op`/`bg-red` as locale-code checks (`Log-in`-style copy in a branch
+is still scanned, not skipped), dotted key tokens, CSS
+declarations, CSS-like class tokens (`btn__icon`, `btn--primary`,
+`foo_bar-baz`; arbitrary custom class tokens like `page-title`, `dir-rtl`, and
+`step-by-step` are reported; suppress intentional classes with
+`ai18n-ignore`/`scan_allowlist`/`scan_ignore_kinds`), and non-language
+ternaries are
+skipped), or suppress intentional or remaining style literals with
+`ai18n-ignore`, `scan_allowlist`, or
+`scan_ignore_kinds: [js_language_ternary]`. Locale-keyed and language-branch
+object maps are reported separately as `js_language_map`: object literals
+with >=2 locale-code keys (`({ zh: '中文文案', en: 'English copy' })[lang]`,
+`{ 'zh-CN': '...', 'en-US': '...' }`), `Object.fromEntries` locale maps from
+pair arrays or `new Map(...)` (`['zh', '中文 fromEntries'], ...`; optional
+`Object?.fromEntries`, trailing commas, TS `as const`, >=2 locale-code keys,
+optional `default`/`fallback` keys, same technical/CSS/placeholder value
+filters including nested object-literal values, template interpolation with
+placeholder guidance; locale-code values and non-locale key arrays stay
+silent), `new Map([['zh', '...'], ['en', '...']])` maps only with a language
+lookup (chained `.get(lang)`/`.get(locale)` (including optional chaining and wrapped/normalized subjects) or a variable later accessed with
+`.get(language)`; maps without a lookup and non-language `.get(role)` stay
+silent), computed-key maps keyed by a bare
+language subject (`const u = { [lang]: 'Computed key copy' }`,
+`{ [(lang || 'en').toLowerCase()]: 'Copy' }`), and objects inside
+language-condition ternary branches (`lang === 'zh' ? ({ name: '中文文案',
+email: '邮箱' }[field] || '') : t('k')`); including nested locale objects and interpolated template map values with JavaScript placeholder guidance.
+Technical keys (HTTP/style/config keys) are skipped at field-map layers,
+nested locale objects are scanned, and map values suppress only known HTTP
+methods, ISO currency codes, timezone regions, direction tokens (`ltr`/`rtl`),
+locale codes, CSS/class tokens, and code-like/technical strings; plain
+uppercase UI copy like `OK`/`CANCEL` and slash copy `Yes/No`/`N/A` still warn,
+and non-language-branch objects are skipped. Add
+the values to the catalog and select via `t(...)`; suppress with
+`ai18n-ignore`, `scan_allowlist`, or `scan_ignore_kinds: [js_language_map]`.
+Language-conditioned imperative/logical branches without a ternary are reported
+as `js_language_branch`: logical fallbacks such as
+`(lang === 'zh' && 'Logical and copy') || 'English fallback'` or
+`lang === 'zh' && '...'`, `switch (lang) { case 'zh': return '中文 switch 文案';
+case 'en': return 'English switch copy' }`, `if (lang === 'zh') { return
+'中文 if 文案' } else { return 'English if copy' }`, assignment/declaration
+branches inside `if`/`switch` blocks (`if (lang === 'zh') { label = '中文
+assignment' } else { label = 'English assignment' }`), unbraced single-statement
+assignments (`if (lang === 'zh') declared = '中文 declared assignment'; else
+declared = 'English declared assignment'`), or single-line
+`if (lang === 'zh') return '中文 if 单行'; return 'English fallback line'`.
+Branch conditions also recognize derived/alias language variables through simple `const`/`let`/`var` bindings (`const lower = lang.toLowerCase()`, `const stored = localStorage.getItem('language')`) in later comparisons/method checks (`lower === 'zh'`, `lower.startsWith('zh')`, `stored === 'zh'`; non-language bindings like `other.getItem('theme')` stay silent), locale Map/Set `.has(lang)` checks
+(`map.has(lang)`, `set.has(lang.toLowerCase())`, inline
+`new Map([...]).has(String(lang))` / `new Set([...]).has(...)`, optional
+`map?.has(lang)` / `map.has?.(lang)`, wrapped/normalized subjects such as
+`String(lang)` or `(lang || 'en').toLowerCase()`; receiver-aware: only
+inline or variable-bound Map/Set receivers with locale-code literal entries
+are recognized, so non-locale `new Map([['a', 'A']])` / `new Set(['read',
+'write'])` receivers and non-language `.has(role)` stay silent), and
+locale-existence checks (`(lang in labels)` / `lang in labels` with a
+locale-keyed object literal/binding like `{ zh: true, en: true }`,
+`Object.hasOwn(labels, lang)`, direct `labels.hasOwnProperty(lang)`, `Object.prototype.hasOwnProperty.call(labels,
+lang)`, `Object.keys(labels).includes(lang)` / `Object.keys(labels).some((k) => k === lang)` and other
+array methods over `Object.keys(labels)`, and truthy locale-map index checks like `labels[lang]`;
+non-locale objects like `{ a: true }` and non-locale `other[lang]` stay silent).
+Single-letter function parameters used as language subjects are inferred for
+branch conditions and switch discriminants (`function byParam(l) { if (l ===
+'zh') return '中文 param copy'; return 'English param fallback' }`);
+language-named parameters (`locale`, `lang`) work as before and arbitrary
+non-language parameters (`action`, `role`) stay skipped. In `.js` files plain
+assignments are not misclassified as `jsx_attribute` (JSX attributes remain
+reported in JSX/Vue/JSX-context `.js`).
+Add values to the catalog and call `t(...)` in every branch (template
+interpolation uses `t("<tag-or-key>", { name: expr })` with an `ain add`
+sample); suppress with `ai18n-ignore`, `scan_allowlist`, or
+`scan_ignore_kinds: [js_language_branch]`.
+A starter full-stack configuration:
 
 The hardcoded-copy scanner reports pattern-matched Go error text as advisory
 warnings (`go_error_text` for `errors.New`/`fmt.Errorf`, `go_http_error` for
@@ -397,7 +553,8 @@ as `changed=N (provenance version header only)` / `provenance_only: true`.
 `doctor --json` and `status --json` expose `generator_version`,
 `generator_version_source`, `cli_version`, and `generated_version_pinned` so a
 pinned version can be distinguished from the running binary version (doctor
-adds a hint when they differ).
+adds a hint when their base semver before `-`/`+`/leading `v` differs, so
+same-release pseudo-versions or `+dirty` builds do not warn).
 
 ### Why does check/update still fail after a seed or tag change, and what is the `did you mean` hint?
 

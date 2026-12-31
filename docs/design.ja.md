@@ -32,11 +32,11 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON ま�
  generated interfaces      SQLite location index        validation & scan
  (Go/Python/JS/TS/React/   (line + start_byte/end_byte)  (ain check / scan)
   Vue/Angular/Rust/PHP/
-  Java/C#/Ruby/Kotlin)
+  Java/C#/Ruby/Kotlin/Swift)
 ```
 
 - **`internal/core/catalog.go`**：manifest／ロケール管理、決定的タグコーデック、変数命名、検証、Go AST 使用箇所スキャン。
-- **`internal/core/tools.go`**：厳格な JSON/YAML 設定（既定レイアウトは `backend/i18n`）、CSV/TSV テーブル往復、13 ターゲットとランタイム/テンプレートのコード生成。
+- **`internal/core/tools.go`**：厳格な JSON/YAML 設定（既定レイアウトは `backend/i18n`）、CSV/TSV テーブル往復、14 ターゲットとランタイム/テンプレートのコード生成。
 - **`internal/core/scan.go`**：ハードコード文言スキャナー（エラー／警告の階層化）。
 - **`internal/core/frontend.go`**：`frontend_source_dirs` のフロントエンド使用箇所／未知参照スキャナー。
 - **`internal/core/backfill.go`**：決定的な意味キー自動バックフィル。
@@ -59,7 +59,7 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON ま�
 
 ## 増分位置インデックスと watch
 
-- **SQLite インデックス：** `backend/i18n/locations.sqlite` に `indexed_files(file, sha256, size, mtime_ns, scanned_at)` と `message_locations(tag, variable, source, file, line, start_byte, end_byte)` を保存します。`line` は人間向けの 1 始まり、`start_byte..end_byte` は `i18n.VarName` セレクタまたは意味キーの文字列リテラルを正確に表す 0 始まりのオフセットで、AI やエディタからの直接編集に使えます。
+- **SQLite インデックス：** 既定では manifest と同じディレクトリの `locations.sqlite`（例：`backend/i18n/locations.sqlite`）に `indexed_files(file, sha256, size, mtime_ns, scanned_at)` と `message_locations(tag, variable, source, file, line, start_byte, end_byte)` を保存します。`line` は人間向けの 1 始まり、`start_byte..end_byte` は `i18n.VarName` セレクタまたは意味キーの文字列リテラルを正確に表す 0 始まりのオフセットで、AI やエディタからの直接編集に使えます。
 - **増分更新：** `ain update` はまず `size` と `mtime_ns` を比較し、不変ならファイルを読まずに保存行を再利用します。メタデータ変化時は SHA-256 でメタデータのみの変更（行を保持）と内容変更／新規ファイル（再解析）を区別し、削除ファイルの行を削除します。`ain check` は常に完全な独立スキャンです。インデックスするのは Go ソース参照のみで、フロントエンドの使用箇所はソースファイルを直接スキャンします。
 - **無視ルール：** 設定 `ignore` とディレクトリごとの `.ai18nignore`／`ai18nIgnore` が gitignore 風パターン（`*`、`**`、`?`、`[...]`、先頭 `/`、末尾 `/`、末尾 `/**`、`!` による再包含）をサポートし、Go スキャン、位置インデックス、`watch`、`scan` に適用されます。`scan_ignore` はスキャナ専用です。
 - **Watch（air 風ポーリング）：** `ain watch` は常に可搬なメタデータポーリング（パス、サイズ、ナノ秒 mtime）を使い、fsnotify/inotify の OS イベントに依存しません。air の `poll = true`／`poll_interval` と同じトレードオフです。Docker Desktop、WSL2、`/mnt/c`（9P）境界ではネイティブイベントが信頼できないためです。間隔は既定 30s、100ms〜24h で設定可能（`watch_interval`、`--interval`）。サイズとナノ秒 mtime の両方が変わらない編集はメタデータが変わるまで検出できません。macOS と Linux は検証済み、Windows バイナリはビルド・公開されますが Windows での watch は**未テスト**です（[`configuration.md#watch-platform-behavior`](configuration.md#watch-platform-behavior)）。
@@ -67,7 +67,7 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON ま�
 ## スキャナとコード生成
 
 - **スキャナ：** `ain scan` は生の `i18n.M("literal")` をエラー、ヒューリスティックに検出したハードコード UI／エラー文言を警告として報告します。`ai18n-ignore`／`ai18n-ignore-file`、共有無視ルール、`--strict` に対応します。HTML/JSX の `<code>`/`<pre>` 内部テキストはマスクし、`package` 節より前に標準の `// Code generated ... DO NOT EDIT.` ヘッダを持つ Go ファイルはスキップし、JSX/Vue テキストや文字列属性の日時プレースホルダートークンは報告しません。
-- **コード生成：** 13 の言語ターゲット（`go`、`python`、`javascript`/`js`、`typescript`/`ts`、`react`、`vue`、`angular`、`rust`、`php`、`java`、`csharp`、`ruby`、`kotlin`）とランタイム/テンプレート対象（`go_runtime`、`namespace_manifest`、`key_map`、`locale_json`、`locale_json_keyed`、`vue_runtime`、`markdown`/`template`）がネイティブ定数とランタイムヘルパー（Go の `MessageKey`、React の `I18nProvider`/`useI18n`、Vue の `createI18n`/`provideI18n`/`useI18n`/`createReactiveI18n`、Angular の `@Injectable` `I18nService` など）を生成します。`message_namespace`/`message_scope`/`message_keys`/`message_keys_file` でフィルタでき、設定済みターゲットは `add`/`set`/`update`/`generate` で更新され、check で鮮度を検証します。生成メッセージコメントには全言語の `Translations:` リストが付き、`.i18n` メタデータコメントは既定で `compact`（メタデータを持つ全項目に 1 行、`duplicates` は `compact` の旧エイリアス）、カタログ由来の出力はロケール/ターゲット間で同一の決定的 SHA-256 シャッフル順を使用します。
+- **コード生成：** 14 の言語ターゲット（`go`、`python`、`javascript`/`js`、`typescript`/`ts`、`react`、`vue`、`angular`、`rust`、`php`、`java`、`csharp`、`ruby`、`kotlin`、`swift`）とランタイム/テンプレート対象（`go_runtime`、`namespace_manifest`、`key_map`、`locale_json`、`locale_json_keyed`、`vue_runtime`、`markdown`/`template`）がネイティブ定数とランタイムヘルパー（Go の `MessageKey`、React の `I18nProvider`/`useI18n`、Vue の `createI18n`/`provideI18n`/`useI18n`/`createReactiveI18n`、Angular の `@Injectable` `I18nService` など）を生成します。`message_namespace`/`message_scope`/`message_keys`/`message_keys_file` でフィルタでき、設定済みターゲットは `add`/`set`/`update`/`generate` で更新され、check で鮮度を検証します。生成メッセージコメントには全言語の `Translations:` リストが付き、`.i18n` メタデータコメントは既定で `compact`（メタデータを持つ全項目に 1 行、`duplicates` は `compact` の旧エイリアス）、カタログ由来の出力はロケール/ターゲット間で同一の決定的 SHA-256 シャッフル順を使用します。
 - **翻訳テーブル：** `export`/`import` による CSV/TSV の往復、原子的検証、タグとプレースホルダーの保持。表計算ソフトや AI エージェントのワークフローに利用できます。
 
 ## 意味論的メタデータ、一括移行、診断

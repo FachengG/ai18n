@@ -155,7 +155,7 @@ These rules protect persisted catalogs and generated code references.
 - Generated identifiers follow `<PRIMARY>_<UNID>_<slug>`: Go exported
   `MessageKey` variables and lowercase targets (JS/TS/React/Vue/Angular/Python)
   use lowercase slug words (`EN_DrFj_hello_world`); uppercase
-  constant targets (Rust/PHP/Java/C#/Ruby/Kotlin) use uppercase slugs. There is
+  constant targets (Rust/PHP/Java/C#/Ruby/Kotlin/Swift) use uppercase slugs. There is
   no `M_`/`m_` prefix.
 - Primary locale codes come from the built-in table in
   `internal/localeid/localeid.go` (`en`→`EN`, `zh`→`CN`, `ja`→`JP`, ...);

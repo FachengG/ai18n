@@ -35,7 +35,7 @@
 - **可验证** — ain check 失败即拦截；ain scan 找出剩余硬编码文案。
 - **面向人工审查** — 原文、译文、生成接口与调用行在同一处可见。
 - **语言平等** — 支持任意 BCP-47 locale，无默认目标语言；可读的 Unicode/拼音标识符，可用 locale_codes 覆盖。
-- **13 个代码生成目标** — Go、Python、JavaScript、TypeScript、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin——另有 `go_runtime`、`vue_runtime`、`namespace_manifest`、`key_map`、`locale_json`/`locale_json_keyed`、`markdown`/`template` 输出，以及 CSV/TSV 表格和智能体模板。
+- **14 个代码生成目标** — Go、Python、JavaScript、TypeScript、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin、Swift——另有 `go_runtime`、`vue_runtime`、`namespace_manifest`、`key_map`、`locale_json`/`locale_json_keyed`、`markdown`/`template` 输出，以及 CSV/TSV 表格和智能体模板。
 - **适配真实工作流** — YAML/JSON 配置、增量 SQLite 位置索引、可移植元数据轮询 watch、类 gitignore 忽略规则、单体静态 CLI。
 
 设计与技术细节见 [`docs/design.md`](../design.md) ([English](../design.md) · [简体中文](../design.zh-CN.md) · [日本語](../design.ja.md) · [한국어](../design.ko.md) · [Español](../design.es.md)) · [`docs/technical.md`](../technical.md)。
@@ -69,7 +69,7 @@ ain export translations.csv   # 可选：表格往返
 
 - **适配大规模与遗留迁移** — 可选语义 key/context/namespace/scope 元数据、原子批量添加、遗留 JSON migrate、doctor 诊断，以及精确保留空白的原文。
 
-- **可上生产的生成运行时** — 带嵌入目录与按 scope 过滤视图的 go_runtime、响应式 Vue 运行时 + I18nT、namespace_manifest、前端使用扫描、可配置占位符顺序，以及生成物来源头。
+- **可上生产的生成运行时** — 带嵌入目录与按 scope 过滤视图的 go_runtime、面向 macOS/AppKit 应用的自包含 Swift 运行时（覆盖 Swift 代码字面量与内置 `apple_strings` 目标生成的 `Localizable.strings`/`InfoPlist.strings`）、响应式 Vue 运行时 + I18nT、namespace_manifest、前端使用扫描、可配置占位符顺序，以及生成物来源头。
 
 ## 支持的架构与实际项目验证
 
@@ -80,7 +80,7 @@ ain export translations.csv   # 可选：表格往返
 | **Vue 3 + Go** | `vue`, `go` | [`examples/vue/`](../../examples/vue/README.md) (CI) | **已被两个 Vue 3 + Go 项目实际投产使用**：高效完成完整目录迁移，并在真实目录上运行 Vue + Go 运行时/代码生成以及 `ain check`/`scan`/`update` 门禁。 |
 | **React + Python** (Flask / FastAPI / Django 适配) | `react`, `python` | [`examples/react/`](../../examples/react/README.md) (CI) | 尚未在外部项目上验证。 |
 | **Angular + JavaScript/Node.js** | `angular`, `javascript`, `typescript` | [`examples/angular/`](../../examples/angular/README.md) (CI) | 尚未在外部项目上验证。 |
-| **其他支持组合** (Go 后端 + React/Vue/Angular；Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin 代码生成 + 任意支持的前端) | 全部 13 个目标 | 单元测试 / 代码生成测试 | 尚未在真实项目上验证——欢迎提交报告。 |
+| **其他支持组合** (Go 后端 + React/Vue/Angular；Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin/Swift 代码生成 + 任意支持的前端) | 全部 23 个目标 | 单元测试 / 代码生成测试 | 尚未在真实项目上验证——欢迎提交报告。 |
 
 遗留目录（legacy catalog）迁移非常适合由 AI agent 协助完成：ai18n 的确定性目录、校验与 fail-closed 检查使 agent 驱动的迁移快速且可靠。Vue 3 + Go 已完成端到端迁移且效率良好（两个真实项目）；其他技术栈组合仍需更多真实项目数据点，才能标记为已验证。
 

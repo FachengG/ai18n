@@ -57,7 +57,7 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON or .
  generated interfaces      SQLite location index        validation & scan
  (Go/Python/JS/TS/React/   (line + start_byte/end_byte)  (ain check / scan)
   Vue/Angular/Rust/PHP/
-  Java/C#/Ruby/Kotlin)
+  Java/C#/Ruby/Kotlin/Swift)
 ```
 
 - **`internal/core/catalog.go`**: manifest/locale manager, deterministic tag codec, variable
@@ -108,7 +108,8 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON or .
 
 ## Incremental location index and watch
 
-- **SQLite index:** `backend/i18n/locations.sqlite` stores
+- **SQLite index:** `locations.sqlite` next to the manifest (e.g.
+  `backend/i18n/locations.sqlite`) stores
   `indexed_files(file, sha256, size, mtime_ns, scanned_at)` and
   `message_locations(tag, variable, source, file, line, start_byte, end_byte)`.
   `line` is 1-based for humans; `start_byte..end_byte` are 0-based offsets of
@@ -145,9 +146,9 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON or .
   `// Code generated ... DO NOT EDIT.` header before the package clause are
   skipped, and date/time placeholder tokens in JSX/Vue text or string
   attributes are not reported.
-- **Codegen:** 13 language targets (`go`, `python`, `javascript`/`js`,
+- **Codegen:** 14 language targets (`go`, `python`, `javascript`/`js`,
   `typescript`/`ts`, `react`, `vue`, `angular`, `rust`, `php`, `java`, `csharp`,
-  `ruby`, `kotlin`) plus runtime/template targets (`go_runtime`,
+  `ruby`, `kotlin`, `swift`) plus runtime/template targets (`go_runtime`,
   `namespace_manifest`, `key_map`, `locale_json`, `locale_json_keyed`,
   `vue_runtime`, `markdown`/`template`) generate native constants and
   runtime helpers (`MessageKey` for Go, `I18nProvider`/`useI18n` for React,

@@ -376,7 +376,7 @@
     },
     {
       "tag": "aFe4",
-      "source": "13 codegen targets",
+      "source": "14 codegen targets",
       "key": "readme.feature_codegen_title",
       "description": "README template phrase: readme.feature_codegen_title",
       "namespace": "readme",
@@ -385,7 +385,7 @@
     },
     {
       "tag": "aeyP",
-      "source": "Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin — plus `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` outputs, CSV/TSV tables, and agent templates.",
+      "source": "Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift — plus `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` outputs, CSV/TSV tables, and agent templates.",
       "key": "readme.feature_codegen_body",
       "description": "README template phrase: readme.feature_codegen_body",
       "namespace": "readme",
@@ -592,7 +592,7 @@
     },
     {
       "tag": "yF4j",
-      "source": "go_runtime with embedded {{term.catalog}} and scope-filtered views, reactive Vue runtime + I18nT, namespace_manifest, {{term.frontend}} usage scanning, configurable {{term.placeholder}} order, and provenance headers.",
+      "source": "go_runtime with embedded {{term.catalog}} and scope-filtered views, self-contained Swift runtime for macOS/AppKit apps (Swift code literals plus a built-in `apple_strings` target for `Localizable.strings`/`InfoPlist.strings`), reactive Vue runtime + I18nT, namespace_manifest, {{term.frontend}} usage scanning, configurable {{term.placeholder}} order, and provenance headers.",
       "key": "readme.extra_runtimes_body",
       "description": "README template phrase: readme.extra_runtimes_body",
       "namespace": "readme",
@@ -700,7 +700,7 @@
     },
     {
       "tag": "RFfP",
-      "source": "Go {{term.backend}} + React/Vue/Angular; Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin codegen + any supported {{term.frontend}}",
+      "source": "Go {{term.backend}} + React/Vue/Angular; Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin/Swift codegen + any supported {{term.frontend}}",
       "key": "readme.other_stack_desc",
       "description": "README template phrase: readme.other_stack_desc",
       "namespace": "readme",
@@ -709,7 +709,7 @@
     },
     {
       "tag": "aD3P",
-      "source": "All 13 targets",
+      "source": "All 23 targets",
       "key": "readme.other_codegen",
       "description": "README template phrase: readme.other_codegen",
       "namespace": "readme",

@@ -160,8 +160,9 @@ limited and documented.
   heuristics. It is best-effort (false positives and false negatives are
   expected) and is not a security boundary; `ain check` remains the
   fail-closed catalog gate.
-- The SQLite location index (`locations_db`, default
-  `backend/i18n/locations.sqlite`) is a derived local artifact maintained
+- The SQLite location index (`locations_db`; default `locations.sqlite` next
+  to the manifest, e.g. `backend/i18n/locations.sqlite` or
+  `i18n/locations.sqlite`) is a derived local artifact maintained
   incrementally by `ain update` and `ain watch` using pure-Go
   `modernc.org/sqlite`: unchanged size and nanosecond mtime reuse stored rows
   without reading content when the `index_meta.semantic_keys` extraction

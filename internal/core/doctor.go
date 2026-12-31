@@ -3,7 +3,9 @@ package core
 import (
 	"fmt"
 	"os"
+	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/FachengG/handyid"
@@ -100,6 +102,7 @@ type DoctorReport struct {
 	Violations             []string `json:"violations"`
 	LocationsDB            string   `json:"locations_db"`
 	LocationsDBExists      bool     `json:"locations_db_exists"`
+	Warnings               []string `json:"warnings,omitempty"`
 	Hints                  []string `json:"hints,omitempty"`
 }
 
@@ -124,10 +127,12 @@ func (m *Manager) Doctor() DoctorReport {
 			report.LocationsDBExists = true
 		}
 	}
+	manifestHasTombstones := false
 	doc, err := loadManifest(m.manifestPath())
 	if err != nil {
 		report.Violations = append(report.Violations, err.Error())
 	} else {
+		manifestHasTombstones = len(doc.RemovedSlots) > 0
 		report.SchemaVersion = doc.SchemaVersion
 		report.Seed = doc.Seed
 		report.SeedDisplay = DisplaySeed(doc.Seed)
@@ -166,7 +171,15 @@ func (m *Manager) Doctor() DoctorReport {
 			report.Hints = append(report.Hints, h)
 		}
 	}
-	if report.GeneratedVersionPinned && strings.TrimSpace(report.CLIVersion) != "" && report.CLIVersion != report.Version {
+	seenWarning := map[string]bool{}
+	addWarning := func(w string) {
+		if w != "" && !seenWarning[w] {
+			seenWarning[w] = true
+			report.Warnings = append(report.Warnings, w)
+		}
+	}
+	if report.GeneratedVersionPinned && strings.TrimSpace(report.CLIVersion) != "" && report.CLIVersion != report.Version &&
+		versionBaseToken(report.CLIVersion) != versionBaseToken(report.Version) {
 		addHint(fmt.Sprintf("config generated_version pins generated headers to %s while this CLI binary is %s; bump generated_version when upgrading releases.", report.Version, report.CLIVersion))
 	}
 	joined := strings.Join(report.Violations, "\n")
@@ -191,11 +204,353 @@ func (m *Manager) Doctor() DoctorReport {
 	if report.LocationsDB == "" {
 		addHint("The SQLite location index is disabled (locations_db: none).")
 	} else if !report.LocationsDBExists && report.Messages > 0 {
-		addHint("Run ain update to build the optional SQLite location index, or set locations_db to a gitignored path if you do not commit it.")
+		addHint("Run ain update to build the optional SQLite location index for ain locations, or keep locations_db on an ignored/untracked path if you do not commit it (doctor does not parse .gitignore).")
 	}
 	if report.Unused > 0 {
-		addHint("Some messages have no statically known references. Verify frontend-only messages, dynamic key allowlists/string metadata, or adjust frontend_source_dirs/go_source_dirs/ignore so valid references are scanned.")
+		addHint("Some messages have no statically known references. Inspect ain check --json (unused_tags/unused_keys), verify frontend-only messages/dynamic keys or adjust frontend_source_dirs/go_source_dirs/ignore, then prune safely with ain remove --prune-unused --dry-run (stable tombstones by default).")
+		addWarning(fmt.Sprintf("%d unused message(s): inspect unused_tags/unused_keys in ain check --json and consider ain remove --prune-unused --dry-run (stable tombstoned slots avoid code churn)", report.Unused))
+	}
+	for _, warning := range m.scanCoverageWarnings() {
+		addWarning(warning)
+	}
+	for _, warning := range m.frontendSkipDirWarnings() {
+		addWarning(warning)
+	}
+	for _, warning := range m.resourceRuntimeTargetWarnings(doc) {
+		addWarning(warning)
+	}
+	if manifestHasTombstones && report.GeneratedVersionPinned && versionBaseLess(report.Version, minTombstoneSchemaVersion) {
+		addWarning(fmt.Sprintf("manifest uses removed_slots tombstones (schema_version=%d); ai18n binaries before %s cannot read it; bump generated_version and upgrade ai18n before editing with older binaries", report.SchemaVersion, minTombstoneSchemaVersion))
 	}
 	sort.Strings(report.Hints)
+	sort.Strings(report.Warnings)
 	return report
+}
+
+// scanCoverageWarnings reports configured codegen target directories that are
+// not covered by the configured scan_dirs, frontend_source_dirs, or
+// go_source_dirs, which would silently hide generated/mixed target directories
+// from hardcoded-copy scanning or usage discovery.
+func (m *Manager) scanCoverageWarnings() []string {
+	if len(m.CodegenTargets) == 0 {
+		return nil
+	}
+	var warnings []string
+	seen := map[string]bool{}
+	add := func(msg string) {
+		if msg != "" && !seen[msg] {
+			seen[msg] = true
+			warnings = append(warnings, msg)
+		}
+	}
+	rootAbs, err := filepath.Abs(m.Root)
+	if err != nil {
+		rootAbs = filepath.Clean(m.Root)
+	}
+	absOf := func(p string) string {
+		clean := strings.TrimSpace(p)
+		if clean == "" || clean == "." {
+			return rootAbs
+		}
+		if filepath.IsAbs(clean) {
+			return filepath.Clean(clean)
+		}
+		return filepath.Clean(filepath.Join(rootAbs, clean))
+	}
+	relSlash := func(p string) string {
+		abs := absOf(p)
+		clean := abs
+		if rel, err := filepath.Rel(rootAbs, abs); err == nil {
+			clean = rel
+		}
+		clean = filepath.ToSlash(filepath.Clean(clean))
+		if clean == "" {
+			return "."
+		}
+		return clean
+	}
+	covered := func(dir string, bases []string) bool {
+		dirAbs := absOf(dir)
+		for _, raw := range bases {
+			base := strings.TrimSpace(raw)
+			if base == "" {
+				continue
+			}
+			baseAbs := absOf(base)
+			if baseAbs == rootAbs || dirAbs == baseAbs || strings.HasPrefix(dirAbs, baseAbs+string(filepath.Separator)) {
+				return true
+			}
+		}
+		return false
+	}
+	frontendLangs := map[string]bool{
+		"swift": true, "typescript": true, "ts": true, "javascript": true, "js": true,
+		"react": true, "vue": true, "vue_runtime": true, "angular": true,
+	}
+	goLangs := map[string]bool{"go": true, "go_runtime": true, "go-runtime": true}
+	scanDirs := m.ScanDirs
+	if len(scanDirs) > 0 {
+		for _, target := range m.CodegenTargets {
+			lang := strings.ToLower(strings.TrimSpace(target.Language))
+			if isAppleStringsLanguage(lang) {
+				// apple_strings outputs are generated .strings resources, not
+				// scan roots with code references; freshness is checked by Check.
+				continue
+			}
+			dir := targetOutputDirectory(target)
+			if dir == "" || covered(dir, scanDirs) {
+				continue
+			}
+			add(fmt.Sprintf("generate target %s output directory %s is outside scan_dirs (%s); add it to scan_dirs so hardcoded copy there is visible to ain scan", lang, relSlash(dir), strings.Join(scanDirs, ", ")))
+		}
+	}
+	if len(m.FrontendSourceDirs) > 0 {
+		for _, target := range m.CodegenTargets {
+			lang := strings.ToLower(strings.TrimSpace(target.Language))
+			if !frontendLangs[lang] {
+				continue
+			}
+			dir := targetOutputDirectory(target)
+			if dir == "" || covered(dir, m.FrontendSourceDirs) {
+				continue
+			}
+			add(fmt.Sprintf("generate target %s output directory %s is not covered by frontend_source_dirs (%s); usage scanning will not see references there", lang, relSlash(dir), strings.Join(m.FrontendSourceDirs, ", ")))
+		}
+	}
+	goDirs := m.GoSourceDirs
+	if len(goDirs) == 0 {
+		goDirs = []string{"backend", "cmd"}
+	}
+	for _, target := range m.CodegenTargets {
+		lang := strings.ToLower(strings.TrimSpace(target.Language))
+		if !goLangs[lang] {
+			continue
+		}
+		dir := targetOutputDirectory(target)
+		if dir == "" || covered(dir, goDirs) {
+			continue
+		}
+		add(fmt.Sprintf("generate target %s output directory %s is not covered by go_source_dirs (%s); Go usage scanning will not see references there", lang, relSlash(dir), strings.Join(goDirs, ", ")))
+	}
+	return warnings
+}
+
+// targetOutputDirectory returns the directory associated with a codegen
+// target's output path, treating directory-style outputs (apple_strings)
+// accordingly.
+func targetOutputDirectory(target CodegenTarget) string {
+	output := strings.TrimSpace(target.Output)
+	if output == "" {
+		return ""
+	}
+	lang := strings.ToLower(strings.TrimSpace(target.Language))
+	clean := filepath.Clean(output)
+	if lang == "apple_strings" || lang == "apple-strings" {
+		hasPlaceholder := strings.Contains(output, "{locale}") || strings.Contains(output, "{locale_dir}")
+		if hasPlaceholder {
+			// Return the static directory prefix before the first dynamic path
+			// segment (for example Resources from Resources/{locale_dir}.lproj/...).
+			parts := strings.Split(filepath.ToSlash(clean), "/")
+			kept := make([]string, 0, len(parts))
+			for _, part := range parts {
+				if strings.Contains(part, "{locale}") || strings.Contains(part, "{locale_dir}") {
+					break
+				}
+				kept = append(kept, part)
+			}
+			if len(kept) == 0 {
+				return "."
+			}
+			return filepath.FromSlash(strings.Join(kept, "/"))
+		}
+		if strings.HasSuffix(strings.ToLower(clean), ".strings") {
+			return filepath.Dir(clean)
+		}
+		return clean
+	}
+	return filepath.Dir(clean)
+}
+
+// frontendSkipDirWarnings reports configured frontend_skip_dirs entries that
+// silently hide subdirectories under frontend_source_dirs containing frontend
+// source files. Built-in frontend skip names are standard test/build/output
+// directories and are not reported.
+func (m *Manager) frontendSkipDirWarnings() []string {
+	if len(m.FrontendSkipDirs) == 0 || len(m.FrontendSourceDirs) == 0 {
+		return nil
+	}
+	skipNames := map[string]bool{}
+	for _, name := range m.FrontendSkipDirs {
+		name = strings.TrimSpace(name)
+		if name != "" && !frontendSkipDir(name) {
+			skipNames[name] = true
+		}
+	}
+	if len(skipNames) == 0 {
+		return nil
+	}
+	var warnings []string
+	seen := map[string]bool{}
+	for _, raw := range m.FrontendSourceDirs {
+		base := strings.TrimSpace(raw)
+		if base == "" {
+			continue
+		}
+		dir := m.resolve(base)
+		_ = filepath.WalkDir(dir, func(path string, entry os.DirEntry, err error) error {
+			if err != nil || entry == nil {
+				return nil
+			}
+			if !entry.IsDir() || path == dir {
+				return nil
+			}
+			if strings.HasPrefix(entry.Name(), ".") {
+				return filepath.SkipDir
+			}
+			if frontendSkipDir(entry.Name()) && !skipNames[entry.Name()] {
+				return filepath.SkipDir
+			}
+			if !skipNames[entry.Name()] {
+				return nil
+			}
+			count := 0
+			_ = filepath.WalkDir(path, func(subPath string, sub os.DirEntry, subErr error) error {
+				if subErr != nil || sub == nil {
+					return nil
+				}
+				if sub.IsDir() {
+					if subPath != path && (strings.HasPrefix(sub.Name(), ".") || sub.Name() == "node_modules" || sub.Name() == "vendor") {
+						return filepath.SkipDir
+					}
+					return nil
+				}
+				if frontendSourceFile(subPath) {
+					count++
+				}
+				return nil
+			})
+			if count > 0 {
+				rel, err := filepath.Rel(m.Root, path)
+				if err != nil {
+					rel = path
+				}
+				rel = filepath.ToSlash(rel)
+				msg := fmt.Sprintf("frontend_source_dirs entry %q skips subdirectory %s via frontend_skip_dirs (%s) containing %d frontend source file(s); references there are not scanned", base, rel, entry.Name(), count)
+				if !seen[msg] {
+					seen[msg] = true
+					warnings = append(warnings, msg)
+				}
+			}
+			return filepath.SkipDir
+		})
+	}
+	return warnings
+}
+
+// versionBaseToken strips a leading "v", pre-release/pseudo-version suffixes
+// and build metadata so a pinned release version can be compared with a local
+// pseudo-version of the same release line (for example "1.2.0" and
+// "v1.2.0-0.20261231052257-e8ed7c53f4d3").
+func versionBaseToken(version string) string {
+	v := strings.TrimSpace(version)
+	v = strings.TrimPrefix(v, "v")
+	v = strings.TrimPrefix(v, "V")
+	if i := strings.IndexAny(v, "-+"); i >= 0 {
+		v = v[:i]
+	}
+	return v
+}
+
+const minTombstoneSchemaVersion = "1.2.0"
+
+// versionBaseLess reports whether base semver token a is numerically less than
+// token b (for example "1.1.1" < "1.2.0"). Non-numeric inputs compare as equal
+// (no warning) to avoid false positives.
+func versionBaseLess(a, b string) bool {
+	pa := strings.Split(versionBaseToken(a), ".")
+	pb := strings.Split(versionBaseToken(b), ".")
+	n := len(pa)
+	if len(pb) > n {
+		n = len(pb)
+	}
+	for i := 0; i < n; i++ {
+		av, bv := 0, 0
+		if i < len(pa) {
+			v, err := strconv.Atoi(pa[i])
+			if err != nil {
+				return false
+			}
+			av = v
+		}
+		if i < len(pb) {
+			v, err := strconv.Atoi(pb[i])
+			if err != nil {
+				return false
+			}
+			bv = v
+		}
+		if av != bv {
+			return av < bv
+		}
+	}
+	return false
+}
+
+// resourceRuntimeTargetWarnings reports usage=resource messages included by
+// runtime codegen targets. Resource-only messages are meant for resource
+// outputs such as apple_strings; including them in generated code/runtimes is
+// usually unintended and can be avoided with a dedicated namespace or target
+// filters.
+func (m *Manager) resourceRuntimeTargetWarnings(doc Manifest) []string {
+	var warnings []string
+	for _, target := range m.CodegenTargets {
+		lang := strings.ToLower(strings.TrimSpace(target.Language))
+		switch lang {
+		case "go", "go_runtime", "go-runtime", "python", "javascript", "js", "typescript", "ts",
+			"react", "vue", "vue_runtime", "vue-runtime", "angular", "rust", "php", "java",
+			"csharp", "cs", "c#", "ruby", "rb", "kotlin", "kt", "swift":
+		default:
+			continue
+		}
+		opts := codegenOptionsFromTarget(target)
+		resolved, err := m.effectiveMessageKeys(opts)
+		if err != nil {
+			continue
+		}
+		opts.MessageKeys = resolved
+		filtered, err := filterMessagesForOptions(doc.Messages, opts)
+		if err != nil {
+			continue
+		}
+		var resourceTags []string
+		for _, msg := range filtered {
+			if msg.Usage == "resource" {
+				resourceTags = append(resourceTags, msg.Tag)
+			}
+		}
+		if len(resourceTags) == 0 {
+			continue
+		}
+		sort.Strings(resourceTags)
+		warnings = append(warnings, fmt.Sprintf("generate target %s (%s) includes %d usage=resource message(s) (%s); resource-only messages usually belong in resource targets such as apple_strings — use a dedicated namespace or message_namespace/message_scope/message_keys filters to keep them out of runtime output", lang, target.Output, len(resourceTags), strings.Join(resourceTags, ", ")))
+	}
+	if path := m.generatedGoPath(); path != "" {
+		if filteredDoc, err := m.filteredGoOutputDoc(doc); err == nil {
+			var resourceTags []string
+			for _, msg := range filteredDoc.Messages {
+				if msg.Usage == "resource" {
+					resourceTags = append(resourceTags, msg.Tag)
+				}
+			}
+			if len(resourceTags) > 0 {
+				sort.Strings(resourceTags)
+				display := strings.TrimSpace(m.GoOutput)
+				if display == "" {
+					display = "backend/i18n/messages_gen.go"
+				}
+				warnings = append(warnings, fmt.Sprintf("generate target go_output (%s) includes %d usage=resource message(s) (%s); resource-only messages usually belong in resource targets such as apple_strings — use a dedicated namespace or message_namespace/message_scope/message_keys filters to keep them out of runtime output", display, len(resourceTags), strings.Join(resourceTags, ", ")))
+			}
+		}
+	}
+	return warnings
 }

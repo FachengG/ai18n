@@ -15,7 +15,7 @@ import (
 // hash of the source and context is appended. Identical unkeyed
 // source+context duplicates derive the same key so validateManifest still
 // rejects them as duplicate keys.
-func assignMissingKeys(doc *Manifest) bool {
+func assignMissingKeys(doc *Manifest, keyMaxLength int) bool {
 	used := make(map[string]string, len(doc.Messages))
 	for _, msg := range doc.Messages {
 		if msg.Key != "" {
@@ -29,7 +29,7 @@ func assignMissingKeys(doc *Manifest) bool {
 			continue
 		}
 		identity := messageIdentity(*msg)
-		key := deriveMissingKey(*msg, identity, used)
+		key := deriveMissingKey(*msg, identity, used, keyMaxLength)
 		msg.Key = key
 		if _, exists := used[key]; !exists {
 			used[key] = identity
@@ -44,9 +44,27 @@ func messageIdentity(msg ManifestMessage) string {
 }
 
 func derivedKeyBase(source string) string {
+	return derivedKeyBaseWithLimit(source, defaultKeyMaxLength)
+}
+
+const defaultKeyMaxLength = 64
+
+// derivedKeyBaseWithLimit derives the auto-key slug for source and truncates
+// it to keyMaxLength runes when a positive limit is configured (default 64).
+func derivedKeyBaseWithLimit(source string, keyMaxLength int) string {
 	slug := messageSlug(source, false)
 	if slug == "" {
 		return "message"
+	}
+	if keyMaxLength <= 0 {
+		keyMaxLength = defaultKeyMaxLength
+	}
+	runes := []rune(slug)
+	if len(runes) > keyMaxLength {
+		slug = strings.TrimRight(string(runes[:keyMaxLength]), "_")
+		if slug == "" {
+			slug = "message"
+		}
 	}
 	return slug
 }
@@ -67,23 +85,54 @@ func isDerivedKeyForSource(key, source string) bool {
 	return err == nil
 }
 
-func deriveMissingKey(msg ManifestMessage, identity string, used map[string]string) string {
-	slug := derivedKeyBase(msg.Source)
+func deriveMissingKey(msg ManifestMessage, identity string, used map[string]string, keyMaxLength int) string {
+	limit := keyMaxLength
+	if limit <= 0 {
+		limit = defaultKeyMaxLength
+	}
+	slug := derivedKeyBaseWithLimit(msg.Source, limit)
 	if existing, exists := used[slug]; !exists || existing == identity {
 		// Same identity duplicate: return the same key so validation reports a
 		// duplicate-key error instead of silently inventing two keys.
 		return slug
 	}
-	sum := sha256.Sum256([]byte(identity))
-	suffix := hex.EncodeToString(sum[:4])
-	candidate := slug + "_" + suffix
-	if existing, exists := used[candidate]; !exists || existing == identity {
-		return candidate
+	// Collision keys are also bounded by key_max_length: keep a short hash
+	// suffix and truncate the readable base so base + "_" + suffix fits.
+	suffixLen := 8
+	if limit-1-suffixLen < 1 {
+		suffixLen = limit - 2
+		if suffixLen < 1 {
+			suffixLen = 1
+		}
 	}
-	base := candidate
-	for n := 2; ; n++ {
-		candidate = fmt.Sprintf("%s_%d", base, n)
-		if _, exists := used[candidate]; !exists {
+	baseLen := limit - 1 - suffixLen
+	if baseLen < 0 {
+		baseLen = 0
+	}
+	base := slug
+	if baseLen > 0 {
+		runes := []rune(base)
+		if len(runes) > baseLen {
+			base = strings.TrimRight(string(runes[:baseLen]), "_")
+		}
+	} else {
+		base = ""
+	}
+	for n := 0; ; n++ {
+		input := identity
+		if n > 0 {
+			input = fmt.Sprintf("%s#%d", identity, n)
+		}
+		sum := sha256.Sum256([]byte(input))
+		hexsum := hex.EncodeToString(sum[:])
+		if suffixLen > len(hexsum) {
+			suffixLen = len(hexsum)
+		}
+		candidate := hexsum[:suffixLen]
+		if base != "" {
+			candidate = base + "_" + candidate
+		}
+		if existing, exists := used[candidate]; !exists || existing == identity {
 			return candidate
 		}
 	}

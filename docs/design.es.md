@@ -61,13 +61,13 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON o fu
  generated interfaces      SQLite location index        validation & scan
  (Go/Python/JS/TS/React/   (line + start_byte/end_byte)  (ain check / scan)
   Vue/Angular/Rust/PHP/
-  Java/C#/Ruby/Kotlin)
+  Java/C#/Ruby/Kotlin/Swift)
 ```
 
 - **`internal/core/catalog.go`**: gestor de manifiesto/locales, códec de etiquetas
   deterministas, nombres de variables, validación y escaneo AST de usos Go.
 - **`internal/core/tools.go`**: configuración estricta JSON/YAML (diseño predeterminado
-  `backend/i18n`), recorrido CSV/TSV y generación de código para 13 destinos de lenguaje más destinos de runtime/plantilla.
+  `backend/i18n`), recorrido CSV/TSV y generación de código para 14 destinos de lenguaje más destinos de runtime/plantilla.
 - **`internal/core/scan.go`**: escáner de texto hardcodeado (errores y advertencias).
 - **`internal/core/frontend.go`**: escáner de usos/referencias desconocidas de frontend para `frontend_source_dirs`.
 - **`internal/core/backfill.go`**: relleno automático determinista de claves semánticas.
@@ -116,7 +116,7 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON o fu
 
 ## Índice incremental de ubicaciones y watch
 
-- **Índice SQLite:** `backend/i18n/locations.sqlite` guarda
+- **Índice SQLite:** `locations.sqlite` junto al manifiesto (por ejemplo `backend/i18n/locations.sqlite`) guarda
   `indexed_files(file, sha256, size, mtime_ns, scanned_at)` y
   `message_locations(tag, variable, source, file, line, start_byte, end_byte)`.
   `line` empieza en 1 para humanos; `start_byte..end_byte` empieza en 0 y
@@ -153,9 +153,9 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON o fu
   se omiten archivos Go con la cabecera estándar `// Code generated ... DO NOT
   EDIT.` antes de la cláusula `package`, y no se reportan tokens de
   fecha/hora de marcador en texto o atributos de cadena de JSX/Vue.
-- **Generación de código:** 13 destinos de lenguaje (`go`, `python`,
+- **Generación de código:** 14 destinos de lenguaje (`go`, `python`,
   `javascript`/`js`, `typescript`/`ts`, `react`, `vue`, `angular`, `rust`, `php`,
-  `java`, `csharp`, `ruby`, `kotlin`) más destinos de runtime/plantilla
+  `java`, `csharp`, `ruby`, `kotlin`, `swift`) más destinos de runtime/plantilla
   (`go_runtime`, `namespace_manifest`, `key_map`, `locale_json`,
   `locale_json_keyed`, `vue_runtime`, `markdown`/`template`) generan
   constantes nativas y ayudantes de runtime (`MessageKey` en Go,

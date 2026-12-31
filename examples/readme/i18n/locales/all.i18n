@@ -521,15 +521,15 @@
 # ai18n key="readme.feature_codegen_title" namespace="readme" scope="shared" description="README template phrase: readme.feature_codegen_title"
 "aFe4":
   en-US:
-    "13 codegen targets"
+    "14 codegen targets"
   zh-CN:
-    "13 个代码生成目标"
+    "14 个代码生成目标"
   ja-JP:
-    "13 のコード生成ターゲット"
+    "14 のコード生成ターゲット"
   ko-KR:
-    "13개 코드 생성 대상"
+    "14개 코드 생성 대상"
   es-ES:
-    "13 destinos de generación"
+    "14 destinos de generación"
 
 # ai18n key="readme.table_examples" namespace="readme" scope="shared" description="README template phrase: readme.table_examples"
 "Pe3j":
@@ -716,28 +716,28 @@
 # ai18n key="readme.other_stack_desc" namespace="readme" scope="shared" description="README template phrase: readme.other_stack_desc"
 "RFfP":
   en-US:
-    "Go {{term.backend}} + React/Vue/Angular; Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin codegen + any supported {{term.frontend}}"
+    "Go {{term.backend}} + React/Vue/Angular; Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin/Swift codegen + any supported {{term.frontend}}"
   zh-CN:
-    "Go {{term.backend}} + React/Vue/Angular；Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin 代码生成 + 任意支持的{{term.frontend}}"
+    "Go {{term.backend}} + React/Vue/Angular；Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin/Swift 代码生成 + 任意支持的{{term.frontend}}"
   ja-JP:
-    "Go {{term.backend}} + React/Vue/Angular、Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin コード生成 + 任意の対応{{term.frontend}}"
+    "Go {{term.backend}} + React/Vue/Angular、Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin/Swift コード生成 + 任意の対応{{term.frontend}}"
   ko-KR:
-    "Go {{term.backend}} + React/Vue/Angular; Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin 코드 생성 + 지원 {{term.frontend}}"
+    "Go {{term.backend}} + React/Vue/Angular; Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin/Swift 코드 생성 + 지원 {{term.frontend}}"
   es-ES:
-    "{{term.backend}} Go + React/Vue/Angular; generación Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin + cualquier {{term.frontend}} compatible"
+    "{{term.backend}} Go + React/Vue/Angular; generación Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin/Swift + cualquier {{term.frontend}} compatible"
 
 # ai18n key="readme.feature_codegen_body" namespace="readme" scope="shared" description="README template phrase: readme.feature_codegen_body"
 "aeyP":
   en-US:
-    "Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin — plus `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` outputs, CSV/TSV tables, and agent templates."
+    "Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift — plus `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` outputs, CSV/TSV tables, and agent templates."
   zh-CN:
-    "Go、Python、JavaScript、TypeScript、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin——另有 `go_runtime`、`vue_runtime`、`namespace_manifest`、`key_map`、`locale_json`/`locale_json_keyed`、`markdown`/`template` 输出，以及 CSV/TSV 表格和智能体模板。"
+    "Go、Python、JavaScript、TypeScript、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin、Swift——另有 `go_runtime`、`vue_runtime`、`namespace_manifest`、`key_map`、`locale_json`/`locale_json_keyed`、`markdown`/`template` 输出，以及 CSV/TSV 表格和智能体模板。"
   ja-JP:
-    "Go、Python、JavaScript、TypeScript、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin の 13 言語 — さらに `go_runtime`、`vue_runtime`、`namespace_manifest`、`key_map`、`locale_json`/`locale_json_keyed`、`markdown`/`template` 出力、CSV/TSV テーブル、エージェントテンプレート。"
+    "Go、Python、JavaScript、TypeScript、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin、Swift の 14 言語 — さらに `go_runtime`、`vue_runtime`、`namespace_manifest`、`key_map`、`locale_json`/`locale_json_keyed`、`markdown`/`template` 出力、CSV/TSV テーブル、エージェントテンプレート。"
   ko-KR:
-    "Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin 13개 언어 — 그리고 `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` 출력, CSV/TSV 테이블, 에이전트 템플릿."
+    "Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift 14개 언어 — 그리고 `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` 출력, CSV/TSV 테이블, 에이전트 템플릿."
   es-ES:
-    "Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin y además salidas `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed` y `markdown`/`template`, tablas CSV/TSV y plantillas para agentes."
+    "Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift y además salidas `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template`, tablas CSV/TSV y plantillas para agentes."
 
 # ai18n key="readme.feature_verifiable_body" namespace="readme" scope="shared" description="README template phrase: readme.feature_verifiable_body"
 "Rry4":
@@ -1067,28 +1067,28 @@
 # ai18n key="readme.other_codegen" namespace="readme" scope="shared" description="README template phrase: readme.other_codegen"
 "aD3P":
   en-US:
-    "All 13 targets"
+    "All 23 targets"
   zh-CN:
-    "全部 13 个目标"
+    "全部 23 个目标"
   ja-JP:
-    "全 13 ターゲット"
+    "全 23 ターゲット"
   ko-KR:
-    "13개 대상 전체"
+    "23개 대상 전체"
   es-ES:
-    "Los 13 destinos"
+    "Los 23 destinos"
 
 # ai18n key="readme.extra_runtimes_body" namespace="readme" scope="shared" description="README template phrase: readme.extra_runtimes_body"
 "yF4j":
   en-US:
-    "go_runtime with embedded {{term.catalog}} and scope-filtered views, reactive Vue runtime + I18nT, namespace_manifest, {{term.frontend}} usage scanning, configurable {{term.placeholder}} order, and provenance headers."
+    "go_runtime with embedded {{term.catalog}} and scope-filtered views, self-contained Swift runtime for macOS/AppKit apps (Swift code literals plus a built-in `apple_strings` target for `Localizable.strings`/`InfoPlist.strings`), reactive Vue runtime + I18nT, namespace_manifest, {{term.frontend}} usage scanning, configurable {{term.placeholder}} order, and provenance headers."
   zh-CN:
-    "带嵌入{{term.catalog}}与按 scope 过滤视图的 go_runtime、响应式 Vue 运行时 + I18nT、namespace_manifest、{{term.frontend}}使用扫描、可配置{{term.placeholder}}顺序，以及生成物来源头。"
+    "带嵌入{{term.catalog}}与按 scope 过滤视图的 go_runtime、面向 macOS/AppKit 应用的自包含 Swift 运行时（覆盖 Swift 代码字面量与内置 `apple_strings` 目标生成的 `Localizable.strings`/`InfoPlist.strings`）、响应式 Vue 运行时 + I18nT、namespace_manifest、{{term.frontend}}使用扫描、可配置{{term.placeholder}}顺序，以及生成物来源头。"
   ja-JP:
-    "{{term.catalog}}埋め込みと scope 絞り込みを備えた go_runtime、リアクティブ Vue runtime + I18nT、namespace_manifest、{{term.frontend}}使用スキャン、設定可能な{{term.placeholder}}順序、生成物の来歴ヘッダ。"
+    "{{term.catalog}}埋め込みと scope 絞り込みを備えた go_runtime、macOS/AppKit アプリ向けの自己完結 Swift runtime（Swift コードの文字列リテラルと、組み込み `apple_strings` ターゲットによる `Localizable.strings`/`InfoPlist.strings` に対応）、リアクティブ Vue runtime + I18nT、namespace_manifest、{{term.frontend}}使用スキャン、設定可能な{{term.placeholder}}順序、生成物の来歴ヘッダ。"
   ko-KR:
-    "{{term.catalog}} embed와 scope 필터 뷰를 제공하는 go_runtime, 반응형 Vue runtime + I18nT, namespace_manifest, {{term.frontend}} 사용 스캔, 설정 가능한 {{term.placeholder}} 순서, 생성물 출처 헤더."
+    "{{term.catalog}} embed와 scope 필터 뷰를 제공하는 go_runtime, macOS/AppKit 앱용 자체 포함 Swift runtime(Swift 코드 리터럴 및 내장 `apple_strings` 대상의 `Localizable.strings`/`InfoPlist.strings` 지원), 반응형 Vue runtime + I18nT, namespace_manifest, {{term.frontend}} 사용 스캔, 설정 가능한 {{term.placeholder}} 순서, 생성물 출처 헤더."
   es-ES:
-    "go_runtime con {{term.catalog}} embebido y vistas filtradas por scope, runtime Vue reactivo + I18nT, namespace_manifest, escaneo de uso {{term.frontend}}, orden de {{term.placeholder}}es configurable y cabeceras de procedencia."
+    "go_runtime con {{term.catalog}} embebido y vistas filtradas por scope, runtime Swift autocontenido para apps macOS/AppKit (literales de código Swift y un destino `apple_strings` integrado para `Localizable.strings`/`InfoPlist.strings`), runtime Vue reactivo + I18nT, namespace_manifest, escaneo de uso {{term.frontend}}, orden de {{term.placeholder}}es configurable y cabeceras de procedencia."
 
 # ai18n key="term.quick_start" namespace="glossary" scope="shared" description="README terminology: quick start"
 "trnP":

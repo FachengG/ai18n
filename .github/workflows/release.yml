@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Release tag (for example v1.1.1); required when dispatched from a branch"
+        description: "Release tag (for example v1.2.0); required when dispatched from a branch"
         required: false
         type: string
 

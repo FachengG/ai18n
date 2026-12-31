@@ -1,6 +1,6 @@
 {
   "name": "@good4everyone/ai18n",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "ai18n — i18n for the AI era: CLI launcher plus JavaScript/TypeScript WebAssembly API for deterministic tags, readable identifiers and locale codes",
   "license": "MIT",
   "author": "Facheng Guo",
