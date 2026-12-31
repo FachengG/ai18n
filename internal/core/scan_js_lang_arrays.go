@@ -388,9 +388,10 @@ func jsSkipCallbackTypeTail(source string, pos int, stopAtBrace, stopAtArrow boo
 						}
 						j := i + 1
 						for j < n && depth > 0 {
-							if source[j] == openC {
+							switch source[j] {
+							case openC:
 								depth++
-							} else if source[j] == closeC {
+							case closeC:
 								depth--
 							}
 							j++
@@ -546,7 +547,7 @@ func jsCallbackBodyHasLanguageCheck(body, param string) bool {
 			}
 			if body[i+1] == '*' {
 				i += 2
-				for i+1 < n && !(body[i] == '*' && body[i+1] == '/') {
+				for i+1 < n && (body[i] != '*' || body[i+1] != '/') {
 					i++
 				}
 				if i+1 < n {
@@ -824,7 +825,7 @@ func parseParenthesizedLanguageCondition(source string, openPos int, context str
 		return jsLanguageCondition{}, false
 	}
 	inner := source[openPos+1 : closePos-1]
-	if !jsSubjectTextHasLanguage(inner) && !(context != "" && jsTextIsLanguageDerivedExpression(inner, context, map[string]bool{})) {
+	if !jsSubjectTextHasLanguage(inner) && (context == "" || !jsTextIsLanguageDerivedExpression(inner, context, map[string]bool{})) {
 		return jsLanguageCondition{}, false
 	}
 	return jsParseConditionAfterSubject(source, closePos)

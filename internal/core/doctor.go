@@ -398,7 +398,10 @@ func (m *Manager) frontendSkipDirWarnings() []string {
 		}
 		dir := m.resolve(base)
 		_ = filepath.WalkDir(dir, func(path string, entry os.DirEntry, err error) error {
-			if err != nil || entry == nil {
+			if err != nil {
+				return nil //nolint:nilerr // best-effort diagnostics skip unreadable entries
+			}
+			if entry == nil {
 				return nil
 			}
 			if !entry.IsDir() || path == dir {
@@ -415,7 +418,10 @@ func (m *Manager) frontendSkipDirWarnings() []string {
 			}
 			count := 0
 			_ = filepath.WalkDir(path, func(subPath string, sub os.DirEntry, subErr error) error {
-				if subErr != nil || sub == nil {
+				if subErr != nil {
+					return nil //nolint:nilerr // best-effort diagnostics skip unreadable entries
+				}
+				if sub == nil {
 					return nil
 				}
 				if sub.IsDir() {

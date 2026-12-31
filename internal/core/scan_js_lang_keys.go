@@ -121,10 +121,8 @@ func parseInlineLocaleObjectIndexConditionAt(source string, pos int, context str
 	if i >= len(source) {
 		return jsLanguageCondition{}, false
 	}
-	objOpen := -1
 	recvEnd := 0
 	if source[i] == '{' {
-		objOpen = i
 		if !jsObjectLiteralHasLocaleKeysOnly(source, i) {
 			return jsLanguageCondition{}, false
 		}
@@ -151,7 +149,6 @@ func parseInlineLocaleObjectIndexConditionAt(source string, pos int, context str
 		}
 		recvEnd = closeParen
 	} else {
-		_ = objOpen
 		return jsLanguageCondition{}, false
 	}
 	return jsParseLocaleObjectIndexAfterReceiver(source, recvEnd, context)

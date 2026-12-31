@@ -94,7 +94,7 @@ func jsLooksInJSXTag(text string, offset int) bool {
 							return false
 						}
 					} else if pc == '>' {
-						if !(j > 0 && text[j-1] == '=') {
+						if j <= 0 || text[j-1] != '=' {
 							return false
 						}
 					} else if pc == ')' || pc == ']' || pc == '"' || pc == '\'' || pc == '`' {

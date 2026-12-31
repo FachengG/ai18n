@@ -129,7 +129,7 @@ func jsNewMapSetHasLocaleLiterals(source string, pos int) (int, bool) {
 			return 0, false
 		}
 		rest := jsSkipMapSpace(source, jsSkipMapTSAssertion(source, arrayClose))
-		if rest != closeCall-1 && !(rest < closeCall-1 && source[rest] == ',') {
+		if rest != closeCall-1 && (rest >= closeCall-1 || source[rest] != ',') {
 			return 0, false
 		}
 	case "Set":
@@ -141,7 +141,7 @@ func jsNewMapSetHasLocaleLiterals(source string, pos int) (int, bool) {
 			return 0, false
 		}
 		rest := jsSkipMapSpace(source, jsSkipMapTSAssertion(source, arrayClose))
-		if rest != closeCall-1 && !(rest < closeCall-1 && source[rest] == ',') {
+		if rest != closeCall-1 && (rest >= closeCall-1 || source[rest] != ',') {
 			return 0, false
 		}
 	}
@@ -188,7 +188,7 @@ func jsFindVariableBindingRHS(source, varName string) int {
 			}
 			if source[i+1] == '*' {
 				i += 2
-				for i+1 < n && !(source[i] == '*' && source[i+1] == '/') {
+				for i+1 < n && (source[i] != '*' || source[i+1] != '/') {
 					i++
 				}
 				if i+1 < n {
@@ -467,17 +467,6 @@ func jsHasChainReceiver(chain string) (string, bool) {
 	return "", false
 }
 
-func jsIncludesChainReceiver(chain string) (string, bool) {
-	trimmed := strings.TrimSpace(chain)
-	for _, suffix := range []string{"?.includes", ".includes"} {
-		if strings.HasSuffix(trimmed, suffix) {
-			recv := strings.TrimSpace(strings.TrimSuffix(trimmed, suffix))
-			return recv, recv != ""
-		}
-	}
-	return "", false
-}
-
 func jsParseLocaleObjectReceiverEnd(source string, pos int) (int, bool) {
 	n := len(source)
 	i := jsSkipMapSpace(source, pos)
@@ -539,7 +528,7 @@ func jsSkipTSTrailingSuffix(source string, pos int) int {
 					}
 				}
 				if paren == 0 && bracket == 0 && brace == 0 && angle == 0 {
-					if c == '?' && !(k+1 < n && (source[k+1] == '.' || source[k+1] == '?')) {
+					if c == '?' && (k+1 >= n || (source[k+1] != '.' && source[k+1] != '?')) {
 						break
 					}
 					if c == ')' || c == ',' || c == ';' || c == '\n' || c == '\r' {
@@ -694,7 +683,7 @@ func jsSplitCallArgsTopLevel(content string) []string {
 			}
 			if content[i+1] == '*' {
 				i += 2
-				for i+1 < len(content) && !(content[i] == '*' && content[i+1] == '/') {
+				for i+1 < len(content) && (content[i] != '*' || content[i+1] != '/') {
 					i++
 				}
 				if i+1 < len(content) {
@@ -876,7 +865,7 @@ func jsExpressionHasLanguageStringLiteral(expr string) bool {
 			if next > i && !interpolated {
 				lower := strings.ToLower(value)
 				for _, tok := range strings.FieldsFunc(lower, func(r rune) bool {
-					return !(r >= 'a' && r <= 'z')
+					return r < 'a' || r > 'z'
 				}) {
 					switch tok {
 					case "lang", "language", "languages", "locale", "locales":
@@ -1318,7 +1307,7 @@ func parseSubjectCheckMethodConditionContext(source string, pos int, context str
 		return jsLanguageCondition{}, false
 	}
 	argText := strings.TrimSpace(source[openPos+1 : end])
-	if !jsSubjectTextHasLanguageStrict(argText) && !(context != "" && jsTextIsLanguageDerivedExpression(argText, context, map[string]bool{})) {
+	if !jsSubjectTextHasLanguageStrict(argText) && (context == "" || !jsTextIsLanguageDerivedExpression(argText, context, map[string]bool{})) {
 		return jsLanguageCondition{}, false
 	}
 	return jsParseRegexTail(source, closeCall)
@@ -1326,13 +1315,6 @@ func parseSubjectCheckMethodConditionContext(source string, pos int, context str
 
 func parseHasLanguageCondition(source string, pos int) (jsLanguageCondition, bool) {
 	return parseSubjectCheckMethodCondition(source, pos)
-}
-
-func jsChainHasMethod(chain, method string) bool {
-	if !strings.Contains(chain, ".") {
-		return false
-	}
-	return jsLastChainSegment(chain) == method
 }
 
 // parseNewMapSetHasLanguageCondition handles

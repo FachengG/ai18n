@@ -58,7 +58,7 @@ func jsIsLocaleCodeValue(value string) bool {
 func isASCIILetters(s string) bool {
 	for i := 0; i < len(s); i++ {
 		c := s[i]
-		if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+		if (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') {
 			return false
 		}
 	}
@@ -164,7 +164,7 @@ func looksLikeJSInterpolatedCSSClassTemplate(value string) bool {
 	hasCSSAffix := false
 	for _, token := range tokens {
 		for _, r := range token {
-			if !((r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' || r == '_') {
+			if (r < 'a' || r > 'z') && (r < '0' || r > '9') && r != '-' && r != '_' {
 				return false
 			}
 		}
@@ -423,7 +423,7 @@ func jsIsCSSDeclaration(value string) bool {
 		return false
 	}
 	for _, r := range property {
-		if !((r >= 'a' && r <= 'z') || r == '-') {
+		if (r < 'a' || r > 'z') && r != '-' {
 			return false
 		}
 	}
@@ -661,7 +661,7 @@ func jsGroupingParenStart(source string, pos int) bool {
 			}
 			return false
 		}
-		return !(c == ')' || c == ']' || c == '"' || c == '\'' || c == '`')
+		return c != ')' && c != ']' && c != '"' && c != '\'' && c != '`'
 	}
 	return true
 }
@@ -681,7 +681,7 @@ func jsSkipBraceExpression(source string, openPos int) int {
 			}
 			if source[i+1] == '*' {
 				i += 2
-				for i+1 < n && !(source[i] == '*' && source[i+1] == '/') {
+				for i+1 < n && (source[i] != '*' || source[i+1] != '/') {
 					i++
 				}
 				if i+1 < n {
@@ -825,7 +825,7 @@ func findVueScriptClose(text string, start int) int {
 			}
 			if text[i+1] == '*' {
 				i += 2
-				for i+1 < n && !(text[i] == '*' && text[i+1] == '/') {
+				for i+1 < n && (text[i] != '*' || text[i+1] != '/') {
 					i++
 				}
 				if i+1 < n {
@@ -953,7 +953,7 @@ func maskJSXText(source string) string {
 			}
 			if source[i+1] == '*' {
 				i += 2
-				for i+1 < n && !(source[i] == '*' && source[i+1] == '/') {
+				for i+1 < n && (source[i] != '*' || source[i+1] != '/') {
 					i++
 				}
 				if i+1 < n {

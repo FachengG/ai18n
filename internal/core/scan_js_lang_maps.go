@@ -29,7 +29,7 @@ func jsSkipMapSpace(source string, i int) int {
 		}
 		if source[i+1] == '*' {
 			i += 2
-			for i+1 < len(source) && !(source[i] == '*' && source[i+1] == '/') {
+			for i+1 < len(source) && (source[i] != '*' || source[i+1] != '/') {
 				i++
 			}
 			if i+1 < len(source) {
@@ -59,7 +59,7 @@ func jsSkipMapValueToDelimiter(source string, pos int) int {
 			}
 			if source[i+1] == '*' {
 				i += 2
-				for i+1 < n && !(source[i] == '*' && source[i+1] == '/') {
+				for i+1 < n && (source[i] != '*' || source[i+1] != '/') {
 					i++
 				}
 				if i+1 < n {
@@ -251,7 +251,7 @@ func parseLocalePairArray(source string, arrayPos int) ([]jsLiteralSpan, int, bo
 		if afterVal < innerClose-1 && source[afterVal] == ',' {
 			afterVal = jsSkipMapSpace(source, afterVal+1)
 		}
-		if afterVal != innerClose-1 && !(afterVal < innerClose-1 && source[afterVal] == '+') {
+		if afterVal != innerClose-1 && (afterVal >= innerClose-1 || source[afterVal] != '+') {
 			return nil, 0, false
 		}
 		if isLocaleKey {
@@ -295,7 +295,7 @@ func parseObjectFromEntriesLanguageMap(source string, pos int) ([]jsLiteralSpan,
 			return nil, 0, false
 		}
 		rest := jsSkipMapSpace(source, jsSkipMapTSAssertion(source, arrayClose))
-		if rest != closeCall-1 && !(rest < closeCall-1 && source[rest] == ',') {
+		if rest != closeCall-1 && (rest >= closeCall-1 || source[rest] != ',') {
 			return nil, 0, false
 		}
 		return values, closeCall, true
@@ -327,11 +327,11 @@ func parseObjectFromEntriesLanguageMap(source string, pos int) ([]jsLiteralSpan,
 			return nil, 0, false
 		}
 		arrayRest := jsSkipMapSpace(source, jsSkipMapTSAssertion(source, arrayClose))
-		if arrayRest != mapClose-1 && !(arrayRest < mapClose-1 && source[arrayRest] == ',') {
+		if arrayRest != mapClose-1 && (arrayRest >= mapClose-1 || source[arrayRest] != ',') {
 			return nil, 0, false
 		}
 		rest := jsSkipMapSpace(source, jsSkipMapTSAssertion(source, mapClose))
-		if rest != closeCall-1 && !(rest < closeCall-1 && source[rest] == ',') {
+		if rest != closeCall-1 && (rest >= closeCall-1 || source[rest] != ',') {
 			return nil, 0, false
 		}
 		return values, closeCall, true
@@ -402,7 +402,7 @@ func jsSubjectTextHasLanguageStrict(expr string) bool {
 			}
 			if expr[i+1] == '*' {
 				i += 2
-				for i+1 < len(expr) && !(expr[i] == '*' && expr[i+1] == '/') {
+				for i+1 < len(expr) && (expr[i] != '*' || expr[i+1] != '/') {
 					i++
 				}
 				if i+1 < len(expr) {
@@ -583,7 +583,6 @@ func jsAssignmentVarNameBefore(source string, pos int) string {
 			if angle > 0 {
 				angle--
 			} else if bracket == 0 && brace == 0 && paren == 0 {
-				k--
 				goto afterColonScan
 			}
 		case ']':
@@ -598,7 +597,6 @@ func jsAssignmentVarNameBefore(source string, pos int) string {
 			if brace > 0 {
 				brace--
 			} else if angle == 0 && bracket == 0 && paren == 0 {
-				k--
 				goto afterColonScan
 			}
 		case ')':
@@ -644,7 +642,7 @@ func jsBodyDeclaresName(body, name string) bool {
 			}
 			if body[i+1] == '*' {
 				i += 2
-				for i+1 < len(body) && !(body[i] == '*' && body[i+1] == '/') {
+				for i+1 < len(body) && (body[i] != '*' || body[i+1] != '/') {
 					i++
 				}
 				if i+1 < len(body) {
@@ -776,7 +774,7 @@ func jsSourceHasMapGetLanguage(source string, varName string) bool {
 			}
 			if source[i+1] == '*' {
 				i += 2
-				for i+1 < n && !(source[i] == '*' && source[i+1] == '/') {
+				for i+1 < n && (source[i] != '*' || source[i+1] != '/') {
 					i++
 				}
 				if i+1 < n {
@@ -947,7 +945,7 @@ func parseNewMapLanguageMapLookup(source string, pos int) ([]jsLiteralSpan, int,
 		return nil, 0, false
 	}
 	arrayRest := jsSkipMapSpace(source, jsSkipMapTSAssertion(source, arrayClose))
-	if arrayRest != closeMap-1 && !(arrayRest < closeMap-1 && source[arrayRest] == ',') {
+	if arrayRest != closeMap-1 && (arrayRest >= closeMap-1 || source[arrayRest] != ',') {
 		return nil, 0, false
 	}
 	if jsParseMapGetLanguageAfterWrappedReceiver(source, closeMap) {
@@ -1066,7 +1064,8 @@ func parseJSObjectMap(source string, openPos int) ([]jsMapEntry, int, bool) {
 		if i >= n {
 			return nil, 0, false
 		}
-		if source[i] == '\'' || source[i] == '"' {
+		switch source[i] {
+		case '\'', '"':
 			value, cs, ce, next, interpolated := jsStringLiteralAt(source, i)
 			if next > i {
 				after := jsSkipMapTSAssertion(source, next)
@@ -1082,7 +1081,7 @@ func parseJSObjectMap(source string, openPos int) ([]jsMapEntry, int, bool) {
 			} else {
 				i = jsSkipMapValueToDelimiter(source, i)
 			}
-		} else if source[i] == '`' {
+		case '`':
 			cs, ce, next, interps, ok := jsParseTemplateLiteral(source, i)
 			if ok && next > i {
 				after := jsSkipMapTSAssertion(source, next)
@@ -1098,15 +1097,15 @@ func parseJSObjectMap(source string, openPos int) ([]jsMapEntry, int, bool) {
 			} else {
 				i = jsSkipMapValueToDelimiter(source, i)
 			}
-		} else if source[i] == '{' {
+		case '{':
 			entry.nestedOpen = i
 			parsedAny = true
 			i = jsSkipMapValueToDelimiter(source, i)
-		} else if source[i] == '[' {
+		case '[':
 			entry.nestedArray = i
 			parsedAny = true
 			i = jsSkipMapValueToDelimiter(source, i)
-		} else {
+		default:
 			parsedAny = true
 			i = jsSkipMapValueToDelimiter(source, i)
 		}

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -227,7 +228,10 @@ func updateConfigSourceLocale(configPath, locale string) error {
 		return nil
 	}
 	if _, err := os.Stat(configPath); err != nil {
-		return nil
+		if errors.Is(err, os.ErrNotExist) {
+			return nil
+		}
+		return err
 	}
 	cfg, err := ai18n.LoadConfig(configPath)
 	if err != nil {

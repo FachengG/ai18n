@@ -2,17 +2,6 @@ package core
 
 import "strings"
 
-// jsParseLanguageCondition parses a comparison or method check after an
-// identifier chain, wrapper, normalization chain, or language getter:
-// `=== 'en' ?`, lower/upper-case method chains, `getLang()`,
-// `String(navigator.language || ”).toLowerCase().startsWith('zh')`,
-// `.startsWith('en')` / `.endsWith` / `.includes`, slice/substring/split
-// prefixes, bracket indexing (`navigator.languages?.[0]`), Intl locale getters,
-// and optional wrapping parentheses.
-func jsParseLanguageCondition(source string, chainEnd int, chain string) (jsLanguageCondition, bool) {
-	return jsParseLanguageConditionContext(source, chainEnd, chain, source)
-}
-
 func jsParseLanguageConditionContext(source string, chainEnd int, chain, context string) (jsLanguageCondition, bool) {
 	n := len(source)
 	if chain == "String" || chain == "Number" || chain == "Boolean" {
@@ -500,7 +489,7 @@ func jsSubjectTextHasLanguage(expr string) bool {
 			}
 			if expr[i+1] == '*' {
 				i += 2
-				for i+1 < len(expr) && !(expr[i] == '*' && expr[i+1] == '/') {
+				for i+1 < len(expr) && (expr[i] != '*' || expr[i+1] != '/') {
 					i++
 				}
 				if i+1 < len(expr) {
@@ -557,7 +546,7 @@ func jsSkipBalanced(source string, open int, openCh, closeCh byte) int {
 			}
 			if source[i+1] == '*' {
 				i += 2
-				for i+1 < n && !(source[i] == '*' && source[i+1] == '/') {
+				for i+1 < n && (source[i] != '*' || source[i+1] != '/') {
 					i++
 				}
 				if i+1 < n {
@@ -584,9 +573,10 @@ func jsSkipBalanced(source string, open int, openCh, closeCh byte) int {
 				continue
 			}
 		}
-		if c == openCh {
+		switch c {
+		case openCh:
 			depth++
-		} else if c == closeCh {
+		case closeCh:
 			depth--
 			if depth == 0 {
 				return i + 1
@@ -654,7 +644,7 @@ func jsParseLogicalTail(source string, pos int) (jsLanguageCondition, bool) {
 			}
 		}
 		i = jsSkipJSSpace(source, i)
-		if i+1 >= n || !((source[i] == '&' && source[i+1] == '&') || (source[i] == '|' && source[i+1] == '|')) {
+		if i+1 >= n || ((source[i] != '&' || source[i+1] != '&') && (source[i] != '|' || source[i+1] != '|')) {
 			break
 		}
 		i += 2
@@ -683,7 +673,7 @@ func jsParseLogicalTail(source string, pos int) (jsLanguageCondition, bool) {
 				}
 				if source[i+1] == '*' {
 					i += 2
-					for i+1 < n && !(source[i] == '*' && source[i+1] == '/') {
+					for i+1 < n && (source[i] != '*' || source[i+1] != '/') {
 						i++
 					}
 					if i+1 < n {

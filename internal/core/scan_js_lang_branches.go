@@ -91,7 +91,7 @@ func scanJSLanguageBranches(rel, text, ext string, ignoredLine func(int) bool, a
 				}
 				if source[i+1] == '*' {
 					i += 2
-					for i+1 < n && !(source[i] == '*' && source[i+1] == '/') {
+					for i+1 < n && (source[i] != '*' || source[i+1] != '/') {
 						i++
 					}
 					if i+1 < n {
@@ -168,9 +168,10 @@ func scanJSLanguageBranches(rel, text, ext string, ignoredLine func(int) bool, a
 						}
 					}
 				}
-				if word == "if" {
+				switch word {
+				case "if":
 					scanIfLanguageBranchAt(source, base, i, extra, text, emit)
-				} else if word == "switch" {
+				case "switch":
 					scanSwitchLanguageBranchAt(source, base, i, extra, emit)
 				}
 				continue
@@ -297,7 +298,7 @@ func jsLogicalLeftExpression(source string, opPos int) string {
 			}
 			if source[i+1] == '*' {
 				i += 2
-				for i+1 < opPos && !(source[i] == '*' && source[i+1] == '/') {
+				for i+1 < opPos && (source[i] != '*' || source[i+1] != '/') {
 					i++
 				}
 				if i+1 < opPos {
@@ -835,7 +836,7 @@ func jsSkipStatementEnd(source string, pos, end int) int {
 			}
 			if source[i+1] == '*' {
 				i += 2
-				for i+1 < end && !(source[i] == '*' && source[i+1] == '/') {
+				for i+1 < end && (source[i] != '*' || source[i+1] != '/') {
 					i++
 				}
 				if i+1 < end {
@@ -1081,7 +1082,7 @@ func jsCollectReturnLiterals(source string, start, end int) []jsLiteralSpan {
 			}
 			if source[i+1] == '*' {
 				i += 2
-				for i+1 < end && !(source[i] == '*' && source[i+1] == '/') {
+				for i+1 < end && (source[i] != '*' || source[i+1] != '/') {
 					i++
 				}
 				if i+1 < end {
@@ -1252,7 +1253,7 @@ func jsBlockEndsWithReturn(source string, contentStart, closeBraceIdx int) bool 
 			}
 			if source[i+1] == '*' {
 				i += 2
-				for i+1 < closeBraceIdx && !(source[i] == '*' && source[i+1] == '/') {
+				for i+1 < closeBraceIdx && (source[i] != '*' || source[i+1] != '/') {
 					i++
 				}
 				if i+1 < closeBraceIdx {

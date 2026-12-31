@@ -862,13 +862,6 @@ func relToRoot(root, path string) string {
 	return filepath.ToSlash(rel)
 }
 
-func resolveAgainstRoot(root, p string) string {
-	if filepath.IsAbs(p) {
-		return filepath.Clean(p)
-	}
-	return filepath.Join(root, p)
-}
-
 func printGeneratedTargets(m *ai18n.Manager, stdout io.Writer) {
 	for _, target := range m.CodegenTargets {
 		for _, path := range m.CodegenTargetOutputPaths(target) {

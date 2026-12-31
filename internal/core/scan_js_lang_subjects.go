@@ -249,7 +249,7 @@ func jsTopLevelTSAssertionIndex(expr string) int {
 		if paren != 0 || bracket != 0 || brace != 0 || i == 0 {
 			continue
 		}
-		if i > 0 && !(expr[i-1] == ' ' || expr[i-1] == '\t' || expr[i-1] == '\r' || expr[i-1] == '\n') {
+		if i > 0 && expr[i-1] != ' ' && expr[i-1] != '\t' && expr[i-1] != '\r' && expr[i-1] != '\n' {
 			continue
 		}
 		for _, kw := range []string{"as", "satisfies"} {
@@ -339,7 +339,7 @@ func emitJSObjectMapAt(source string, base, openPos int, branchContext, localeCo
 		return closePos
 	}
 	for _, entry := range entries {
-		if hasComputedLang && !entry.computedLang && !(entry.hasKey && jsIsLocaleCodeValue(entry.key)) {
+		if hasComputedLang && !entry.computedLang && (!entry.hasKey || !jsIsLocaleCodeValue(entry.key)) {
 			continue
 		}
 		if entry.hasKey && !isLocaleLayer && jsMapKeyIsTechnical(entry.key) {
@@ -384,7 +384,7 @@ func scanJSObjectMapsInRange(source string, base, start, end int, emitted map[st
 			}
 			if source[i+1] == '*' {
 				i += 2
-				for i+1 < end && !(source[i] == '*' && source[i+1] == '/') {
+				for i+1 < end && (source[i] != '*' || source[i+1] != '/') {
 					i++
 				}
 				if i+1 < end {
@@ -470,7 +470,7 @@ func jsCollectBranchLiterals(source string, start int, stopAtColon bool) ([]jsLi
 			}
 			if source[i+1] == '*' {
 				i += 2
-				for i+1 < n && !(source[i] == '*' && source[i+1] == '/') {
+				for i+1 < n && (source[i] != '*' || source[i+1] != '/') {
 					i++
 				}
 				if i+1 < n {
@@ -571,8 +571,6 @@ func jsCollectBranchLiterals(source string, start int, stopAtColon bool) ([]jsLi
 			if paren == 0 && bracket == 0 && brace == 0 && ternary == 0 {
 				return out, i, !stopAtColon
 			}
-		default:
-			seenToken = true
 		}
 		seenToken = true
 		i++

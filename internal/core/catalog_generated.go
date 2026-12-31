@@ -263,7 +263,7 @@ func (m *Manager) preflightGeneratedOutputs(doc Manifest, includeTargets bool, p
 			if pendingError(opts, err) {
 				continue
 			}
-			return fmt.Errorf("codegen %s: %v", target.Language, err)
+			return fmt.Errorf("codegen %s: %w", target.Language, err)
 		}
 	}
 	return nil
