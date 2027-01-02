@@ -1,7 +1,7 @@
 //go:build js && wasm
 // +build js,wasm
 
-// WebAssembly (GOOS=js GOARCH=wasm) bridge for ai18n.
+// WebAssembly (GOOS=js GOARCH=wasm) bridge for naming.
 //
 // Go's wasm_exec.js loads this module; main registers synchronous helper
 // functions on globalThis.__ai18n and blocks forever. The ESM wrapper in
@@ -14,7 +14,7 @@ import (
 	"strings"
 	"syscall/js"
 
-	ai18n "github.com/FachengG/ai18n"
+	"github.com/FachengG/ai18n/internal/naming"
 	"github.com/FachengG/handyid"
 )
 
@@ -54,7 +54,7 @@ func main() {
 func version(js.Value, []js.Value) interface{} { return Version }
 
 func constants(_ js.Value, args []js.Value) interface{} {
-	seed := ai18n.DefaultSeed
+	seed := naming.DefaultSeed
 	if len(args) > 0 && args[0].Type() != js.TypeUndefined && args[0].Type() != js.TypeNull {
 		value, valid := stringArg(args, 0)
 		if !valid {
@@ -62,7 +62,7 @@ func constants(_ js.Value, args []js.Value) interface{} {
 		}
 		seed = value
 	}
-	if _, err := ai18n.NewTagCodec(seed); err != nil {
+	if _, err := naming.NewTagCodec(seed); err != nil {
 		return failure("invalid_seed", err.Error())
 	}
 	generator, err := handyid.NewChecked(seed)
@@ -79,7 +79,7 @@ func constants(_ js.Value, args []js.Value) interface{} {
 		alphabet = handyid.BaseAlphabet
 	}
 	return ok(map[string]interface{}{
-		"default_seed": ai18n.DefaultSeed,
+		"default_seed": naming.DefaultSeed,
 		"tag_prefix":   "",
 		"min_length":   format.MinLength,
 		"max_length":   format.MaxLength,
@@ -92,7 +92,7 @@ func randomSeed(_ js.Value, args []js.Value) interface{} {
 	if len(args) > 0 && args[0].Type() != js.TypeUndefined && args[0].Type() != js.TypeNull {
 		return failure("invalid_argument", "randomSeed takes no arguments; ai18n seeds use handyid Basic mode only")
 	}
-	seed, err := ai18n.RandomSeed()
+	seed, err := naming.RandomSeed()
 	if err != nil {
 		return failure("internal", err.Error())
 	}
@@ -104,7 +104,7 @@ func localeCode(_ js.Value, args []js.Value) interface{} {
 	if !valid {
 		return failure("invalid_argument", "locale must be a string")
 	}
-	return ok(ai18n.LocaleIdentifierCode(locale))
+	return ok(naming.LocaleIdentifierCode(locale))
 }
 
 func messageVarName(_ js.Value, args []js.Value) interface{} {
@@ -117,25 +117,22 @@ func messageVarName(_ js.Value, args []js.Value) interface{} {
 	// Tags are bare UNIDs; accept legacy m_ inputs for compatibility, then
 	// validate the tag format/alphabet and length before building the name.
 	tag = strings.TrimPrefix(tag, "m_")
-	seed := ai18n.DefaultSeed
-	seedProvided := false
+	seed := naming.DefaultSeed
 	if len(args) > 3 && args[3].Type() != js.TypeUndefined && args[3].Type() != js.TypeNull {
 		value, valid := stringArg(args, 3)
 		if !valid {
 			return failure("invalid_argument", "seed must be a string")
 		}
 		seed = value
-		seedProvided = true
 	}
-	codec, err := ai18n.NewTagCodec(seed)
+	codec, err := naming.NewTagCodec(seed)
 	if err != nil {
 		return failure("invalid_seed", err.Error())
 	}
 	if _, valid := codec.SlotForTag(tag); !valid {
 		return failure("invalid_tag", "tag is not a valid stable UNID")
 	}
-	_ = seedProvided
-	return ok(ai18n.MessageVarName(locale, source, tag))
+	return ok(naming.MessageVarName(locale, source, tag))
 }
 
 func tagForSlot(_ js.Value, args []js.Value) interface{} {
@@ -144,7 +141,7 @@ func tagForSlot(_ js.Value, args []js.Value) interface{} {
 	if !okSeed || !okSlot {
 		return failure("invalid_argument", "seed and slot must be strings")
 	}
-	codec, err := ai18n.NewTagCodec(seed)
+	codec, err := naming.NewTagCodec(seed)
 	if err != nil {
 		return failure("invalid_seed", err.Error())
 	}
@@ -171,7 +168,7 @@ func slotForTag(_ js.Value, args []js.Value) interface{} {
 	if !okSeed || !okTag {
 		return failure("invalid_argument", "seed and tag must be strings")
 	}
-	codec, err := ai18n.NewTagCodec(seed)
+	codec, err := naming.NewTagCodec(seed)
 	if err != nil {
 		return failure("invalid_seed", err.Error())
 	}

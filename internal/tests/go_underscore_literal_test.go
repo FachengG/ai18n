@@ -15,8 +15,8 @@ func TestGoSemanticKeyLiteralSkipsSnakeCaseFieldLiterals(t *testing.T) {
 		"--no-prompt", "--no-generate")
 	manifestPath := filepath.Join(root, "backend", "i18n", "manifest.json")
 	msg := cliManifestMessageFor(t, manifestPath, "Currency Market")
-	if msg.Key != "currency_market" {
-		t.Fatalf("auto-derived key = %q, want currency_market", msg.Key)
+	if msg.Key != "default.currency_market" {
+		t.Fatalf("auto-derived key = %q, want default.currency_market", msg.Key)
 	}
 	cliWriteFile(t, filepath.Join(root, "backend", "fields.go"), `package backend
 
@@ -29,7 +29,7 @@ type Row struct {
 var fieldName = "currency_market"
 var statusMap = map[string]string{"field": "currency_market"}
 
-func Label(locale string) string { return i18n.TranslateKey(locale, "currency_market") }
+func Label(locale string) string { return i18n.TranslateKey(locale, "default.currency_market") }
 `)
 	cliRunOK(t, work, "", "--root", root, "update")
 	checkRes := cliRunOK(t, work, "", "--root", root, "check", "--json")

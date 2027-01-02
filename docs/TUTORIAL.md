@@ -81,9 +81,12 @@ git clone https://github.com/FachengG/ai18n.git && cd ai18n && make build
 ```
 
 The CLI depends on `github.com/FachengG/handyid v1.0.9`,
-`github.com/mozillazg/go-unidecode v0.2.0`, `gopkg.in/yaml.v3 v3.0.1`, and
-`modernc.org/sqlite v1.64.0` (pure-Go SQLite for the location index), and
-installs as a single static binary. The same npm package also exposes a
+`github.com/mozillazg/go-unidecode v0.2.0`, `golang.org/x/sys v0.51.0`
+(required only by the vendored esbuild parser files), `gopkg.in/yaml.v3 v3.0.1`,
+and `modernc.org/sqlite v1.64.0` (pure-Go SQLite for the location index), and
+installs as a single static binary. The official esbuild v0.28.2 parser (MIT)
+is vendored under `internal/thirdparty/esbuild` (not a `go.mod` dependency).
+The same npm package also exposes a
 JavaScript/TypeScript API over a Go-compiled WebAssembly core; see
 [`npm/README.md`](../npm/README.md).
 
@@ -323,9 +326,12 @@ hides frontend sources, when a runtime codegen target includes `usage: resource`
 messages (`generate target <lang> (<output>) includes N usage=resource message(s) (<tags>); resource-only messages usually belong in resource targets such as apple_strings — use a dedicated namespace or message_namespace/message_scope/message_keys filters to keep them out of runtime output`;
 resource/data targets `apple_strings`, `markdown`, `template`, `locale_json`,
 `locale_json_keyed`, `namespace_manifest`, and `key_map` do not trigger it), when
-unused messages exist with pruning guidance, or when the manifest has
+unused messages exist with pruning guidance, when the manifest has
 `removed_slots` tombstones and a pinned `generated_version` is older than
-`1.2.0`. `apple_strings` targets are excluded from
+`1.2.0`, or when any message carries `identifier_slug` or the manifest uses
+`schema_version: 3`, and a pinned `generated_version` is at or before `1.2.0`
+(the published `1.2.0` predates schema 3; compatibility warnings require a
+fully valid manifest header, and 1.2.0 dev pins warn conservatively). `apple_strings` targets are excluded from
 `scan_dirs`/`frontend_source_dirs` coverage warnings (generated `.strings`
 outputs are resources, not scan roots; freshness is checked by `ain check`, so
 `macapp/Resources` does not need to be added there), and messages with
@@ -383,6 +389,13 @@ failure mode.
 
 ### Add the first messages
 
+> Tutorial shortcut: these examples omit `--key` so the walkthrough shows
+> auto-derived conforming `default.<source_slug>` keys (`default.hello_world`,
+> `default.welcome_name`, `default.thank_you`) and source-slug variable names.
+> For new projects, pass an explicit semantic hierarchical dotted key when
+> useful (for example `--key common.hello_world`, `common.welcome_name`,
+> `common.thank_you`; never bare `yes`).
+
 ```bash
 ain add "Hello World" \
   --translation zh-CN="你好世界" \
@@ -405,9 +418,10 @@ Each `ain add` automatically:
    `DrFj` for the first message, `JF34` for the second, `JehP` for the third,
    under the default seed `ai18n`);
 2. writes the manifest entry and primary-locale text (when `--key` is omitted,
-   a deterministic semantic key is derived from the source slug and written to
-   the manifest; unkeyed existing messages are backfilled the same way on
-   `add`/`update`/`convert`, and keys keep source-based variable slugs);
+   a deterministic conforming `default.<source_slug>` key is derived and
+   written to the manifest; unkeyed existing messages are backfilled the same
+   way on `add`/`update`/`convert`, and derived keys keep source-based variable
+   slugs);
 3. adds empty entries for every other existing locale file;
 4. applies every `--translation <locale>=<text>` value, creating missing
    locale files if needed (the order of flags does not matter);
@@ -475,19 +489,19 @@ empty and are filled by `ain update`):
     {
       "tag": "DrFj",
       "source": "Hello World",
-      "key": "hello_world",
+      "key": "default.hello_world",
       "locations": []
     },
     {
       "tag": "JF34",
       "source": "Welcome, {name}",
-      "key": "welcome_name",
+      "key": "default.welcome_name",
       "locations": []
     },
     {
       "tag": "JehP",
       "source": "Thank you",
-      "key": "thank_you",
+      "key": "default.thank_you",
       "locations": []
     }
   ]
@@ -509,12 +523,16 @@ targets (`apple_strings`, `markdown`, `template`, `locale_json`,
 `locale_json_keyed`, `namespace_manifest`, `key_map`) do not trigger it. Keep
 resource-only entries in a dedicated namespace (for example
 `macapp_resources`) or filter runtime targets to exclude them.
-The manifest header `schema_version` is `1` normally and `2` when
-`removed_slots` tombstones are present; a manifest without tombstones is
-normalized to `1` on write (compacting away tombstones returns to `1`).
-Validation accepts both `1` and `2`, so an older schema_version 1 manifest
-that still contains `removed_slots` stays readable and upgrades on the next
-write; other versions fail with `unsupported manifest header`.
+The manifest header `schema_version` is `1` normally, `2` when `removed_slots`
+tombstones are present, and `3` when any message carries `identifier_slug`;
+without newer fields a manifest normalizes to lower versions on write
+(`--compact` clears only `removed_slots`; schema drops only when no
+`identifier_slug` remains, for example after removing those `default.*`
+messages).
+Validation accepts `1`, `2`, and `3`, so older-schema manifests that still
+contain newer fields stay readable and upgrade on the next write; older
+ai18n binaries reject schema versions they do not know with `unsupported
+manifest header`.
 
 `zh-CN` and `ja-JP` already have translations for every message; `fr-FR` is
 missing the second message. Check what remains:
@@ -794,20 +812,20 @@ package i18n
 
 // Generated message keys (source text + stable variable-length tag suffix).
 var (
-	// EN_DrFj_hello_world is "Hello World" (DrFj) [key=hello_world]. Translations: en-US="Hello World"; fr-FR="Bonjour le monde"; ja-JP="こんにちは世界"; zh-CN="你好世界".
+	// EN_DrFj_hello_world is "Hello World" (DrFj) [key=default.hello_world]. Translations: en-US="Hello World"; fr-FR="Bonjour le monde"; ja-JP="こんにちは世界"; zh-CN="你好世界".
 	EN_DrFj_hello_world = MessageKey{source: "Hello World", tag: "DrFj"}
 
-	// EN_JF34_welcome_name is "Welcome, {name}" (JF34) [key=welcome_name]. Translations: en-US="Welcome, {name}"; fr-FR=""; ja-JP="ようこそ、{name}さん"; zh-CN="欢迎，{name}".
+	// EN_JF34_welcome_name is "Welcome, {name}" (JF34) [key=default.welcome_name]. Translations: en-US="Welcome, {name}"; fr-FR=""; ja-JP="ようこそ、{name}さん"; zh-CN="欢迎，{name}".
 	EN_JF34_welcome_name = MessageKey{source: "Welcome, {name}", tag: "JF34"}
 
-	// EN_JehP_thank_you is "Thank you" (JehP) [key=thank_you]. Translations: en-US="Thank you"; fr-FR="Merci"; ja-JP="ありがとう"; zh-CN="谢谢".
+	// EN_JehP_thank_you is "Thank you" (JehP) [key=default.thank_you]. Translations: en-US="Thank you"; fr-FR="Merci"; ja-JP="ありがとう"; zh-CN="谢谢".
 	EN_JehP_thank_you = MessageKey{source: "Thank you", tag: "JehP"}
 )
 
 // Semantic message keys (key -> generated MessageKey variable).
 var MessageKeys = map[string]MessageKey{
-	"hello_world": EN_DrFj_hello_world,
-	"welcome_name":           EN_JF34_welcome_name,
+	"default.hello_world": EN_DrFj_hello_world,
+	"default.welcome_name":           EN_JF34_welcome_name,
 }
 ```
 
@@ -1072,13 +1090,13 @@ deterministic shuffled tag order, not source-text order):
 
 package i18n
 
-// EN_JehP_thank_you is "Thank you" (JehP) [key=thank_you]. Translations: en-US="Thank you"; fr-FR="Merci"; ja-JP="ありがとう"; zh-CN="谢谢".
+// EN_JehP_thank_you is "Thank you" (JehP) [key=default.thank_you]. Translations: en-US="Thank you"; fr-FR="Merci"; ja-JP="ありがとう"; zh-CN="谢谢".
 const EN_JehP_thank_you = "JehP"
 
-// EN_JF34_welcome_name is "Welcome, {name}" (JF34) [key=welcome_name]. Translations: en-US="Welcome, {name}"; fr-FR=""; ja-JP="ようこそ、{name}さん"; zh-CN="欢迎，{name}".
+// EN_JF34_welcome_name is "Welcome, {name}" (JF34) [key=default.welcome_name]. Translations: en-US="Welcome, {name}"; fr-FR=""; ja-JP="ようこそ、{name}さん"; zh-CN="欢迎，{name}".
 const EN_JF34_welcome_name = "JF34"
 
-// EN_DrFj_hello_world is "Hello World" (DrFj) [key=hello_world]. Translations: en-US="Hello World"; fr-FR="Bonjour le monde"; ja-JP="こんにちは世界"; zh-CN="你好世界".
+// EN_DrFj_hello_world is "Hello World" (DrFj) [key=default.hello_world]. Translations: en-US="Hello World"; fr-FR="Bonjour le monde"; ja-JP="こんにちは世界"; zh-CN="你好世界".
 const EN_DrFj_hello_world = "DrFj"
 ```
 
@@ -1799,7 +1817,7 @@ for the cross-platform and WSL2 notes.
 
 | Goal | Command |
 | --- | --- |
-| Add a message + translations in any languages + regenerate every configured frontend/backend interface in one step | `ain add "Thank you" --translation zh-CN="谢谢" --translation ja-JP="ありがとう" --translation ko-KR="감사합니다"` |
+| Add a message + translations in any languages + regenerate every configured frontend/backend interface in one step | `ain add "Thank you" --key common.thank_you --translation zh-CN="谢谢" --translation ja-JP="ありがとう" --translation ko-KR="감사합니다"` |
 | Modify one translation by source text | `ain set fr-FR --source "Thank you" --text "Merci."` |
 | Modify many translations (spreadsheet or AI agent) | `ain export translations.csv` → edit → `ain import translations.csv` |
 | Refresh reference locations, incrementally refresh the SQLite location index, refresh locale scaffolds, and regenerate all generated files | `ain update` |
@@ -1813,8 +1831,8 @@ for the cross-platform and WSL2 notes.
 | Promote an existing locale to canonical source | `ain set-source-locale <locale> [--dry-run] [--mapping-out <path>]` (alias: `ain convert --promote-locale <locale>`) |
 | Update one message's canonical source text | `ain edit-source --key <key> --source "<text>"` (or `--tag <tag>`; also supports `--strings-key` and `--usage resource|""`) |
 | Mark or unmark a resource-only message | `ain add ... --usage resource` or `ain edit-source --key <key> --usage resource` (`--usage ""` clears); excluded from unused/prune |
-| Remove a message and inspect retagged references | `ain remove <tag\|key> [--dry-run] [--json]` (default compacts slots and reports mappings; add `--keep-slots` to tombstone the slot in `removed_slots` with no retagging; tombstones set manifest `schema_version: 2`) |
-| Remove all unused messages safely | Review `unused_tags`/`unused_keys` from `ain check --json`, then `ain remove --prune-unused --dry-run [--json]` and rerun without `--dry-run` (stable tombstoned slots by default; `--compact` compacts remaining messages once and returns to `schema_version: 1` when compaction rewrites the manifest (a no-op prune with zero unused messages leaves files unchanged); `usage: resource` and `apple_strings`-selected messages are protected) |
+| Remove a message and inspect retagged references | `ain remove <tag\|key> [--dry-run] [--json]` (default compacts slots and reports mappings; add `--keep-slots` to tombstone the slot in `removed_slots` with no retagging; tombstones set manifest `schema_version: 2` (or `3` when `identifier_slug` fields are present)) |
+| Remove all unused messages safely | Review `unused_tags`/`unused_keys` from `ain check --json`, then `ain remove --prune-unused --dry-run [--json]` and rerun without `--dry-run` (stable tombstoned slots by default; `--compact` compacts remaining messages once and clears tombstones; the schema becomes `1`/`2`/`3` depending on remaining `removed_slots`/`identifier_slug` (a no-op prune with zero unused messages leaves files unchanged); `usage: resource` and `apple_strings`-selected messages are protected) |
 | Merge another catalog (same seed and source locale) | `ain merge <manifest.json\|dir> [--dry-run] [--no-generate]` |
 | Move messages to a new namespace/scope without tripping the empty-target guard | `ain add --batch-file moves.json --no-generate` (select existing messages by `tag`/`unid`, or by `key` with matching `source`/`context`), update the target's `message_namespace`/`message_scope`/`message_keys`, then `ain update` (`allow_empty: true` is only a temporary escape hatch) |
 | Shell completion (bash/zsh/fish/powershell) | `ain completion bash` (source it; see `ain help completion`) |
@@ -1823,7 +1841,7 @@ for the cross-platform and WSL2 notes.
 Local loop after adding code references or messages:
 
 ```bash
-ain add "New message" --translation ja-JP="新しいメッセージ"   # assigns tag, scaffolds locales, refreshes generated files
+ain add "New message" --key feature.new_message --translation ja-JP="新しいメッセージ"   # assigns tag, scaffolds locales, refreshes generated files
 # use the printed variable in source code
 ain update                  # refresh manifest locations, metadata-based SQLite index, and generated files
 ain watch                   # optional: poll source metadata and refresh incrementally while editing
@@ -1871,11 +1889,12 @@ Frontend checks and pruning workflow:
   lists or in `ain remove --prune-unused`. Try `ain remove --prune-unused
   --dry-run` first; stable tombstoned slots (`removed_slots`) are the default
   so no remaining tag or variable changes. `--compact` opts into slot
-  compaction (returns the manifest to `schema_version: 1` when it rewrites messages; zero-unused no-op leaves files untouched); `--keep-slots`
+  compaction (clears tombstones; resulting schema is `1`/`2`/`3` depending on remaining `removed_slots`/`identifier_slug`; zero-unused no-op leaves files untouched); `--keep-slots`
   does the same stable tombstoning for single-message `ain remove`. Tombstones
-  write `schema_version: 2`; older ai18n binaries (before `1.2.0`) reject it at
-  the header with `unsupported manifest header`, so bump `generated_version`
-  and upgrade before editing with older binaries/pruning.
+  write `schema_version: 2` (or `3` when `identifier_slug` fields are present);
+  older ai18n binaries reject unknown schema versions at the header with
+  `unsupported manifest header`, so bump `generated_version` and upgrade
+  before editing with older binaries/pruning.
 
 A typical GitHub Actions step:
 
@@ -1889,7 +1908,14 @@ A typical GitHub Actions step:
 
 Add `./ain scan --strict` to the same step when you also want to gate CI on
 suspected hardcoded frontend/backend copy; `ain scan` alone fails only on
-raw `i18n.M("literal")` errors. For JS/TS/JSX/TSX/MJS/CJS/Vue frontends, `ain scan` reports
+raw `i18n.M("literal")` errors. Scanner copy findings also skip Vue static
+`<pre>`/`<code>` samples (executable expressions count for key usage), filter
+concatenated lowercase identifier fragments (`row-`, `-suffix`), descend
+interpolation-only Vue template wrappers, filter health/fitness and compound
+units (preserving ambiguous `HR`/`Mi`/`ML`), and follow subtree-scoped
+`v-for`/slot locals, escaped template static segments, and
+multi-declarator/static-template/escaped-string `const` initializers for usage
+narrowing. For JS/TS/JSX/TSX/MJS/CJS/Vue frontends, `ain scan` reports
 `js_language_ternary` warnings when a language-condition ternary hardcodes copy
 in either branch (for example `lang === 'en' ? 'Sports & Health Workbench' :
 t('nav.workbench')`, including Vue `<script>`, template `{{ ... }}`
@@ -1946,7 +1972,7 @@ placeholders (`${count}` -> `{count}`; simple identifiers reserve names so
 `${value}` stays `{value}` even when a complex expression appears earlier;
 complex expressions use `value`/`value2` skipping reserved names; duplicate
 expressions share one placeholder; `${...}` with `}` inside
-strings/objects/nested templates is scanned; escapes are unescaped in
+strings/objects/nested templates is scanned; escapes are decoded in finding text and
 suggestions/samples, `\${literal}` -> `${literal}`, and escaped-only `\${...}`
 text is treated as literal copy), an `ain add "<source with {placeholder}
 tokens>"` suggestion, and `t("<tag-or-key>", { name: expr })` (for example
@@ -2163,13 +2189,17 @@ once their references are removed (their manifest `locations` become empty and
 `unused_keys`; stable tombstoned slots are the default so surviving constants
 stay stable. Use `--keep-slots` for one-off removal without retagging, or
 `--compact` with `--prune-unused` when you intentionally want sequential slots
-(and `schema_version: 1`). Messages with `usage: resource` and messages
+(tombstones clear; schema is `1`/`2`/`3` depending on remaining
+`removed_slots`/`identifier_slug`). Messages with `usage: resource` and messages
 selected by configured `apple_strings` targets are treated as used and are not
-pruned. Tombstones write `schema_version: 2`; older ai18n binaries before
-`1.2.0` reject that at the header with `unsupported manifest header` (bump
+pruned. Tombstones write `schema_version: 2` (or `3` when `identifier_slug` fields are
+present); older ai18n binaries reject unknown schema versions at the header
+with `unsupported manifest header` (bump
 `generated_version` and upgrade before editing with older binaries);
 `ain doctor` warns when a tombstoned manifest's pinned `generated_version` is
-older than `1.2.0`. `ain edit-source --strings-key <key>` updates an Apple
+older than `1.2.0`, or when a schema-3/`identifier_slug` manifest's pinned
+`generated_version` is at or before `1.2.0` (the published `1.2.0` predates
+schema 3). `ain edit-source --strings-key <key>` updates an Apple
 `.strings` key override, and `ain edit-source --usage resource` (or `--usage
 ""` to clear) updates resource usage, without changing the message's tag or
 source.
@@ -2188,7 +2218,7 @@ files through `ain set` or `ain import`. Use `ain check --json` and
 | `locations database not found: ... (run "ain update" first)` / `locations index is disabled (locations_db: none)` | `ain update` has not created `locations.sqlite` next to the manifest (default `backend/i18n/locations.sqlite`) or the configured `locations_db` path yet, or the index is disabled with `locations_db: none`/`-`. Run `ain update` before `ain locations`, configure an index path, or rely on `ain check` rather than the SQLite query. If you do not commit the index, keep `locations_db` on an ignored/untracked path; the `ain doctor` hint is informational when you use `ain locations` and does not parse `.gitignore`: `Run ain update to build the optional SQLite location index for ain locations, or keep locations_db on an ignored/untracked path if you do not commit it (doctor does not parse .gitignore).` |
 | `--watch-interval must be a duration` / `--interval must be a duration in 100ms..24h` / `watch_interval: watch interval ... out of range` | A watch interval is not a valid Go duration or is outside `100ms..24h` (for example `1ms` or `48h`). Use a value such as `500ms`, `2s`, or `30s`. |
 | `ignore[<n>]: pattern must not be empty` / `scan_ignore[<n>]: pattern must not be empty` | A config `ignore` or `scan_ignore` entry is blank. Remove it or provide a non-empty pattern. |
-| `js_language_ternary` warning on a language-check ternary | A JS/TS/JSX/TSX/MJS/CJS/Vue language branch hardcodes copy such as `lang === 'en' ? 'Copy' : t('title')` (including Vue script/interpolations/bound attributes; derived/alias language variables bound with simple `const`/`let`/`var` declarations (`const lower = lang.toLowerCase()`, `const stored = localStorage.getItem('language')`) are recognized in later comparisons/method checks (`lower === 'zh'`, `lower.startsWith('zh')`, `stored === 'zh'`; non-language bindings like `other.getItem('theme')` stay silent), case-insensitive locale literals, `.toLowerCase()`/`.toUpperCase()`/getter calls, `String(...)`/`Number(...)`/`Boolean(...)` wrappers, parenthesized fallback subjects, other normalization chains, bracket indexing and optional chaining/calls (`?.(`), `.startsWith()`/`.endsWith()`/`.includes()` language chains, receiver-aware Map/Set `.has(lang)` checks (`map.has(lang)`, `set.has(lang.toLowerCase())`, inline `new Map([...]).has(String(lang))`/`new Set([...]).has(...)`, optional `map?.has(lang)`/`map.has?.(lang)`, wrapped/normalized subjects; only inline or variable-bound Map/Set receivers with locale-code literal entries are recognized, so non-locale `new Map([['a', 'A']])`/`new Set(['read', 'write'])` receivers and non-language `.has(role)` stay silent), locale-existence checks (`(lang in labels)`/`lang in labels`, `Object.hasOwn(labels, lang)`, direct `labels.hasOwnProperty(lang)`, `Object.prototype.hasOwnProperty.call(labels, lang)`, `Object.keys(labels).includes(lang)`/`Object.keys(labels).some((k) => k === lang)` and other array methods over `Object.keys(labels)`, and truthy `labels[lang]` on locale-keyed objects like `{ zh: true, en: true }`; non-locale `{ a: true }` and non-locale `other[lang]` stay silent), and `['en', 'zh'].includes(lang)`/variable-held locale arrays such as `const arr = ['zh', 'en']` with `.includes`/`.indexOf`/`.lastIndexOf`/`.some`/`.find`/`.every`/`.findIndex` (e.g. `arr.includes(lang)`, `arr.indexOf(lang) !== -1`, `arr.find((x) => x === lang)`, `arr.findIndex((x) => x === lang) >= 0`; non-locale arrays stay silent)/`.indexOf()` integer comparisons/`.some()`/`.find()`/`.every()`/`.findIndex()` array checks (reversed/multi-parameter/`function`/rest/destructured/TypeScript typed callbacks, parenthesized arrays (including TS `as const`/`satisfies` assertions) and TypeScript typed callback parameters/return types, normalized/wrapped or extra callback arguments, callback/fromIndex `indexOf` variants such as `indexOf(lang, 0)`), `.toLocaleLowerCase()`/`.toLocaleUpperCase()` (e.g. `(lang || 'en').toLocaleLowerCase() === 'zh'`), and regex checks like `/^zh/i.test(navigator.language)`/`(navigator.language || '').match(/^zh/i)`, plus result comparisons/combinations (`!== null`, `=== true`, `&& ...`), `.exec()`, `.search(...)`, and wrapped `(/^zh/i).test(...)` are recognized). Call `t(...)` in both branches; for an interpolated template branch, use the JavaScript suggestion (`ain add` with derived `{placeholder}` tokens such as `{count}`/`{total}`; simple identifiers reserve names, complex expressions use `value`/`value2` skipping reserved names, duplicates share one placeholder, and escapes are unescaped, with escaped-only `\${...}` text treated as literal copy; then `t("<tag-or-key>", { name: expr })`). CSS declarations (known or hyphenated properties) and CSS-like class tokens (CSS utility prefixes/suffixes, digits, BEM `__`/`--`, snake_case/mixed underscore-hyphen; arbitrary custom class tokens like `page-title`, `dir-rtl`, `step-by-step` are reported), including interpolated class templates such as `btn-${size}`/`btn-${variant}-${size}`, are skipped as styling; for intentional custom classes or other non-UI/style literals use `ai18n-ignore` (same or preceding line), `scan_allowlist` exact text, or `scan_ignore_kinds: [js_language_ternary]`; neither option suppresses `raw_i18n_literal` errors. |
+| `js_language_ternary` warning on a language-check ternary | A JS/TS/JSX/TSX/MJS/CJS/Vue language branch hardcodes copy such as `lang === 'en' ? 'Copy' : t('title')` (including Vue script/interpolations/bound attributes; derived/alias language variables bound with simple `const`/`let`/`var` declarations (`const lower = lang.toLowerCase()`, `const stored = localStorage.getItem('language')`) are recognized in later comparisons/method checks (`lower === 'zh'`, `lower.startsWith('zh')`, `stored === 'zh'`; non-language bindings like `other.getItem('theme')` stay silent), case-insensitive locale literals, `.toLowerCase()`/`.toUpperCase()`/getter calls, `String(...)`/`Number(...)`/`Boolean(...)` wrappers, parenthesized fallback subjects, other normalization chains, bracket indexing and optional chaining/calls (`?.(`), `.startsWith()`/`.endsWith()`/`.includes()` language chains, receiver-aware Map/Set `.has(lang)` checks (`map.has(lang)`, `set.has(lang.toLowerCase())`, inline `new Map([...]).has(String(lang))`/`new Set([...]).has(...)`, optional `map?.has(lang)`/`map.has?.(lang)`, wrapped/normalized subjects; only inline or variable-bound Map/Set receivers with locale-code literal entries are recognized, so non-locale `new Map([['a', 'A']])`/`new Set(['read', 'write'])` receivers and non-language `.has(role)` stay silent), locale-existence checks (`(lang in labels)`/`lang in labels`, `Object.hasOwn(labels, lang)`, direct `labels.hasOwnProperty(lang)`, `Object.prototype.hasOwnProperty.call(labels, lang)`, `Object.keys(labels).includes(lang)`/`Object.keys(labels).some((k) => k === lang)` and other array methods over `Object.keys(labels)`, and truthy `labels[lang]` on locale-keyed objects like `{ zh: true, en: true }`; non-locale `{ a: true }` and non-locale `other[lang]` stay silent), and `['en', 'zh'].includes(lang)`/variable-held locale arrays such as `const arr = ['zh', 'en']` with `.includes`/`.indexOf`/`.lastIndexOf`/`.some`/`.find`/`.every`/`.findIndex` (e.g. `arr.includes(lang)`, `arr.indexOf(lang) !== -1`, `arr.find((x) => x === lang)`, `arr.findIndex((x) => x === lang) >= 0`; non-locale arrays stay silent)/`.indexOf()` integer comparisons/`.some()`/`.find()`/`.every()`/`.findIndex()` array checks (reversed/multi-parameter/`function`/rest/destructured/TypeScript typed callbacks, parenthesized arrays (including TS `as const`/`satisfies` assertions) and TypeScript typed callback parameters/return types, normalized/wrapped or extra callback arguments, callback/fromIndex `indexOf` variants such as `indexOf(lang, 0)`), `.toLocaleLowerCase()`/`.toLocaleUpperCase()` (e.g. `(lang || 'en').toLocaleLowerCase() === 'zh'`), and regex checks like `/^zh/i.test(navigator.language)`/`(navigator.language || '').match(/^zh/i)`, plus result comparisons/combinations (`!== null`, `=== true`, `&& ...`), `.exec()`, `.search(...)`, and wrapped `(/^zh/i).test(...)` are recognized). Call `t(...)` in both branches; for an interpolated template branch, use the JavaScript suggestion (`ain add` with derived `{placeholder}` tokens such as `{count}`/`{total}`; simple identifiers reserve names, complex expressions use `value`/`value2` skipping reserved names, duplicates share one placeholder, and escapes are decoded in finding text and suggestions, with escaped-only `\${...}` text treated as literal copy; then `t("<tag-or-key>", { name: expr })`). CSS declarations (known or hyphenated properties) and CSS-like class tokens (CSS utility prefixes/suffixes, digits, BEM `__`/`--`, snake_case/mixed underscore-hyphen; arbitrary custom class tokens like `page-title`, `dir-rtl`, `step-by-step` are reported), including interpolated class templates such as `btn-${size}`/`btn-${variant}-${size}`, are skipped as styling; for intentional custom classes or other non-UI/style literals use `ai18n-ignore` (same or preceding line), `scan_allowlist` exact text, or `scan_ignore_kinds: [js_language_ternary]`; neither option suppresses `raw_i18n_literal` errors. |
 | `js_language_map` warning on a locale-keyed or language-branch object map | An object literal maps locale codes to hardcoded copy (`({ zh: '中文文案', en: 'English copy' })[lang]`, quoted `{ 'zh-CN': '...', 'en-US': '...' }`), `Object.fromEntries` pair-array or `new Map(...)` locale maps (nested object-literal values included; `Object?.fromEntries`, trailing commas and TS `as const` accepted), `new Map(...)` maps used with a language lookup (`.get(lang)`/`.get(locale)` or a variable later accessed with `.get(language)`; no lookup or `.get(role)` stays silent), uses a computed language key (`{ [lang]: 'Computed key copy' }`, `{ [(lang || 'en').toLowerCase()]: 'Copy' }`), or an object literal inside a language-condition ternary branch holds hardcoded user-facing values (`lang === 'zh' ? ({ name: '中文文案', email: '邮箱' }[field] || '') : t('k')`). Technical keys (HTTP/style/config keys) are skipped at field-map layers, nested locale objects are scanned, and values suppress only known HTTP methods, ISO currency codes, timezone regions, direction tokens (`ltr`/`rtl`), locale codes, CSS/class tokens, and code-like/technical strings; uppercase UI copy like `OK`/`CANCEL` and slash copy `Yes/No`/`N/A` still warn, and non-language-branch objects are skipped. Add each value to the catalog and select it via `t(...)` instead of a locale-keyed/language-branch map; suppress intentional technical maps with `ai18n-ignore`, `scan_allowlist`, or `scan_ignore_kinds: [js_language_map]`; neither option suppresses `raw_i18n_literal` errors. |
 | `js_language_branch` warning on a language-conditioned branch | A language condition selects hardcoded copy without a ternary: logical fallback (`(lang === 'zh' && 'Logical and copy') || 'English fallback'`, `lang === 'zh' && '...'`), `switch (lang) { case 'zh': return '中文 switch 文案'; ... }`, or `if (lang === 'zh') { return '中文 if 文案' } else { return 'English if copy' }` / `if (...) return '...'; return '...'`, braced or unbraced single-statement assignment/declaration branches (`if (lang === 'zh') declared = '中文 declared assignment'; else declared = 'English declared assignment'`). Conditions also include derived/alias language variables through simple `const`/`let`/`var` bindings (`const lower = lang.toLowerCase()`, `const stored = localStorage.getItem('language')`) in later comparisons/method checks (`lower === 'zh'`, `lower.startsWith('zh')`, `stored === 'zh'`; non-language bindings like `other.getItem('theme')` stay silent), receiver-aware locale Map/Set `.has(lang)` checks (`map.has(lang)`, `set.has(lang.toLowerCase())`, inline `new Map([...]).has(String(lang))`/`new Set([...]).has(...)`, optional `map?.has(lang)`/`map.has?.(lang)`, wrapped/normalized subjects; only inline or variable-bound Map/Set receivers with locale-code literal entries are recognized, so non-locale `new Map([['a', 'A']])`/`new Set(['read', 'write'])` receivers and non-language `.has(role)` stay silent), and locale-existence checks (`(lang in labels)`/`lang in labels`, `Object.hasOwn(labels, lang)`, direct `labels.hasOwnProperty(lang)`, `Object.prototype.hasOwnProperty.call(labels, lang)`, `Object.keys(labels).includes(lang)`/`Object.keys(labels).some((k) => k === lang)` and other array methods over `Object.keys(labels)`, and truthy `labels[lang]` on locale-keyed objects like `{ zh: true, en: true }`; non-locale `{ a: true }` and non-locale `other[lang]` stay silent). Add each value to the catalog with `ain add` and call `t(...)` in every branch; for template interpolation use `t("<tag-or-key>", { name: expr })`. Suppress intentional branch literals with `ai18n-ignore`, `scan_allowlist`, or `scan_ignore_kinds: [js_language_branch]`; neither option suppresses `raw_i18n_literal` errors. |
 | Ignored file still scanned/indexed, or an expected file missing from `locations`/manifest locations | Configured generated output paths (`go_output` + every `generate[].output`) are always excluded from source discovery, frontend scanning, `ain scan`, and the location index/watch (freshness is still checked). For other paths, check precedence: project `ignore` (root-relative) applies first, then `.ai18nignore`/`ai18nIgnore` files from the project root down to the file's directory, with later matches and `!` negation winning. A `!` rule cannot re-include a file whose parent directory is ignored. `scan_ignore` is scanner-only; built-in skips still apply. |
@@ -2196,7 +2226,7 @@ files through `ain set` or `ain import`. Use `ain check --json` and
 | `open .../manifest.json: no such file or directory` | The project has no catalog yet. Run `ain init --source-locale <locale>` from the project root (or pass `--root`). |
 | `--seed and --random-seed cannot be used together` | The two custom seed options are mutually exclusive. Pick one: `--seed <seed>` or `--random-seed`; omit both for the stable default `ai18n`. |
 | `--seed must not be empty` | `--seed` was passed with a blank value. Provide a seed containing non-whitespace, use `--random-seed`, or omit both for the default `ai18n`. |
-| `field ... not found in type core.Config` / `unknown field` / invalid YAML or JSON in config | Both YAML (`.yaml`/`.yml`) and JSON configs are strict; fix the misspelled field name or syntax. Discovery order is `.ai18n.yaml`, `.ai18n.yml`, `ai18n.yaml`, `ai18n.yml`, `.ai18n.json`, `ai18n.json`; `--config` overrides it. |
+| `field ... not found in type config.Config` / `unknown field` / invalid YAML or JSON in config | Both YAML (`.yaml`/`.yml`) and JSON configs are strict; fix the misspelled field name or syntax. Discovery order is `.ai18n.yaml`, `.ai18n.yml`, `ai18n.yaml`, `ai18n.yml`, `.ai18n.json`, `ai18n.json`; `--config` overrides it. |
 | `configured source_locale ... does not match manifest` | Config and manifest disagree. Use the primary locale recorded by `ain init`, or reinitialize intentionally before first use. |
 | `no primary locale configured` | The manifest has no primary locale. Run `ain init --source-locale <locale>` first. |
 | `cannot add a translation for the primary locale` | You passed `--translation` for the primary locale itself. Omit that locale; the primary locale file is filled with the canonical source automatically. |
@@ -2228,15 +2258,16 @@ files through `ain set` or `ain import`. Use `ain check --json` and
 | `target ... filter selected 0 messages` | A target's `message_scope`/`message_namespace`/`message_keys`/`message_keys_file`/`exclude_shared` filters selected no messages. The error appends migration guidance; if a message namespace/scope/key change emptied this target, update the target's `message_namespace`/`message_scope`/`message_keys` (`empty-target guard triggered by this batch`) in two steps: `ain add --batch-file moves.json --no-generate`, update target config, then `ain update`. Fix the filter or set `allow_empty: true` only as a temporary escape hatch for intentionally empty output. |
 | `go_output filter selected 0 messages (go_output_scope=..., go_output_namespace=...)` | `go_output_scope`/`go_output_namespace` (or a message namespace/scope change) selected no messages. Update `go_output_scope`/`go_output_namespace` accordingly (`empty-target guard triggered by this batch`) or disable `go_output` with `go_output: none`; `go_output` has no `allow_empty` bypass. Migrate metadata in two steps (`ain add --batch-file moves.json --no-generate`, update config, `ain update`). |
 | `frontend_source_dirs entry ... skips subdirectory ... via frontend_skip_dirs (...)` (doctor warning) | A configured `frontend_skip_dirs` base name hides a subdirectory containing frontend source files; remove it from `frontend_skip_dirs` if those references should be checked. Built-in frontend skips are only test/build/vendor/output directories plus dot dirs, so app folders like `web/src/rpc`/`web/src/db` are scanned; generated `_connect` files are skipped and other generated trees need `ignore` (shared) or `scan_ignore` (`ain scan` only), both supporting trailing `/**`, or one-level/base-name `generated_file_patterns` globs (`*` does not cross `/`). |
-| `--prune-unused does not take a tag/key selector` / `--compact is only valid with --prune-unused` / `--compact and --keep-slots cannot be used together` | Fix `ain remove` flags. `--prune-unused` takes no selector, `--compact` requires `--prune-unused`, and `--compact`/`--keep-slots` are incompatible. Stable tombstones (`removed_slots`) are the default for `--prune-unused`; messages with `usage: resource` and messages selected by configured `apple_strings` targets are protected. Tombstones set manifest `schema_version: 2`; older ai18n binaries before `1.2.0` reject it at the header with `unsupported manifest header`, so bump `generated_version` and upgrade before pruning. |
-| `invalid or duplicate removed slot ...` / manifest slot errors with tombstones | Restore the manifest from version control or upgrade ai18n; writes keep `removed_slots` sorted ascending, and validation requires sorted unique positive 1-based slots covering `1..messages+removed_slots` together with message slots without overlap (`manifest removed_slots must be sorted ascending` otherwise). Manifests with tombstones use `schema_version: 2`; older ai18n binaries (before `1.2.0`) reject it at the header with `unsupported manifest header` instead of an opaque slot error. |
-| `unsupported manifest header: got schema_version=...` | Manifest `schema_version` must be `1` (no tombstones) or `2` (with `removed_slots` tombstones). Other versions fail; older ai18n binaries before `1.2.0` also reject schema 2 this way, so upgrade ai18n and bump `generated_version` before using tombstoned manifests with older binaries. |
+| `--prune-unused does not take a tag/key selector` / `--compact is only valid with --prune-unused` / `--compact and --keep-slots cannot be used together` | Fix `ain remove` flags. `--prune-unused` takes no selector, `--compact` requires `--prune-unused`, and `--compact`/`--keep-slots` are incompatible. Stable tombstones (`removed_slots`) are the default for `--prune-unused`; messages with `usage: resource` and messages selected by configured `apple_strings` targets are protected. Tombstones set manifest `schema_version: 2` (or `3` when `identifier_slug` fields are present); older ai18n binaries reject unknown schema versions at the header with `unsupported manifest header`, so bump `generated_version` and upgrade before pruning. |
+| `invalid or duplicate removed slot ...` / manifest slot errors with tombstones | Restore the manifest from version control or upgrade ai18n; writes keep `removed_slots` sorted ascending, and validation requires sorted unique positive 1-based slots covering `1..messages+removed_slots` together with message slots without overlap (`manifest removed_slots must be sorted ascending` otherwise). Manifests with tombstones use `schema_version: 2` (or `3` when `identifier_slug` fields are present); older ai18n binaries reject unknown schema versions at the header with `unsupported manifest header` instead of an opaque slot error or silent field loss. |
+| `unsupported manifest header: got schema_version=...` | Manifest `schema_version` must be `1`, `2` (with `removed_slots` tombstones), or `3` (with `identifier_slug` fields). Other versions fail; older ai18n binaries before `1.2.0` also reject schema 2, and binaries predating schema 3 support reject schema 3, so upgrade ai18n and bump `generated_version` before using newer manifests with older binaries. |
 | `duplicate .strings key "..."` | Two messages collide as `.strings` keys (`strings_key` → semantic key → tag); use distinct keys/`strings_key` values. Catalog mutations validate this atomically before writing. |
 | `refusing to prune: ain check reports ... violation(s)` | `--prune-unused` refuses when Check violations make unused detection unreliable (missing scan dirs, unknown refs, stale generated files, translation errors); `unused_threshold` alone is ignored. Fix `ain check --json` violations, then retry. |
 | `locale_dirs keys "..." and "..." normalize to the same locale` | `apple_strings` `locale_dirs` keys compare case/underscore-insensitively; keep one key per locale. |
 | `manifest removed_slots must be sorted ascending` | Sort the tombstoned `removed_slots` list ascending in hand-edited manifests (normal `--keep-slots`/`--prune-unused` writes are sorted). |
-| `ain doctor` shows `warnings:` | Non-fatal warnings flag non-`apple_strings` target output directories outside `scan_dirs`, frontend target directories not covered by `frontend_source_dirs` (TS/TSX/JS/JSX/MJS/CJS/Vue/Swift only), Go targets not covered by `go_source_dirs` (default `backend`, `cmd`), `frontend_skip_dirs` hiding frontend source subdirectories, runtime codegen targets (`go`, `go_runtime` (alias `go-runtime`), `python`, `javascript`/`js`, `typescript`/`ts`, `react`, `vue`, `vue_runtime` (alias `vue-runtime`), `angular`, `rust`, `php`, `java`, `csharp`/`cs`/`c#`, `ruby`/`rb`, `kotlin`/`kt`, `swift`) or built-in `go_output` that include `usage=resource` messages (`generate target <lang> (<output>) includes N usage=resource message(s) (<tags>); resource-only messages usually belong in resource targets such as apple_strings — use a dedicated namespace or message_namespace/message_scope/message_keys filters to keep them out of runtime output`; resource/data targets `apple_strings`, `markdown`, `template`, `locale_json`, `locale_json_keyed`, `namespace_manifest`, `key_map` do not trigger this warning), unused messages with `ain remove --prune-unused --dry-run` guidance (excluding `usage: resource` and `apple_strings`-selected messages), and tombstoned manifests whose pinned `generated_version` is older than `1.2.0`. `apple_strings` targets are excluded from `scan_dirs`/`frontend_source_dirs` coverage warnings, so do not add `macapp/Resources` there for generated `.strings` outputs. Add other target directories to the relevant scan list, keep resource-only messages in a dedicated namespace or filtered out of runtime targets, or review the skip/unused list; warnings do not change `ok`/exit status. |
-| `doctor` warns `manifest uses removed_slots tombstones ...` | The manifest has `removed_slots` tombstones (`schema_version: 2`) and a pinned `generated_version` base semver older than `1.2.0`. Older ai18n binaries before `1.2.0` reject schema 2 at the header with `unsupported manifest header`; bump `generated_version` to at least `1.2.0` and upgrade ai18n before editing with older binaries. Pinned `1.2.0` or later emits no such warning. |
+| `ain doctor` shows `warnings:` | Non-fatal warnings flag non-`apple_strings` target output directories outside `scan_dirs`, frontend target directories not covered by `frontend_source_dirs` (TS/TSX/JS/JSX/MJS/CJS/Vue/Swift only), Go targets not covered by `go_source_dirs` (default `backend`, `cmd`), `frontend_skip_dirs` hiding frontend source subdirectories, runtime codegen targets (`go`, `go_runtime` (alias `go-runtime`), `python`, `javascript`/`js`, `typescript`/`ts`, `react`, `vue`, `vue_runtime` (alias `vue-runtime`), `angular`, `rust`, `php`, `java`, `csharp`/`cs`/`c#`, `ruby`/`rb`, `kotlin`/`kt`, `swift`) or built-in `go_output` that include `usage=resource` messages (`generate target <lang> (<output>) includes N usage=resource message(s) (<tags>); resource-only messages usually belong in resource targets such as apple_strings — use a dedicated namespace or message_namespace/message_scope/message_keys filters to keep them out of runtime output`; resource/data targets `apple_strings`, `markdown`, `template`, `locale_json`, `locale_json_keyed`, `namespace_manifest`, `key_map` do not trigger this warning), unused messages with `ain remove --prune-unused --dry-run` guidance (excluding `usage: resource` and `apple_strings`-selected messages), tombstoned manifests whose pinned `generated_version` is older than `1.2.0`, and `identifier_slug`/schema-3 manifests whose pinned `generated_version` is at or before `1.2.0` (non-fatal; exact message `manifest uses identifier_slug (schema_version=...); ai18n releases up to 1.2.0 predate schema_version 3 support and cannot read schema_version 3 manifests or may silently drop identifier_slug; bump generated_version to a schema_version 3 release and upgrade ai18n before editing with older binaries`; base-semver comparison strips `-`/`+`, so pinned `1.2.0` dev builds also warn conservatively, and compatibility warnings require a fully valid manifest header). `apple_strings` targets are excluded from `scan_dirs`/`frontend_source_dirs` coverage warnings, so do not add `macapp/Resources` there for generated `.strings` outputs. Add other target directories to the relevant scan list, keep resource-only messages in a dedicated namespace or filtered out of runtime targets, or review the skip/unused list; warnings do not change `ok`/exit status. |
+| `doctor` warns `manifest uses removed_slots tombstones ...` | The manifest has `removed_slots` tombstones (`schema_version` 2, or 3 with `identifier_slug`) and a pinned `generated_version` base semver older than `1.2.0`. Older ai18n binaries before `1.2.0` reject schema 2 at the header with `unsupported manifest header`; schema 3 adds a note that it also requires a binary with schema 3 support (added after ai18n 1.2.0). Bump `generated_version` to at least `1.2.0` and upgrade ai18n before editing with older binaries. Pinned `1.2.0` or later emits no such tombstone warning. |
+| `doctor` warns `manifest uses identifier_slug (schema_version=...)` | The manifest uses `identifier_slug`/schema 3 and a pinned `generated_version` base semver is at or before `1.2.0` (published `1.2.0` predates schema 3). Older binaries reject schema 3 at the header or may silently drop `identifier_slug` on older-schema manifests; bump `generated_version` to a schema_version 3 release and upgrade ai18n before editing with older binaries. A pinned version above `1.2.0` or unpinned emits no such warning. |
 | `doctor` still hints `bump generated_version` | The pinned `generated_version` base semver (before `-`/`+`/leading `v`) differs from the running CLI's base version; same-release pseudo-versions or `+dirty` builds no longer trigger the hint. Update genuinely different pins when upgrading releases. |
 
 ## P.S. Common locale identifier codes (reference)
@@ -2251,4 +2282,4 @@ and [`docs/design.es.md`](design.es.md)).
 
 ## Migrating an existing catalog
 
-For legacy nested JSON `migrate`, batch `add --batch-file`, semantic `key`/`context`, `placeholder_order`, frontend usage scanning, `doctor`, and generated `go_runtime`/`namespace_manifest` targets, see [`docs/frameworks.md#migrating-an-existing-catalog`](frameworks.md#migrating-an-existing-catalog) and [`docs/codegen.md#runtime-targets-namespaces-and-provenance`](codegen.md#runtime-targets-namespaces-and-provenance). For post-migration maintenance, `ain set-source-locale <locale> [--mapping-out <path>]` promotes a locale to canonical source (alias `ain convert --promote-locale <locale>`), `ain edit-source --key <key> --source "<text>" [--strings-key <key>]` edits source text and/or Apple `.strings` keys in place, `ain remove <tag|key> [--keep-slots]` removes a message (default compaction reports retagged variables; `--keep-slots` tombstones the slot in `removed_slots`), `ain remove --prune-unused [--compact] --dry-run` prunes all unused messages in one batch, and `ain merge <manifest.json|dir>` merges catalogs with the same seed/source locale. Apple `Localizable.strings`/`InfoPlist.strings` resources use `apple_strings` with built-in `<locale-dir>.lproj` directories (for example `en.lproj`/`zh-Hans.lproj`), optional `locale_dirs`, and per-message `strings_key` metadata.
+For legacy nested JSON `migrate` (legacy keys accepted without `--allow-legacy-key`), batch `add --batch-file` (inline/file/stdin JSON; strict key validation applies to new/renamed explicit keys), semantic `key`/`context`, `placeholder_order`, frontend usage scanning, `doctor`, and generated `go_runtime`/`namespace_manifest` targets, see [`docs/frameworks.md#migrating-an-existing-catalog`](frameworks.md#migrating-an-existing-catalog) and [`docs/codegen.md#runtime-targets-namespaces-and-provenance`](codegen.md#runtime-targets-namespaces-and-provenance). For post-migration maintenance, `ain set-source-locale <locale> [--mapping-out <path>]` promotes a locale to canonical source (alias `ain convert --promote-locale <locale>`), `ain edit-source --key <key> --source "<text>" [--strings-key <key>]` edits source text and/or Apple `.strings` keys in place, `ain remove <tag|key> [--keep-slots]` removes a message (default compaction reports retagged variables; `--keep-slots` tombstones the slot in `removed_slots`), `ain remove --prune-unused [--compact] --dry-run` prunes all unused messages in one batch, and `ain merge <manifest.json|dir>` merges catalogs with the same seed/source locale. Apple `Localizable.strings`/`InfoPlist.strings` resources use `apple_strings` with built-in `<locale-dir>.lproj` directories (for example `en.lproj`/`zh-Hans.lproj`), optional `locale_dirs`, and per-message `strings_key` metadata.

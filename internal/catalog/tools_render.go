@@ -1,0 +1,610 @@
+package catalog
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"sort"
+	"strings"
+)
+
+func (m *Manager) renderCodegen(opts CodegenOptions) (string, error) {
+	doc, err := loadManifest(m.manifestPath())
+	if err != nil {
+		return "", err
+	}
+	if err := validateManifest(doc); err != nil {
+		return "", fmt.Errorf("invalid manifest: %w", err)
+	}
+	return m.renderCodegenDocument(doc, opts)
+}
+
+// effectiveMessageKeys resolves MessageKeys/MessageKeysFile into a single
+// comma-separated pattern list. File entries are one per line or
+// comma-separated; blank lines and "#" comments are ignored.
+func (m *Manager) effectiveMessageKeys(opts CodegenOptions) (string, error) {
+	inline := strings.TrimSpace(opts.MessageKeys)
+	file := strings.TrimSpace(opts.MessageKeysFile)
+	if inline != "" && file != "" {
+		return "", fmt.Errorf("message_keys and message_keys_file cannot be used together")
+	}
+	if file == "" {
+		return opts.MessageKeys, nil
+	}
+	raw, err := os.ReadFile(m.resolve(file))
+	if err != nil {
+		return "", fmt.Errorf("message_keys_file %s: %w", file, err)
+	}
+	var patterns []string
+	for _, line := range strings.Split(string(raw), "\n") {
+		line = strings.TrimSpace(strings.TrimSuffix(line, "\r"))
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		for _, part := range strings.Split(line, ",") {
+			part = strings.TrimSpace(part)
+			if part == "" {
+				return "", fmt.Errorf("message_keys_file %s: message_keys contains an empty entry", file)
+			}
+			patterns = append(patterns, part)
+		}
+	}
+	if len(patterns) == 0 {
+		return "", fmt.Errorf("message_keys_file %s contains no patterns", file)
+	}
+	return strings.Join(patterns, ","), nil
+}
+
+const emptyTargetMigrationHint = "; if a message namespace/scope/key change emptied this target, update the target's message_namespace/message_scope/message_keys accordingly (empty-target guard triggered by this batch) — migrate in two steps with ain add --batch-file ... --no-generate, update the target config, then run ain update"
+
+func hasCodegenMessageFilter(opts CodegenOptions) bool {
+	return strings.TrimSpace(opts.MessageScope) != "" ||
+		strings.TrimSpace(opts.MessageNamespace) != "" ||
+		strings.TrimSpace(opts.MessageKeys) != "" ||
+		strings.TrimSpace(opts.MessageKeysFile) != "" ||
+		opts.ExcludeShared
+}
+
+// validateCodegenRuntimeImport rejects runtime_import for every target except
+// vue. It runs before language lookup and before target-specific fast paths
+// (such as apple_strings) so the error takes precedence consistently.
+func validateCodegenRuntimeImport(lang string, opts CodegenOptions) error {
+	if strings.TrimSpace(opts.RuntimeImport) != "" && lang != "vue" {
+		return fmt.Errorf("runtime_import is only supported for vue targets")
+	}
+	return nil
+}
+
+// renderCodegenDocument renders one codegen target from an already loaded and
+// validated manifest. Multi-target generate/check commands validate the
+// manifest once and reuse the document across targets instead of re-reading
+// and re-validating every tag for each target.
+func (m *Manager) renderCodegenDocument(doc Manifest, opts CodegenOptions) (string, error) {
+	if strings.TrimSpace(opts.Output) == "" {
+		return "", fmt.Errorf("output path is required")
+	}
+	lang := strings.ToLower(strings.TrimSpace(opts.Language))
+	if err := validateCodegenRuntimeImport(lang, opts); err != nil {
+		return "", err
+	}
+	if _, ok := codegenTargetDefFor(lang); !ok {
+		return "", fmt.Errorf("unsupported target language %q (supported: %s)", opts.Language, SupportedCodegenLanguages())
+	}
+	resolvedKeys, err := m.effectiveMessageKeys(opts)
+	if err != nil {
+		return "", err
+	}
+	opts.MessageKeys = resolvedKeys
+	filteredMessages, err := filterMessagesForOptions(doc.Messages, opts)
+	if err != nil {
+		return "", err
+	}
+	if len(filteredMessages) == 0 && hasCodegenMessageFilter(opts) && !opts.AllowEmpty {
+		return "", fmt.Errorf("target %s (%s) filter selected 0 messages; check message_scope/message_namespace/message_keys/exclude_shared or set allow_empty: true (--allow-empty)%s", lang, opts.Output, emptyTargetMigrationHint)
+	}
+	commentLocales, _ := loadLocales(m.localesDir())
+	doc.Messages = filteredMessages
+	messages := append([]ManifestMessage(nil), doc.Messages...)
+	sortMessagesShuffled(messages)
+	var b strings.Builder
+	switch lang {
+	case "go_runtime", "go-runtime":
+		pkg := strings.TrimSpace(opts.Package)
+		if pkg == "" {
+			pkg = "i18n"
+		}
+		locales, err := loadLocales(m.localesDir())
+		if err != nil {
+			return "", err
+		}
+		outputPath := m.resolve(opts.Output)
+		includeMessageKeyType := !packageDeclaresMessageKey(filepath.Dir(outputPath), outputPath)
+		code, err := renderGoRuntime(doc, pkg, m.generatorVersion(), localeSubset(locales, doc.Messages), includeMessageKeyType)
+		if err != nil {
+			return "", err
+		}
+		b.WriteString(code)
+	case "go":
+		pkg := strings.TrimSpace(opts.Package)
+		if pkg == "" {
+			pkg = "i18n"
+		}
+		fmt.Fprintf(&b, "// Code generated by ai18n for go. DO NOT EDIT.\n\npackage %s\n\n", pkg)
+		for _, msg := range messages {
+			ident := messageVarNameForMessage(doc, msg, m.KeyMaxLength)
+			comment := fmt.Sprintf("// %s is %q (%s)%s.", ident, commentSource(msg.Source), msg.Tag, messageMetaComment(msg))
+			comment = withCommentTranslations(comment, commentTranslations(doc, commentLocales, m.LocaleOrder, msg))
+			value := quoteCodeString(msg.Tag, false)
+			single := fmt.Sprintf("const %s = %s", ident, value)
+			if len(single) <= generatedLineLimit {
+				fmt.Fprintf(&b, "%s\n%s\n\n", comment, single)
+			} else {
+				fmt.Fprintf(&b, "%s\nconst %s =\n    %s\n\n", comment, ident, value)
+			}
+		}
+		if hasMessageKeys(messages) {
+			b.WriteString("// MessageKeys maps semantic message keys to stable tags.\nvar MessageKeys = map[string]string{\n")
+			for _, msg := range messages {
+				if msg.Key != "" {
+					fmt.Fprintf(&b, "\t%s: %s,\n", quoteCodeString(msg.Key, false), quoteCodeString(msg.Tag, false))
+				}
+			}
+			b.WriteString("}\n")
+		}
+	case "python":
+		b.WriteString("# Code generated by ai18n for python. DO NOT EDIT.\n\n")
+		for _, msg := range messages {
+			ident, err := codeIdentForMessage(doc.LocaleIdentifierCode(doc.SourceLocale), msg, lang, m.KeyMaxLength)
+			if err != nil {
+				return "", err
+			}
+			comment := withCommentTranslations(fmt.Sprintf("# %s%s", commentSource(msg.Source), messageMetaComment(msg)), commentTranslations(doc, commentLocales, m.LocaleOrder, msg))
+			value := quoteCodeString(msg.Tag, false)
+			single := fmt.Sprintf("%s = %s", ident, value)
+			if len(single) <= generatedLineLimit {
+				fmt.Fprintf(&b, "%s\n%s\n\n", comment, single)
+			} else {
+				fmt.Fprintf(&b, "%s\n%s = (\n    %s\n)\n\n", comment, ident, value)
+			}
+		}
+		if hasMessageKeys(messages) {
+			b.WriteString("# Semantic message keys (key -> tag).\nMESSAGE_KEYS = {\n")
+			for _, msg := range messages {
+				if msg.Key != "" {
+					fmt.Fprintf(&b, "    %s: %s,\n", quoteCodeString(msg.Key, false), quoteCodeString(msg.Tag, false))
+				}
+			}
+			b.WriteString("}\n\n")
+		}
+	case "vue_runtime", "vue-runtime":
+		b.WriteString("// Code generated by ai18n for vue_runtime. DO NOT EDIT.\n\n")
+		b.WriteString("import { computed, defineComponent, h, inject, provide, shallowRef, type InjectionKey, type PropType, type Ref, type VNode } from \"vue\";\n\n")
+		preamble := strings.ReplaceAll(vueRuntimePreamble, "__AI18N_KEY_RESOLVER__", "key")
+		b.WriteString(strings.ReplaceAll(preamble, `"en-US"`, quoteCodeString(doc.SourceLocale, false)))
+	case "javascript", "js", "typescript", "ts", "react", "vue", "angular":
+		switch lang {
+		case "react", "vue", "angular":
+			b.WriteString("// Code generated by ai18n for ")
+			b.WriteString(lang)
+			b.WriteString(". DO NOT EDIT.\n\n")
+		default:
+			b.WriteString("// Code generated by ai18n. DO NOT EDIT.\n\n")
+		}
+		switch lang {
+		case "react":
+			b.WriteString("import { createContext, createElement, useContext, useMemo, type ReactNode } from \"react\";\n\n")
+		case "vue":
+			if runtimeImport := strings.TrimSpace(opts.RuntimeImport); runtimeImport != "" {
+				fmt.Fprintf(&b, "export * from %s;\n\n", quoteCodeString(runtimeImport, false))
+			} else {
+				b.WriteString("import { computed, defineComponent, h, inject, provide, shallowRef, type InjectionKey, type PropType, type Ref, type VNode } from \"vue\";\n\n")
+			}
+		case "angular":
+			b.WriteString("import { Injectable } from \"@angular/core\";\n\n")
+		}
+		for _, msg := range messages {
+			ident, err := codeIdentForMessage(doc.LocaleIdentifierCode(doc.SourceLocale), msg, lang, m.KeyMaxLength)
+			if err != nil {
+				return "", err
+			}
+			comment := "/** " + withCommentTranslations(commentSource(msg.Source)+messageMetaComment(msg), commentTranslations(doc, commentLocales, m.LocaleOrder, msg)) + " */"
+			value := quoteCodeString(msg.Tag, false)
+			single := fmt.Sprintf("export const %s = %s;", ident, value)
+			if len(single) <= generatedLineLimit {
+				fmt.Fprintf(&b, "%s\n%s\n\n", comment, single)
+			} else {
+				fmt.Fprintf(&b, "%s\nexport const %s =\n  %s;\n\n", comment, ident, value)
+			}
+		}
+		if hasMessageKeys(messages) {
+			if lang == "javascript" || lang == "js" {
+				b.WriteString("/** Semantic message keys (key -> tag). */\nexport const messageKeys = {\n")
+				for _, msg := range messages {
+					if msg.Key != "" {
+						fmt.Fprintf(&b, "  %s: %s,\n", quoteCodeString(msg.Key, false), quoteCodeString(msg.Tag, false))
+					}
+				}
+				b.WriteString("};\n\n")
+			} else {
+				b.WriteString("/** Semantic message keys (key -> tag). */\nexport const messageKeys = {\n")
+				for _, msg := range messages {
+					if msg.Key != "" {
+						fmt.Fprintf(&b, "  %s: %s,\n", quoteCodeString(msg.Key, false), quoteCodeString(msg.Tag, false))
+					}
+				}
+				b.WriteString("} as const;\n\n")
+			}
+		}
+		switch lang {
+		case "react":
+			preamble := reactRuntimePreamble
+			if hasMessageKeys(messages) {
+				preamble = reactKeyResolvePreamble + strings.ReplaceAll(preamble, "ctx.catalogs[ctx.locale]?.[key] ?? ctx.catalogs[ctx.fallbackLocale]?.[key] ?? key", "ctx.catalogs[ctx.locale]?.[resolveMessageKey(key)] ?? ctx.catalogs[ctx.locale]?.[key] ?? ctx.catalogs[ctx.fallbackLocale]?.[resolveMessageKey(key)] ?? ctx.catalogs[ctx.fallbackLocale]?.[key] ?? key")
+			}
+			b.WriteString(strings.ReplaceAll(preamble, `"en-US"`, quoteCodeString(doc.SourceLocale, false)))
+		case "vue":
+			if strings.TrimSpace(opts.RuntimeImport) == "" {
+				resolver := "key"
+				if hasMessageKeys(messages) {
+					resolver = "(messageKeys as Record<string, string>)[key] ?? key"
+				}
+				preamble := strings.ReplaceAll(vueRuntimePreamble, "__AI18N_KEY_RESOLVER__", resolver)
+				b.WriteString(strings.ReplaceAll(preamble, `"en-US"`, quoteCodeString(doc.SourceLocale, false)))
+			}
+		case "angular":
+			preamble := angularRuntimePreamble
+			if hasMessageKeys(messages) {
+				preamble = angularKeyResolvePreamble + strings.ReplaceAll(preamble, "this.catalogs[this.locale]?.[key] ??\n      this.catalogs[this.fallbackLocale]?.[key] ??\n      key", "this.catalogs[this.locale]?.[resolveMessageKey(key)] ?? this.catalogs[this.locale]?.[key] ??\n      this.catalogs[this.fallbackLocale]?.[resolveMessageKey(key)] ?? this.catalogs[this.fallbackLocale]?.[key] ??\n      key")
+			}
+			b.WriteString(strings.ReplaceAll(preamble, `"en-US"`, quoteCodeString(doc.SourceLocale, false)))
+		}
+	case "rust":
+		b.WriteString("// Code generated by ai18n for rust. DO NOT EDIT.\n\n")
+		b.WriteString("#![allow(non_upper_case_globals)]\n\n")
+		for _, msg := range messages {
+			ident, err := codeIdentForMessage(doc.LocaleIdentifierCode(doc.SourceLocale), msg, lang, m.KeyMaxLength)
+			if err != nil {
+				return "", err
+			}
+			rustComment := withCommentTranslations(commentSource(msg.Source), commentTranslations(doc, commentLocales, m.LocaleOrder, msg))
+			fmt.Fprintf(&b, "/// %s\npub const %s: &str = %s;\n\n", rustComment, ident, quoteCodeString(msg.Tag, false))
+		}
+	case "php":
+		class := strings.TrimSpace(opts.Class)
+		if class == "" {
+			class = "Messages"
+		}
+		b.WriteString("<?php\n\ndeclare(strict_types=1);\n\n")
+		if ns := strings.Trim(strings.TrimSpace(opts.Namespace), "\\"); ns != "" {
+			fmt.Fprintf(&b, "namespace %s;\n\n", ns)
+		}
+		fmt.Fprintf(&b, "final class %s\n{\n", class)
+		for _, msg := range messages {
+			ident, err := codeIdentForMessage(doc.LocaleIdentifierCode(doc.SourceLocale), msg, lang, m.KeyMaxLength)
+			if err != nil {
+				return "", err
+			}
+			phpComment := withCommentTranslations(commentSource(msg.Source), commentTranslations(doc, commentLocales, m.LocaleOrder, msg))
+			fmt.Fprintf(&b, "    // %s\n    public const %s = %s;\n\n", phpComment, ident, quoteCodeString(msg.Tag, true))
+		}
+		b.WriteString("}\n")
+	case "java":
+		class := strings.TrimSpace(opts.Class)
+		if class == "" {
+			class = "Messages"
+		}
+		if pkg := strings.TrimSpace(opts.Package); pkg != "" {
+			fmt.Fprintf(&b, "package %s;\n\n", pkg)
+		}
+		b.WriteString("// Code generated by ai18n for java. DO NOT EDIT.\n\n")
+		fmt.Fprintf(&b, "public final class %s {\n    private %s() {}\n\n", class, class)
+		for _, msg := range messages {
+			ident, err := codeIdentForMessage(doc.LocaleIdentifierCode(doc.SourceLocale), msg, lang, m.KeyMaxLength)
+			if err != nil {
+				return "", err
+			}
+			javaComment := withCommentTranslations(commentSource(msg.Source), commentTranslations(doc, commentLocales, m.LocaleOrder, msg))
+			fmt.Fprintf(&b, "    // %s\n    public static final String %s = %s;\n\n", javaComment, ident, quoteCodeString(msg.Tag, false))
+		}
+		b.WriteString("}\n")
+	case "csharp", "cs", "c#":
+		class := strings.TrimSpace(opts.Class)
+		if class == "" {
+			class = "Messages"
+		}
+		b.WriteString("// <auto-generated>\n// Code generated by ai18n for csharp. DO NOT EDIT.\n// </auto-generated>\n\n")
+		ns := strings.TrimSpace(opts.Namespace)
+		if ns != "" {
+			fmt.Fprintf(&b, "namespace %s\n{\n", ns)
+		}
+		fmt.Fprintf(&b, "    public static class %s\n    {\n", class)
+		for _, msg := range messages {
+			ident, err := codeIdentForMessage(doc.LocaleIdentifierCode(doc.SourceLocale), msg, lang, m.KeyMaxLength)
+			if err != nil {
+				return "", err
+			}
+			csComment := withCommentTranslations(commentSource(msg.Source), commentTranslations(doc, commentLocales, m.LocaleOrder, msg))
+			fmt.Fprintf(&b, "        // %s\n        public const string %s = %s;\n\n", csComment, ident, quoteCodeString(msg.Tag, false))
+		}
+		b.WriteString("    }\n")
+		if ns != "" {
+			b.WriteString("}\n")
+		}
+	case "ruby", "rb":
+		b.WriteString("# Code generated by ai18n for ruby. DO NOT EDIT.\n\n")
+		for _, msg := range messages {
+			ident, err := codeIdentForMessage(doc.LocaleIdentifierCode(doc.SourceLocale), msg, lang, m.KeyMaxLength)
+			if err != nil {
+				return "", err
+			}
+			rubyComment := withCommentTranslations(commentSource(msg.Source), commentTranslations(doc, commentLocales, m.LocaleOrder, msg))
+			fmt.Fprintf(&b, "# %s\n%s = %s\n\n", rubyComment, ident, quoteCodeString(msg.Tag, false))
+		}
+	case "kotlin", "kt":
+		if pkg := strings.TrimSpace(opts.Package); pkg != "" {
+			fmt.Fprintf(&b, "package %s\n\n", pkg)
+		}
+		b.WriteString("// Code generated by ai18n for kotlin. DO NOT EDIT.\n\n")
+		class := strings.TrimSpace(opts.Class)
+		if class == "" {
+			class = "Messages"
+		}
+		fmt.Fprintf(&b, "object %s {\n", class)
+		for _, msg := range messages {
+			ident, err := codeIdentForMessage(doc.LocaleIdentifierCode(doc.SourceLocale), msg, lang, m.KeyMaxLength)
+			if err != nil {
+				return "", err
+			}
+			kotlinComment := withCommentTranslations(commentSource(msg.Source), commentTranslations(doc, commentLocales, m.LocaleOrder, msg))
+			fmt.Fprintf(&b, "    // %s\n    const val %s = %s\n\n", kotlinComment, ident, quoteCodeString(msg.Tag, false))
+		}
+		b.WriteString("}\n")
+	case "swift":
+		swiftDoc, err := m.renderSwiftCodegen(doc, opts, messages, commentLocales)
+		if err != nil {
+			return "", err
+		}
+		b.WriteString(swiftDoc)
+	case "locale_json", "locale-json":
+		locales, err := loadLocales(m.localesDir())
+		if err != nil {
+			return "", err
+		}
+		locale := strings.TrimSpace(opts.Locale)
+		if locale == "" {
+			locale = doc.SourceLocale
+		}
+		values, ok := locales[locale]
+		if !ok {
+			return "", fmt.Errorf("locale %s does not exist (create it with \"ain new-locale %s\")", locale, locale)
+		}
+		values = localeSubset(map[string]map[string]string{locale: values}, doc.Messages)[locale]
+		keys := make([]string, 0, len(messages))
+		for _, msg := range messages {
+			if _, ok := values[msg.Tag]; ok {
+				keys = append(keys, msg.Tag)
+			}
+		}
+		raw, err := marshalOrderedStringMap(keys, values)
+		if err != nil {
+			return "", err
+		}
+		b.Write(raw)
+		b.WriteByte('\n')
+	case "key_map", "key-map":
+		b.WriteString("// Code generated by ai18n for key_map. DO NOT EDIT.\n\n")
+		b.WriteString("/** Semantic message keys (key -> tag). */\nexport const messageKeys = {\n")
+		for _, msg := range messages {
+			if msg.Key != "" {
+				fmt.Fprintf(&b, "  %s: %s,\n", quoteCodeString(msg.Key, false), quoteCodeString(msg.Tag, false))
+			}
+		}
+		b.WriteString("} as const;\n\nexport type MessageKey = keyof typeof messageKeys;\n\n/** Resolve a semantic key or generated tag to a catalog tag. */\nexport function resolveMessageKey(key: string): string {\n  return (messageKeys as Record<string, string>)[key] ?? key;\n}\n")
+	case "locale_json_keyed", "locale-json-keyed":
+		locales, err := loadLocales(m.localesDir())
+		if err != nil {
+			return "", err
+		}
+		locale := strings.TrimSpace(opts.Locale)
+		if locale == "" {
+			locale = doc.SourceLocale
+		}
+		values, ok := locales[locale]
+		if !ok {
+			return "", fmt.Errorf("locale %s does not exist (create it with \"ain new-locale %s\")", locale, locale)
+		}
+		keyed := make(map[string]string, len(messages))
+		keys := make([]string, 0, len(messages))
+		for _, msg := range messages {
+			name := msg.Key
+			if name == "" {
+				name = msg.Tag
+			}
+			if _, seen := keyed[name]; !seen {
+				keys = append(keys, name)
+			}
+			keyed[name] = values[msg.Tag]
+		}
+		raw, err := marshalOrderedStringMap(keys, keyed)
+		if err != nil {
+			return "", err
+		}
+		b.Write(raw)
+		b.WriteByte('\n')
+	case "markdown", "template":
+		templatePath := strings.TrimSpace(opts.Template)
+		if templatePath == "" {
+			return "", fmt.Errorf("template path is required for %s", lang)
+		}
+		raw, err := os.ReadFile(m.resolve(templatePath))
+		if err != nil {
+			return "", err
+		}
+		locales, err := loadLocales(m.localesDir())
+		if err != nil {
+			return "", err
+		}
+		locale := strings.TrimSpace(opts.Locale)
+		if locale == "" {
+			locale = doc.SourceLocale
+		}
+		values, ok := locales[locale]
+		if !ok {
+			return "", fmt.Errorf("locale %s does not exist (create it with \"ain new-locale %s\")", locale, locale)
+		}
+		keyToTag := map[string]string{}
+		knownTag := map[string]bool{}
+		sourceByTag := map[string]string{}
+		for _, msg := range doc.Messages {
+			knownTag[msg.Tag] = true
+			sourceByTag[msg.Tag] = msg.Source
+			if msg.Key != "" {
+				keyToTag[msg.Key] = msg.Tag
+			}
+		}
+		var expand func(text string, stack map[string]bool) (string, error)
+		expand = func(text string, stack map[string]bool) (string, error) {
+			var firstErr error
+			out := templatePlaceholder.ReplaceAllStringFunc(text, func(match string) string {
+				if firstErr != nil {
+					return match
+				}
+				name := strings.TrimSpace(match[2 : len(match)-2])
+				tag := name
+				if resolved, ok := keyToTag[name]; ok {
+					tag = resolved
+				} else if !knownTag[tag] {
+					firstErr = fmt.Errorf("unknown template placeholder %q", name)
+					return match
+				}
+				if stack[tag] {
+					firstErr = fmt.Errorf("template placeholder cycle at %q", name)
+					return match
+				}
+				value := values[tag]
+				if value == "" {
+					value = sourceByTag[tag]
+				}
+				stack[tag] = true
+				expanded, err := expand(value, stack)
+				delete(stack, tag)
+				if err != nil {
+					firstErr = err
+					return match
+				}
+				return expanded
+			})
+			return out, firstErr
+		}
+		rendered, err := expand(string(raw), map[string]bool{})
+		if err != nil {
+			return "", err
+		}
+		b.WriteString(rendered)
+	case "namespace_manifest", "namespace-manifest":
+		type nsMessage struct {
+			Tag         string `json:"tag"`
+			Source      string `json:"source"`
+			Key         string `json:"key,omitempty"`
+			Context     string `json:"context,omitempty"`
+			Description string `json:"description,omitempty"`
+			Namespace   string `json:"namespace,omitempty"`
+			Scope       string `json:"scope,omitempty"`
+		}
+		type nsGroup struct {
+			Name         string                      `json:"name"`
+			Messages     []nsMessage                 `json:"messages"`
+			Locales      map[string]orderedLocaleMap `json:"locales"`
+			LocaleHashes map[string]string           `json:"locale_hashes"`
+		}
+		groups := map[string]*nsGroup{}
+		for _, msg := range messages {
+			name := msg.Namespace
+			if name == "" {
+				name = "default"
+			}
+			if groups[name] == nil {
+				groups[name] = &nsGroup{Name: name, Locales: map[string]orderedLocaleMap{}, LocaleHashes: map[string]string{}}
+			}
+			groups[name].Messages = append(groups[name].Messages, nsMessage{
+				Tag: msg.Tag, Source: msg.Source, Key: msg.Key, Context: msg.Context,
+				Description: msg.Description, Namespace: msg.Namespace, Scope: msg.Scope,
+			})
+		}
+		allLocales, err := loadLocales(m.localesDir())
+		if err != nil {
+			return "", err
+		}
+		names := make([]string, 0, len(groups))
+		for name := range groups {
+			names = append(names, name)
+		}
+		sort.Strings(names)
+		list := make([]nsGroup, 0, len(names))
+		for _, name := range names {
+			group := groups[name]
+			order := make([]string, 0, len(group.Messages))
+			for _, msg := range group.Messages {
+				order = append(order, msg.Tag)
+			}
+			for _, locale := range sortedLocaleNames(allLocales) {
+				values := map[string]string{}
+				for _, msg := range group.Messages {
+					if text, ok := allLocales[locale][msg.Tag]; ok {
+						values[msg.Tag] = text
+					} else {
+						values[msg.Tag] = ""
+					}
+				}
+				group.Locales[locale] = orderedLocaleMap{order: order, values: values}
+				sum := sha256.Sum256(canonicalLocaleSliceJSON(values))
+				group.LocaleHashes[locale] = hex.EncodeToString(sum[:])
+			}
+			list = append(list, *group)
+		}
+		payload := struct {
+			SchemaVersion    int       `json:"schema_version"`
+			SourceLocale     string    `json:"source_locale"`
+			LocaleHashFormat string    `json:"locale_hash_format"`
+			Namespaces       []nsGroup `json:"namespaces"`
+		}{SchemaVersion: 1, SourceLocale: doc.SourceLocale, LocaleHashFormat: "ai18n-cjson-v1", Namespaces: list}
+		raw, err := marshalIndentNoHTMLEscape(payload)
+		if err != nil {
+			return "", err
+		}
+		b.Write(raw)
+		b.WriteString("\n")
+	default:
+		return "", fmt.Errorf("unsupported target language %q (supported: %s)", opts.Language, SupportedCodegenLanguages())
+	}
+	out := b.String()
+	if idx := strings.Index(out, "Code generated by ai18n"); idx >= 0 {
+		lineStart := strings.LastIndex(out[:idx], "\n") + 1
+		lineEndRel := strings.Index(out[idx:], "\n")
+		if lineEndRel >= 0 {
+			lineEnd := idx + lineEndRel + 1
+			line := strings.TrimSpace(out[lineStart:lineEnd])
+			prefix := "//"
+			if strings.HasPrefix(line, "#") {
+				prefix = "#"
+			}
+			prov := fmt.Sprintf("%s ai18n schema=1 seed=%s version=%s\n", prefix, doc.Seed, m.generatorVersion())
+			if !strings.Contains(out[lineEnd:min(lineEnd+80, len(out))], "ai18n schema=") {
+				out = out[:lineEnd] + prov + out[lineEnd:]
+			}
+		}
+	}
+	return out, nil
+}
+
+// MarshalManifestJSON is a small helper for tools/tests.
+func MarshalManifestJSON(doc Manifest) ([]byte, error) {
+	raw, err := json.MarshalIndent(doc, "", "  ")
+	if err != nil {
+		return nil, err
+	}
+	return append(raw, '\n'), nil
+}

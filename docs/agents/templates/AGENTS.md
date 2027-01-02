@@ -8,6 +8,13 @@ and exact locations.
 
 ## Non-negotiable rules
 
+- **Follow [`docs/conventions.md`](https://github.com/FachengG/ai18n/blob/main/docs/conventions.md).** Offline CLI equivalents: `ain agent-read conventions`, `ain agent-read coding-i18n`, and per-stack `ain agent-read <stack>-standard` (for example `python-standard`, `js-standard`). Copy belongs in the
+  catalog; call sites use generated constants/semantic keys through the
+  stack's runtime helper (`t`, `Translate`, `I18n.t`, `I18nService.t`). Do not
+  write locale-conditioned branches/maps, hand-built string concatenation, or
+  exotic dynamic call shapes; if `ain scan` misses a nonstandard shape,
+  refactor the code to the canonical catalog call rather than expanding the
+  scanner or adding `ai18n-ignore` for real copy.
 - **No hardcoded user-facing text.** Buttons, labels, headings, placeholders,
   tooltips, validation messages, API error messages, and notices must come from
   the ai18n catalog. Run `ain scan` to find suspects.
@@ -87,7 +94,7 @@ and exact locations.
   (`ain add` with derived `{placeholder}` tokens such as `{count}`/`{total}`;
   simple identifiers reserve names, complex expressions use `value`/`value2`
   skipping reserved names, duplicates share one placeholder, and escapes are
-  unescaped with escaped-only `\${...}` text treated as literal copy; then
+  decoded in finding text/suggestions with escaped-only `\${...}` text treated as literal copy; then
   `t("<tag-or-key>", { name: expr })`; interpolation-only templates are
   skipped). CSS declarations and CSS-like class tokens (BEM `__`/`--`,
   snake_case/mixed underscore-hyphen tokens, including interpolated class
@@ -104,8 +111,17 @@ and exact locations.
   references. Keep `manifest.json` `locale_codes` values valid (1–16 ASCII
   letters/digits starting with a letter) so `ain check` stays green.
 - **Add messages with translations where possible:**
-  `ain add "<primary text>" --translation <locale>="<text>" ...`
-  Adding an existing source is idempotent and returns its existing variable.
+  `ain add "<primary text>" --key <domain>.<purpose> --translation
+  <locale>="<text>" ...`
+  Always pass an explicit hierarchical dotted `--key` with at least two
+  lowercase snake_case segments (`default_language.yes`, never bare `yes`;
+  `common.save`, `dialog.confirm.delete`). Bare/single-segment keys are
+  forbidden for new copy. The CLI rejects invalid explicit keys and batch
+  renames by default (use `--allow-legacy-key` only for migration) while
+  omitting `--key` auto-derives a conforming `default.<source_slug>` key;
+  existing legacy keys stay readable and `ain doctor` reports nonconforming
+  key counts with migration guidance. Adding an existing source is idempotent and
+  returns its existing variable.
 - **Modify translations** with `ain set <locale> --source "<primary text>" --text "<translation>"`
   or batch edit via `ain export` → edit table → `ain import`.
 - **Preserve placeholders and format verbs exactly**: `{name}`, `{count}` and

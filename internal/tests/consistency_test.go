@@ -154,8 +154,8 @@ func TestAutoKeyBackfillAndIdempotence(t *testing.T) {
 			t.Fatal(err)
 		}
 		info := libAddOK(t, m, "保存成功", map[string]string{"en-US": "Saved successfully"})
-		if info.Key != "bao_cun_cheng_gong" {
-			t.Fatalf("derived key = %q, want bao_cun_cheng_gong", info.Key)
+		if info.Key != "default.bao_cun_cheng_gong" {
+			t.Fatalf("derived key = %q, want default.bao_cun_cheng_gong", info.Key)
 		}
 		if info.VarName != "CN_DrFj_保存成功" {
 			t.Fatalf("auto-derived key changed variable name: %q", info.VarName)
@@ -185,15 +185,15 @@ func TestAutoKeyBackfillAndIdempotence(t *testing.T) {
 		if len(backfilled.Messages) != 4 {
 			t.Fatalf("message count = %d", len(backfilled.Messages))
 		}
-		if got, want := backfilled.Messages[0].Key, v116SlugFromMessageVar(t, "Deletion Time", doc.Messages[0].Tag); got != want {
+		if got, want := backfilled.Messages[0].Key, "default."+v116SlugFromMessageVar(t, "Deletion Time", doc.Messages[0].Tag); got != want {
 			t.Fatalf("msg0 key = %q, want %q", got, want)
 		}
 		baseSlug := v116SlugFromMessageVar(t, srcA, doc.Messages[1].Tag)
-		if got := backfilled.Messages[1].Key; got != baseSlug {
-			t.Fatalf("msg1 key = %q, want base slug %q", got, baseSlug)
+		if got := backfilled.Messages[1].Key; got != "default."+baseSlug {
+			t.Fatalf("msg1 key = %q, want base slug %q", got, "default."+baseSlug)
 		}
 		sum := sha256.Sum256([]byte(srcB + "\x00"))
-		wantCollision := baseSlug + "_" + hex.EncodeToString(sum[:4])
+		wantCollision := "default." + baseSlug + "_" + hex.EncodeToString(sum[:4])
 		if got := backfilled.Messages[2].Key; got != wantCollision {
 			t.Fatalf("msg2 collision key = %q, want %q", got, wantCollision)
 		}
@@ -241,7 +241,7 @@ func TestAutoKeyBackfillAndIdempotence(t *testing.T) {
 			t.Fatalf("Convert: %v", err)
 		}
 		converted := libReadManifest(t, m.Paths().Manifest)
-		if len(converted.Messages) != 1 || converted.Messages[0].Key != "convert_me" {
+		if len(converted.Messages) != 1 || converted.Messages[0].Key != "default.convert_me" {
 			t.Fatalf("Convert did not backfill key: %+v", converted.Messages)
 		}
 	})
@@ -293,11 +293,11 @@ func TestCLIUpdateBackfillsKeysAndComments(t *testing.T) {
 		t.Fatalf("update --quiet stdout=%q stderr=%q", upd.Stdout, upd.Stderr)
 	}
 	msg := cliManifestMessageFor(t, manifestPath, "Deferred time")
-	if msg.Key != "deferred_time" {
-		t.Fatalf("update backfilled key = %q, want deferred_time", msg.Key)
+	if msg.Key != "default.deferred_time" {
+		t.Fatalf("update backfilled key = %q, want default.deferred_time", msg.Key)
 	}
 	bundle := libReadFile(t, filepath.Join(root, "backend", "i18n", "locales", "all.i18n"))
-	if !strings.Contains(bundle, `# ai18n key="deferred_time" scope="backend"`) {
+	if !strings.Contains(bundle, `# ai18n key="default.deferred_time" scope="backend"`) {
 		t.Fatalf("all.i18n missing backfilled backend metadata comment:\n%s", bundle)
 	}
 	check := cliRunOK(t, work, "", "--root", root, "check")
@@ -331,8 +331,8 @@ func TestMetadataCommentsAllEntriesAllModes(t *testing.T) {
 			backendKey = item.Key
 		}
 	}
-	if backendKey != "internal_server_error" {
-		t.Fatalf("backend derived key = %q, want internal_server_error", backendKey)
+	if backendKey != "default.internal_server_error" {
+		t.Fatalf("backend derived key = %q, want default.internal_server_error", backendKey)
 	}
 	m.GeneratorVersion = "test"
 

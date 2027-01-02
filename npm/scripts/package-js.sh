@@ -19,6 +19,7 @@ rm -rf "$STAGE"
 rm -f dist/npm/*.tgz
 mkdir -p "$STAGE/wasm" "$STAGE/bin"
 cp npm/index.mjs npm/index.d.ts npm/README.md "$STAGE/"
+cp LICENSE THIRD_PARTY_NOTICES.md "$STAGE/"
 cmp -s npm/README.md "$STAGE/README.md" || {
   echo "package-js: staged README.md does not match npm/README.md" >&2
   exit 1
@@ -40,11 +41,13 @@ tarball="$(ls dist/npm/*.tgz | head -n 1)"
 if command -v tar >/dev/null 2>&1; then
   listing="$(mktemp "${TMPDIR:-/tmp}/ain-npm-tarball.XXXXXX")"
   tar -tzf "$tarball" >"$listing"
-  if ! grep -qx 'package/README.md' "$listing"; then
-    rm -f "$listing"
-    echo "package-js: npm tarball is missing package/README.md" >&2
-    exit 1
-  fi
+  for required in package/README.md package/LICENSE package/THIRD_PARTY_NOTICES.md; do
+    if ! grep -qx "$required" "$listing"; then
+      rm -f "$listing"
+      echo "package-js: npm tarball is missing $required" >&2
+      exit 1
+    fi
+  done
   rm -f "$listing"
 fi
 echo "==> npm package: $tarball"

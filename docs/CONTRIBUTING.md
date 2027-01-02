@@ -17,12 +17,17 @@ mind when changing behavior, messages, or examples.
 
 The repository is a single Go module (`github.com/FachengG/ai18n`) with a small
 set of dependencies: `github.com/FachengG/handyid v1.0.9`,
-`github.com/mozillazg/go-unidecode v0.2.0`, `gopkg.in/yaml.v3 v3.0.1`, and
-`modernc.org/sqlite v1.64.0` (pure-Go SQLite for the variable-location index).
+`github.com/mozillazg/go-unidecode v0.2.0`, `golang.org/x/sys v0.51.0`
+(required only by the vendored esbuild parser files), `gopkg.in/yaml.v3 v3.0.1`,
+and `modernc.org/sqlite v1.64.0` (pure-Go SQLite for the variable-location
+index). The official esbuild v0.28.2 parser (MIT) is vendored under
+`internal/thirdparty/esbuild` (not a `go.mod` dependency; see `UPSTREAM.md`).
 
 ### Required
 
 - **Go 1.27+** (the version pinned in `go.mod`; CI uses the latest stable Go).
+- `perl`, used by `scripts/update_esbuild_parser.sh` to regenerate or verify
+  the vendored esbuild parser.
 - A POSIX shell (`bash`/`sh`) for the Makefile helpers.
 - `python3` is used by `make dist` to create Windows `.zip` archives
   (`tar`/`gzip` are used for other platforms).
@@ -152,11 +157,10 @@ These rules protect persisted catalogs and generated code references.
 
 ### Variable naming
 
-- Generated identifiers follow `<PRIMARY>_<UNID>_<slug>`: Go exported
-  `MessageKey` variables and lowercase targets (JS/TS/React/Vue/Angular/Python)
-  use lowercase slug words (`EN_DrFj_hello_world`); uppercase
-  constant targets (Rust/PHP/Java/C#/Ruby/Kotlin/Swift) use uppercase slugs. There is
-  no `M_`/`m_` prefix.
+- Generated identifiers follow `<PRIMARY>_<UNID>_<slug>`: every target uses
+  lowercase slug words (`EN_DrFj_hello_world`), including constant-style
+  Rust/PHP/Java/C#/Ruby/Kotlin/Swift targets (`naming.MessageSlug` always
+  lowercases the slug). There is no `M_`/`m_` prefix.
 - Primary locale codes come from the built-in table in
   `internal/localeid/localeid.go` (`en`→`EN`, `zh`→`CN`, `ja`→`JP`, ...);
   unknown language subtags are uppercased, empty subtags become `XX`.
@@ -164,9 +168,9 @@ These rules protect persisted catalogs and generated code references.
   subtag; keep both resolution paths deterministic and validated by `check`.
 - Original Unicode source words are kept for targets whose compilers accept
   Unicode identifiers (all currently supported targets do); the Unidecode
-  romanization/pinyinization fallback in `romanizeSlug` is for targets or
-  environments that cannot accept them. Keep both paths deterministic and
-  documented.
+  romanization/pinyinization fallback in `naming.RomanizeSlug` (via
+  `naming.MessageSlug`) is for targets or environments that cannot accept
+  them. Keep both paths deterministic and documented.
 - Never rename a tag or variable for an existing persisted message; new
   variable names change code references. `ain update`/`generate` must
   regenerate every configured target deterministically, and `check` must detect
@@ -185,7 +189,7 @@ These rules protect persisted catalogs and generated code references.
   (replacing that file's rows); deleted files are removed, and unknown
   variables are validated before commit. `ain add` leaves the index
   untouched; `ain watch` polls source metadata (path, size, nanosecond
-  mtime) and triggers the same update when it changes. Keep `internal/core/ignore.go` shared
+  mtime) and triggers the same update when it changes. Keep `internal/catalog/ignore.go` shared
   by Go source discovery, the SQLite index, `watch`, and the scanner, honoring
   config `ignore` plus layered directory `.ai18nignore`/`ai18nIgnore` files
   (gitignore-like patterns, last match wins, `!` negation limited by pruned
@@ -201,26 +205,37 @@ These rules protect persisted catalogs and generated code references.
   and actionable messages, and never silently serve stale/missing strings.
   Translation validation covers `en*` CJK rules, Go `%` format verbs, and
   `{name}`-style brace placeholders (same count and order as the source).
-- Keep the scanner (`internal/core/scan.go`) best-effort and triageable: reported raw `i18n.M("literal")`
-  errors exit `1` (they cannot be suppressed by `scan_ignore_kinds`/`scan_allowlist`,
-  though ignore markers/path rules exclude lines/files), suspected hardcoded
-  text is warnings (exit `0` unless `--strict`), and ignore markers/files,
-  shared `ignore` rules, directory ignore files, and scanner-only `scan_ignore`
-  work as documented.
-  Keep `internal/core/locations_db.go`, the WebAssembly stub (`internal/core/locations_db_stub.go`), and
+- Keep the scanner best-effort and triageable: `internal/catalog/scan.go`
+  orchestrates scanning and owns Go/Python/Swift heuristic rules
+  (`scan_go.go`/`scan_python.go`/`scan_swift.go`); JS/TS/JSX/TSX/Vue rules are
+  parser-backed AST analysis in `internal/scan/js`, `internal/scan/jsparse`
+  (esbuild adapter and Vue SFC splitter), and `internal/scan/text`, with the
+  authoritative rule registry in `internal/scan/rules.go` and fixture corpora in
+  `internal/scan/testdata/`. Reported raw `i18n.M("literal")` errors exit `1`
+  (they cannot be suppressed by `scan_ignore_kinds`/`scan_allowlist`, though
+  ignore markers/path rules exclude lines/files), suspected hardcoded text is
+  warnings (exit `0` unless `--strict`), and ignore markers/files, shared
+  `ignore` rules, directory ignore files, and scanner-only `scan_ignore` work
+  as documented; unparseable JS/TS/JSX/TSX/Vue units produce a suppressible
+  `js_parse_error` warning, and `scan_ignore_kinds` validation and codegen
+  target metadata are registry-derived (`internal/scan/rules.go`,
+  `internal/codegen/registry.go`).
+  Keep `internal/catalog/locations_db.go`, the WebAssembly stub (`internal/catalog/locations_db_stub.go`), and
   the ignore semantics in parity with the docs.
 - Keep CLI exit codes consistent: `0` success, `1` validation/operation
   failure, `2` usage error. Preserve global `--root`/`--config`/`-h` support,
   interspersed flags, `--json` reports on every subcommand except
   `completion` (including `init`, `new-locale`, `add`, `set`, `search`,
-  `update`, `check`, `generate`, `missing`, `doctor`, `migrate`, `convert`,
-  `scan`, `locations`, `watch`, `status`, `export`, `import`, `version`,
-  `help`), `--version` before the command, `ain completion` for
+  `update`, `check`, `generate`, `missing`, `scan`, `locations`, `watch`,
+  `status`, `doctor`, `migrate`, `convert`, `set-source-locale`, `remove`,
+  `edit-source`, `merge`, `export`, `import`, `agent-read`/`agent_read`, `version`, `help`),
+  `--version` before the command, `ain agent-read`/`agent_read` for embedded
+  offline agent standards/reference docs (no config required), `ain completion` for
   bash/zsh/fish/powershell (`pwsh`), and the
   command set (`init`, `new-locale`, `add`, `set`, `search`, `update`,
-  `check`, `generate`, `missing`, `doctor`, `migrate`, `convert`, `scan`,
-  `locations`, `watch`, `status`, `export`, `import`, `completion`, `version`,
-  `help`). `locations` rows carry a 1-based
+  `check`, `generate`, `missing`, `scan`, `locations`, `watch`, `status`,
+  `doctor`, `migrate`, `convert`, `set-source-locale`, `remove`, `edit-source`,
+  `merge`, `export`, `import`, `agent-read`/`agent_read`, `completion`, `version`, `help`). `locations` rows carry a 1-based
   `line` plus 0-based `start_byte`/`end_byte` offsets covering the full
   `i18n.VarName` selector or semantic-key string literal; `watch` intervals are bounded to `100ms..24h`,
   configurable through `watch_interval`/`--interval`/`init --watch-interval`,
@@ -234,6 +249,14 @@ These rules protect persisted catalogs and generated code references.
   needs tests:
   - `internal/tests/catalog_test.go` — black-box library behavior tests (exported API).
   - `internal/tests/cli_test.go` — end-to-end tests against the built `ain` binary.
+  - `internal/scan/corpus_test.go` — parser-backed scanner fixture corpora (`internal/scan/testdata/`).
+  - `internal/scan/js/parse_fallback_test.go` — JS/Vue parse-failure fallback (`js_parse_error`).
+  - `internal/scan/jsparse/*_test.go` — esbuild adapter and Vue SFC splitter tests.
+  - `internal/codegen/registry_test.go` — target registry/alias coverage and `docs/codegen.md` sync.
+  - `internal/config/config_test.go` — strict config loading/validation tests.
+  - `internal/index/index_test.go` — SQLite location-index query/watch-interval tests.
+  - `internal/catalog/apple_strings_test.go` — `apple_strings` target tests.
+  - `internal/catalog/codegen_golden_test.go` — codegen golden output tests.
   - `examples/vue/backend/i18n/i18n_test.go` — Go runtime translation tests.
   - `examples/react/backend/tests/test_runtime.py` — Python runtime tests.
   - `examples/angular/backend/server/test.mjs` — Node.js runtime/HTTP tests.
@@ -242,10 +265,45 @@ These rules protect persisted catalogs and generated code references.
   scanner rule, SQLite index behavior, codegen target, and validation rule.
   Tests must pass with `-race` and under `golangci-lint` (0 issues); run
   `make npm-test` for npm/WASM changes.
-- When adding a codegen target: update `renderCodegen`, `unsupported target`
-  error/list, `--language` help, `CodegenOptions` docs, tests, README target
-  tables, and TUTORIAL snippets. Keep generated headers and exported symbols
-  consistent.
+- When adding a codegen target: add a `TargetDef` in
+  `internal/codegen/registry.go` (canonical name, aliases, category flags such
+  as `Go`/`Frontend`/`FrontendCategory`/`Resource`/`AppleStrings`/`NeedsTemplate`/
+  `AllowsOriginalIdentifiers`), add or adjust embedded templates under
+  `internal/codegen/templates/`, update `docs/codegen.md` (test-enforced by
+  `internal/codegen/registry_test.go`: every canonical target and alias must be
+  documented), update README/TUTORIAL/design target lists and
+  `CodegenOptions` docs, and add golden tests (see
+  `internal/catalog/codegen_golden_test.go`). `SupportedLanguages`, `Aliases`,
+  the `unsupported target` error, and `--language` help all derive from the
+  registry. Keep generated headers and exported symbols consistent.
+
+## Parser engine and refactor gates
+
+- JS/TS/JSX/TSX/Vue scanning uses the vendored official esbuild v0.28.2 parser
+  under `internal/thirdparty/esbuild`; `internal/scan/jsparse` is the adapter
+  that imports it (including Vue SFC splitting), `internal/scan/js` evaluates
+  the AST, and `internal/scan/rules.go` is the rule/kind/severity registry
+  (including `js_parse_error`). `internal/scan/types.go` defines the shared
+  `Finding` type and JS warning-kind constants (bridged to `catalog.ScanFinding`
+  in `internal/catalog/scan_engine_ast.go`), while `internal/scan/text` holds
+  shared text/placeholder classifiers. Keep parser imports confined to
+  `internal/scan/`.
+- `scripts/update_esbuild_parser.sh [VERSION]` regenerates the vendored parser
+  from the official module (`VERSION` defaults to `v0.28.2`; prerequisites are
+  Bash, Go module-proxy access, `perl`, Python 3, and diff/find; it never
+  modifies `go.mod`/`go.sum`). `scripts/update_esbuild_parser.sh --verify`
+  regenerates into a temporary directory and fails if the working tree differs;
+  run it after touching `internal/thirdparty/esbuild` or upgrading the parser,
+  and update provenance in `internal/thirdparty/esbuild/UPSTREAM.md` and
+  `LICENSE.md`.
+- `scripts/check_refactor_gates.sh` runs the local gate suite: gofmt, `go vet`,
+  unit tests, parser `--verify`, the default-seed/attribution guard, a
+  CGO-free build, and WASM dependency isolation; `--full` adds race tests and
+  the example catalog checks. Run it before submitting refactor changes.
+- There is no public `scan_engine` config field or `AI18N_SCAN_ENGINE`
+  environment switch: the parser-backed JS/TS/Vue engine is the only engine,
+  and `internal/catalog/scan_engine_ast.go`/`scan_engine_stub.go` only isolate
+  the parser from WASM builds via build tags.
 
 ## Documentation parity
 
@@ -317,8 +375,11 @@ Rules for docs:
 - Keep dependencies minimal and current: use the latest published versions of
   the Go toolchain and direct dependencies when updating (`go get -u ./... &&
   go mod tidy`); update `go.mod`, docs, and CI mentions together
-  (`handyid v1.0.9`, `go-unidecode v0.2.0`, `yaml.v3 v3.0.1`,
-  `modernc.org/sqlite v1.64.0`).
+  (`handyid v1.0.9`, `go-unidecode v0.2.0`, `golang.org/x/sys v0.51.0`
+  (vendored parser files only), `yaml.v3 v3.0.1`,
+  `modernc.org/sqlite v1.64.0`). Parser updates use
+  `scripts/update_esbuild_parser.sh` and update `UPSTREAM.md`/`LICENSE.md`
+  rather than `go.mod`.
 - Do not commit build outputs (`bin/`, `dist/`), temporary files, editor state,
   or local assistant instruction files (`CLAUDE.md`, `AGENTS.md`, `.claude/`
   are gitignored).
@@ -347,6 +408,10 @@ or publishing:
 - Update current version references and regenerate the README example outputs
   (`ain --root examples/readme generate`), then add the matching CHANGELOG
   section before running the release matrix check.
+- Keep `THIRD_PARTY_NOTICES.md` current whenever a Go dependency, vendored
+  component, or bundled toolchain changes. It is shipped in every GitHub
+  Release archive and the npm package (with `LICENSE`), and
+  `make release-matrix-check` verifies that packaging includes it.
 
 ## Commits and attribution
 

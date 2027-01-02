@@ -713,9 +713,37 @@ scan`) or `scan_ignore` (`ain scan` only), which support trailing `/**`;
 appear as ordinary string literals (for example view metadata such as
 `{ key: "admin.backup.kicker" }` resolved dynamically through `t(variable)`)
 are counted as `frontend_dynamic_usages` and mark the message used, so
-metadata-driven pages do not inflate `unused`. The check summary includes
+metadata-driven pages do not inflate `unused`. Template-interpolation
+expressions are scanned recursively; Vue template expression ranges and
+bounded template-literal/simple `+` concatenation dynamic key prefixes
+(including parenthesized operands/groups, single-character static segments,
+escaped static template segments, and helper returns) also count matching allowed keys as dynamic usage and protect
+them from prune. Vue template prose, HTML comments, static text/attributes inside `<pre>`/`<code>` samples, and `v-pre`
+subtrees are not executable usage and do not protect keys; executable mustache/bound expressions inside `<pre>`/`<code>` still count as usage (copy findings stay suppressed as samples), and only scripts and
+template expressions supply calls/dynamic patterns (static template attributes
+protect only exact known semantic-key metadata such as `I18nT keypath`). Inline
+literal-union annotations, unannotated `const` literal/ternary initializers
+(including multiple declarators, static template literals, and decoded escaped
+strings), and literal-only ternaries narrow matches; Vue `v-for`/slot locals
+shadow setup bindings only inside their element subtree and destructuring
+defaults do not shadow sibling setup variables. Scanner copy rules also filter
+concatenated lowercase identifier fragments (`row-`, `-suffix`), descend
+interpolation-only Vue template wrappers, and filter health/fitness units and
+compound ratio units (with `HR`/`Mi`/`ML` preserved); `let`/`var` initializers, non-literal
+typed initializers, `defineProps`/`ref` generics, type aliases,
+cross-file/optional annotations, and mixed ternaries fall back to the full
+static-segment wildcard (which can retain dead keys under that prefix).
+Runtime-prefix helpers such as `knownKey(prefix, value)` are opaque and protect
+no keys even when call sites pass literal prefixes—refactor them to inline
+bounded templates or an explicit key map.
+Frontend `*.test.*`/`*.spec.*` files are skipped, so keys referenced only from
+tests are reported unused unless a production call site or target
+`message_keys`/`message_keys_file` selects them. The check summary includes
 `frontend_usages`, `frontend_dynamic_usages`, `frontend_used`, and `used`
-whenever `frontend_source_dirs` is configured. Use `ai18n-ignore` /
+whenever `frontend_source_dirs` is configured. Project vocabulary can be
+extended in config with `scan_mixed_units_add`/`scan_mixed_units_remove`,
+`scan_copy_attributes_add`/`scan_copy_attributes_remove`, and
+`frontend_key_callers_add` (for custom static key-call wrappers). Use `ai18n-ignore` /
 `ai18n-ignore-file` or `ignore` patterns for intentionally unreferenced or
 special files, and `unused_threshold` / `check --max-unused <n>` to gate dead
 entries.
@@ -741,10 +769,14 @@ applies; backend-scope messages remain unavailable.
 
 For `ain scan`, Vue SFC bound attributes (`:title`, `v-bind:*`, `v-*`,
 `@event`, `#slot`, and `.prop` modifiers) and script/style blocks are masked
-for the text/attribute patterns, so expressions such as
+for the static text/attribute patterns, so expressions such as
 `:title="t('access.loading')"` or `:title="page.title"` are not reported;
-static literal attributes, JSX/Vue text nodes, dialogs/toasts, Go error
-strings, and Python messages still warn; in `.js` files plain assignments are
+literal-only rendered copy (including literal-only ternaries) in copy-like
+bound attributes (`:text`, `:title`, `:aria-label`, `v-text`, ...) and
+`{{ ... }}` interpolations is reported as `jsx_attribute`/`jsx_text`, while
+technical `:id`/`:class`/`:key` attributes, `t(...)`, and generated constants
+stay silent; static literal attributes, JSX/Vue text nodes, dialogs/toasts, Go
+error strings, and Python messages still warn; in `.js` files plain assignments are
 not reported as `jsx_attribute` (only JSX attributes in JSX/Vue/JSX-context
 `.js`), while language-conditioned assignments are reported as
 `js_language_branch`. The `js_language_ternary` scanner also
@@ -757,7 +789,7 @@ kind with JavaScript guidance derived from simple identifier interpolations
 `${value}` stays `{value}` even when a complex expression appears earlier;
 complex expressions use `value`/`value2` skipping reserved names; duplicate
 expressions share one placeholder; `${...}` with `}` inside strings/objects/
-nested templates is scanned correctly; escapes are unescaped in
+nested templates is scanned correctly; escapes are decoded in finding text and
 suggestions/samples, `\${literal}` -> `${literal}`, and escaped-only `\${...}`
 text is treated as literal copy) suggesting `ain add "<source with {placeholder}
 tokens>"` and `t("<tag-or-key>", { name: name })` (for example
@@ -926,7 +958,7 @@ not embedded and unused-message diagnostics stay focused:
 ```yaml
 generate:
   - language: swift
-    output: macapp/Sources/Nova/I18n.swift
+    output: macapp/Sources/MyApp/I18n.swift
     class: Messages
     message_namespace: "macapp,common"
     message_scope: shared
@@ -1084,8 +1116,9 @@ frontend source files, when a runtime codegen target includes `usage: resource`
 messages (resource/data targets such as `apple_strings`, `markdown`,
 `template`, `locale_json`, `locale_json_keyed`, `namespace_manifest`, and
 `key_map` do not trigger this warning), when the manifest has `removed_slots`
-tombstones and a pinned `generated_version` is older than `1.2.0`, or when
-unused messages exist (excluding `usage: resource` and `apple_strings`-selected
+tombstones with a pinned `generated_version` older than `1.2.0`, or
+`identifier_slug`/schema 3 with one at or before `1.2.0`, or when unused
+messages exist (excluding `usage: resource` and `apple_strings`-selected
 messages).
 `apple_strings` targets are excluded from `scan_dirs`/`frontend_source_dirs`
 coverage warnings: generated `.strings` outputs are resources, not scan roots
@@ -1114,7 +1147,7 @@ generate:
     message_scope: frontend
     exclude_shared: true
   - language: swift
-    output: macapp/Sources/Nova/I18n.swift
+    output: macapp/Sources/MyApp/I18n.swift
     class: Messages
     message_scope: shared
     message_namespace: "macapp,common"
@@ -1210,8 +1243,8 @@ scripting `.strings` files. Store Info.plist keys as per-message `strings_key`
 metadata so `.strings` keys use Apple names while semantic keys stay stable:
 
 ```bash
-ain add "Nova" --key app.display_name --strings-key CFBundleDisplayName \
-  --translation zh-CN="诺娃"
+ain add "MyApp" --key app.display_name --strings-key CFBundleDisplayName \
+  --translation zh-CN="我的应用"
 ain add "Used to scan QR codes" --key camera.usage_description \
   --strings-key NSCameraUsageDescription \
   --translation zh-CN="用于扫描二维码"
@@ -1267,7 +1300,7 @@ ain update
 ```yaml
 generate:
   - language: swift
-    output: macapp/Sources/Nova/I18n.swift
+    output: macapp/Sources/MyApp/I18n.swift
     class: Messages
     message_namespace: "macapp,common"
     message_scope: shared
@@ -1396,7 +1429,7 @@ tags and keys stay the same. `--mapping-out <path>` writes a mapping JSON file:
   "old_variable_prefix": "CN",
   "new_variable_prefix": "EN",
   "mappings": [
-    { "tag": "JehP", "key": "thank_you", "source": "Thank you", "old_variable": "CN_JehP_thank_you", "new_variable": "EN_JehP_thank_you" }
+    { "tag": "JehP", "key": "default.thank_you", "source": "Thank you", "old_variable": "CN_JehP_thank_you", "new_variable": "EN_JehP_thank_you" }
   ]
 }
 ```
@@ -1408,7 +1441,7 @@ manifest locations and the SQLite index, followed by `ain generate` /
 `ain convert --promote-locale <locale>` is an alias and cannot be combined with
 `--to` or other conversion flags. Remember the English-primary CJK guard: when
 the new source locale starts with `en`, source strings must not contain CJK
-(for example use English source `Nova` / a `{brand}` placeholder and put `诺娃`
+(for example use a generic English brand source `MyApp` / a `{brand}` placeholder and put `我的应用`
 in the `zh-CN` translation); CJK validation errors name the offending code
 point, category, and rune index. `ain check` validates complete locales,
 placeholders/fmt verbs, and generated-file freshness after the migration. To
@@ -1695,7 +1728,7 @@ and re-run `update`.
 
 | Goal | Command |
 | --- | --- |
-| Add a canonical message + translations + regenerate every configured interface | `ain add "Thank you" --translation zh-CN="谢谢" --translation ja-JP="ありがとう" --translation ko-KR="감사합니다"` |
+| Add a canonical message + translations + regenerate every configured interface | `ain add "Thank you" --key common.thank_you --translation zh-CN="谢谢" --translation ja-JP="ありがとう" --translation ko-KR="감사합니다"` |
 | Modify one translation by source text (refreshes configured codegen targets) | `ain set fr-FR --source "Thank you" --text "Merci."` |
 | Modify many translations (spreadsheet or AI agent) | `ain export translations.csv` → edit → `ain import translations.csv` |
 | Refresh reference locations, incrementally refresh the SQLite location index, scaffold missing tags in existing locales, and regenerate all configured interfaces | `ain update` (add `--quiet` to print only the summary line) |
@@ -1710,7 +1743,7 @@ and re-run `update`.
 Local loop after adding code references or messages:
 
 ```bash
-ain add "New message" --translation ja-JP="新しいメッセージ"   # assigns tag, scaffolds locales, refreshes generated files
+ain add "New message" --key feature.new_message --translation ja-JP="新しいメッセージ"   # assigns tag, scaffolds locales, refreshes generated files
 # use the printed variable in source code
 ain update                  # refresh manifest locations, SQLite index, and generated files
 ain watch                   # optional: refresh incrementally while editing Go code
@@ -1748,14 +1781,16 @@ single removal without retagging, or `--compact` with `--prune-unused` to
 compact sequentially (reporting retag mappings). Messages with
 `usage: resource` and messages selected by configured `apple_strings` targets
 are excluded from unused counts and protected from pruning. Tombstones make
-the manifest `schema_version: 2`; without tombstones it stays/normalizes to
-`schema_version: 1` (so `--compact` returns to 1). Older ai18n binaries
-(before `1.2.0`) reject `schema_version: 2` at the header with an
-`unsupported manifest header` error, so bump
-`generated_version` and upgrade before editing with older binaries, and
+the manifest `schema_version: 2` (or `3` when `identifier_slug` fields are
+present); without newer fields it stays/normalizes to lower versions (`--compact`
+clears tombstones; schema is 1/2/3 depending on remaining
+`removed_slots`/`identifier_slug`). Older ai18n binaries reject schema versions they
+do not know at the header with an `unsupported manifest header` error, so
+bump `generated_version` and upgrade before editing with older binaries, and
 upgrade before pruning. `ain doctor` adds a non-fatal unused-message warning
 pointing at this workflow, plus a warning when a tombstoned manifest's pinned
-`generated_version` base semver is older than `1.2.0`.
+`generated_version` base semver is older than `1.2.0` or a schema-3/
+`identifier_slug` manifest's is at or before `1.2.0`.
 
 Never edit the manifest seed, tags, or generated files by hand; edit locale
 files through `ain set` or `ain import`. Use `ain check --json` and
@@ -1766,7 +1801,7 @@ files through `ain set` or `ain import`. Use `ain check --json` and
 A single manifest can mix frontend and backend messages with semantic
 `key`, `namespace`, and `scope` metadata. Write paths (`ain add`/batch,
 `ain update`, `ain convert`) deterministically backfill missing semantic keys
-for unkeyed messages (source-slug keys, with an `_<8hex>` suffix when a
+for unkeyed messages (conforming `default.<source_slug>` keys, with an `_<8hex>` suffix when a
 different source/context already uses the slug), so both frontend and backend
 messages end up with keys and appear in key maps; existing keys are preserved
 and source-based generated variable names stay stable. Generate only what each consumer

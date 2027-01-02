@@ -35,18 +35,24 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON 또�
   Java/C#/Ruby/Kotlin/Swift)
 ```
 
-- **`internal/core/catalog.go`**: 매니페스트/로케일 관리, 결정적 태그 코덱, 변수 명명, 검증, Go AST 사용 위치 스캔.
-- **`internal/core/tools.go`**: 엄격한 JSON/YAML 설정(기본 레이아웃 `backend/i18n`), CSV/TSV 테이블 왕복, 14개 대상 및 런타임/템플릿 코드 생성.
-- **`internal/core/scan.go`**: 하드코딩 문구 스캐너(오류/경고 계층).
-- **`internal/core/frontend.go`**: `frontend_source_dirs` 프런트엔드 사용/미지 참조 스캐너.
-- **`internal/core/backfill.go`**: 결정적 의미 키 자동 백필.
-- **`internal/core/comments.go`**: 전 언어 `Translations:` 생성 주석 포맷.
-- **`internal/core/order.go`**: 결정적 SHA-256 셔플 출력 순서.
-- **`internal/core/retag_hint.go`**: 오래된 생성 변수 재태그 후보 힌트.
-- **`internal/core/doctor.go`**: 읽기 전용 `ain doctor` 진단.
-- **`internal/core/ignore.go`**: gitignore 스타일의 공유 무시 매처.
-- **`internal/core/locations.go` / `internal/core/locations_db.go`**: 증분 SQLite 위치 인덱스.
-- **`internal/core/watch.go`**: 메타데이터 폴링 워처.
+- **`internal/catalog/catalog.go`**: 매니페스트/로케일 관리, 결정적 태그 코덱, 변수 명명, 검증, Go AST 사용 위치 스캔.
+- **`internal/catalog/tools.go`**: CSV/TSV 테이블 왕복 및 23개 코드 생성 대상(14개 언어 대상 + Apple strings 및 런타임/템플릿 대상).
+- **`internal/catalog/scan.go`**: 하드코딩 문구 스캐너 오케스트레이션(오류/경고 계층).
+- **`internal/scan/`**: 파서 기반 JS/TS/JSX/TSX/Vue 엔진(번들된 esbuild 파서, `internal/thirdparty/esbuild/`, `jsparse` 어댑터 경유, Vue SFC 분할, 규칙 레지스트리 `rules.go`, 픽스처 코퍼스, 결정적 규칙 메타데이터).
+- **`internal/codegen/`**: 코드 생성 대상 레지스트리와 내장 런타임 템플릿(`templates/*.tmpl`); 대상 메타데이터와 템플릿은 여기에 있고 렌더링은 `internal/catalog`에 남습니다.
+- **`internal/naming/`**: 태그 코덱, 로케일 식별자, 생성 변수 명명 경량 헬퍼(WASM 브리지 공용).
+- **`internal/config/`**: 엄격한 프로젝트 설정 모델, 검증, JSON/YAML 읽기/쓰기.
+- **`internal/index/`**: 위치 인덱스 타입, SQLite 쿼리 헬퍼, watch 간격 검증.
+- **`internal/doctor/`**: doctor 보고서 타입과 시드/버전/대상 진단 헬퍼.
+- **`internal/catalog/frontend.go`**: `frontend_source_dirs` 프런트엔드 사용/미지 참조 스캐너.
+- **`internal/catalog/backfill.go`**: 결정적 의미 키 자동 백필.
+- **`internal/catalog/comments.go`**: 전 언어 `Translations:` 생성 주석 포맷.
+- **`internal/catalog/order.go`**: 결정적 SHA-256 셔플 출력 순서.
+- **`internal/catalog/retag_hint.go`**: 오래된 생성 변수 재태그 후보 힌트.
+- **`internal/catalog/doctor.go`**: 읽기 전용 `ain doctor` 진단.
+- **`internal/catalog/ignore.go`**: gitignore 스타일의 공유 무시 매처.
+- **`internal/catalog/locations.go` / `internal/catalog/locations_db.go`**: 증분 SQLite 위치 인덱스.
+- **`internal/catalog/watch.go`**: 메타데이터 폴링 워처.
 - **`cmd/ain`**: CLI; **`cmd/ai18n-wasm/` + `npm/`**: WebAssembly 브리지와 npm 채널.
 - **`internal/localeid`**: 내장 언어 하위 태그 → 식별자 코드 표.
 
@@ -66,8 +72,8 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON 또�
 
 ## 스캐너와 코드 생성
 
-- **스캐너:** `ain scan`은 원시 `i18n.M("literal")`을 오류로, 휴리스틱으로 감지한 하드코딩 UI/오류 문구를 경고로 보고합니다. `ai18n-ignore`/`ai18n-ignore-file`, 공유 무시 규칙, `--strict`를 지원합니다. HTML/JSX `<code>`/`<pre>` 내부 텍스트는 마스킹하고, `package` 절 앞에 표준 `// Code generated ... DO NOT EDIT.` 헤더가 있는 Go 파일은 건너뛰며, JSX/Vue 텍스트나 문자열 속성의 날짜/시간 자리표시자 토큰은 보고하지 않습니다.
-- **코드 생성:** 14개 언어 대상(`go`, `python`, `javascript`/`js`, `typescript`/`ts`, `react`, `vue`, `angular`, `rust`, `php`, `java`, `csharp`, `ruby`, `kotlin`, `swift`) 및 런타임/템플릿 대상(`go_runtime`, `namespace_manifest`, `key_map`, `locale_json`, `locale_json_keyed`, `vue_runtime`, `markdown`/`template`)이 네이티브 상수와 런타임 헬퍼(Go의 `MessageKey`, React의 `I18nProvider`/`useI18n`, Vue의 `createI18n`/`provideI18n`/`useI18n`/`createReactiveI18n`, Angular의 `@Injectable` `I18nService` 등)를 생성합니다. `message_namespace`/`message_scope`/`message_keys`/`message_keys_file` 필터를 지원하며, 설정된 대상은 `add`/`set`/`update`/`generate`에서 갱신되고 check에서 최신성을 검사합니다. 생성 메시지 주석에는 전 언어 `Translations:` 목록이 포함되고, `.i18n` 메타데이터 주석은 기본 `compact`(메타데이터가 있는 모든 항목에 한 줄; `duplicates`는 `compact`의 이전 별칭)이며, 카탈로그 파생 출력은 로케일/대상 전체에서 동일한 결정적 SHA-256 셔플 순서를 사용합니다.
+- **스캐너:** `ain scan`은 원시 `i18n.M("literal")`을 오류로, 규칙 기반으로 감지한 하드코딩 UI/오류 문구를 경고로 보고합니다(JS/TS/JSX/TSX/Vue는 파서 기반 AST 규칙, Go/Python/Swift는 휴리스틱 정규식/어휘 규칙). `ai18n-ignore`/`ai18n-ignore-file`, 공유 무시 규칙, `--strict`를 지원합니다. HTML/JSX `<code>`/`<pre>` 내부 텍스트는 마스킹하고, `package` 절 앞에 표준 `// Code generated ... DO NOT EDIT.` 헤더가 있는 Go 파일은 건너뛰며, JSX/Vue 텍스트나 문자열 속성의 날짜/시간 자리표시자 토큰은 보고하지 않습니다.
+- **코드 생성:** 14개 언어 대상(`go`, `python`, `javascript`/`js`, `typescript`/`ts`, `react`, `vue`, `angular`, `rust`, `php`, `java`, `csharp`, `ruby`, `kotlin`, `swift`) 및 런타임/리소스 대상(`apple_strings`, `go_runtime`, `namespace_manifest`, `key_map`, `locale_json`, `locale_json_keyed`, `vue_runtime`, `markdown`/`template`)이 네이티브 상수와 런타임 헬퍼(Go의 `MessageKey`, React의 `I18nProvider`/`useI18n`, Vue의 `createI18n`/`provideI18n`/`useI18n`/`createReactiveI18n`, Angular의 `@Injectable` `I18nService` 등)를 생성합니다. `message_namespace`/`message_scope`/`message_keys`/`message_keys_file` 필터를 지원하며, 설정된 대상은 `add`/`set`/`update`/`generate`에서 갱신되고 check에서 최신성을 검사합니다. 생성 메시지 주석에는 전 언어 `Translations:` 목록이 포함되고, `.i18n` 메타데이터 주석은 기본 `compact`(메타데이터가 있는 모든 항목에 한 줄; `duplicates`는 `compact`의 이전 별칭)이며, 카탈로그 파생 출력은 로케일/대상 전체에서 동일한 결정적 SHA-256 셔플 순서를 사용합니다.
 - **번역 테이블:** `export`/`import` CSV/TSV, 원자적 검증, 태그와 플레이스홀더 보존. 스프레드시트 또는 AI 에이전트 워크플로에 적합합니다.
 
 ## 의미 메타데이터, 배치 마이그레이션, 진단

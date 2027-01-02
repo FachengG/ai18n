@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "source_locale": "en-US",
+  "locale_hash_format": "ai18n-cjson-v1",
+  "namespaces": [
+    {
+      "name": "core",
+      "messages": [
+        {
+          "tag": "DrFj",
+          "source": "Hello world",
+          "key": "app.hello",
+          "description": "greeting",
+          "namespace": "core",
+          "scope": "shared"
+        }
+      ],
+      "locales": {
+        "en-US": {
+          "DrFj": "Hello world"
+        },
+        "ja-JP": {
+          "DrFj": "こんにちは世界"
+        },
+        "zh-CN": {
+          "DrFj": "你好世界"
+        }
+      },
+      "locale_hashes": {
+        "en-US": "d33c467ce4e882ebf1fa83368eb7f2cb13ba2d4796ba454536c1fb273298a1fc",
+        "ja-JP": "f0cf25ba15769871582f2a48232b5e353e4a23198bcd05b9a67e02708d1cc7d9",
+        "zh-CN": "adb32a40d27886398a71c7a646ff82d14322dfc1c52536cb7ea16a4a6024cefc"
+      }
+    },
+    {
+      "name": "web",
+      "messages": [
+        {
+          "tag": "JehP",
+          "source": "Delete item",
+          "key": "actions.delete",
+          "namespace": "web",
+          "scope": "backend"
+        },
+        {
+          "tag": "JF34",
+          "source": "Save changes",
+          "key": "actions.save",
+          "context": "button",
+          "namespace": "web",
+          "scope": "frontend"
+        }
+      ],
+      "locales": {
+        "en-US": {
+          "JehP": "Delete item",
+          "JF34": "Save changes"
+        },
+        "ja-JP": {
+          "JehP": "項目を削除",
+          "JF34": "変更を保存"
+        },
+        "zh-CN": {
+          "JehP": "删除项目",
+          "JF34": "保存更改"
+        }
+      },
+      "locale_hashes": {
+        "en-US": "b34b4a95ac97eb7a234a629fb4687d99548d36765fc448cd965689ef3c9ed816",
+        "ja-JP": "1db2e546dda7b690069656e85df43982a6c497fd01f9c5636e40e369c6dd6411",
+        "zh-CN": "f4334a558158f3de1672d12829dfa100204344e990d1e7a9aecb8982a2b7bb85"
+      }
+    }
+  ]
+}

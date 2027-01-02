@@ -67,6 +67,7 @@ specific version is pinned in instructions.
 | CLI launcher | `bin/ain.cjs` | Maps platform/arch, downloads and SHA-256-verifies the release binary, caches it, forwards args/stdio/exit code |
 | JS/TS API | `index.mjs` + `index.d.ts` | `loadAi18n()` over the Go-compiled WASM core: stable tags, variable names, tag/slot conversion, locale codes, random seeds |
 | WASM core | `wasm/ai18n.wasm`, `wasm/wasm_exec.js` | Go WebAssembly module used by the JS/TS API |
+| Legal | `LICENSE`, `THIRD_PARTY_NOTICES.md` | MIT project license and third-party component notices (Go runtime, handyid, go-unidecode, and other bundled dependencies) |
 
 Launcher cache and overrides:
 
@@ -84,7 +85,7 @@ Windows binaries are published but Windows runtime behavior (including
 
 ```bash
 ain init --source-locale en-US
-ain add "Hello World" \
+ain add "Hello World" --key common.hello_world \
   --translation zh-CN="你好世界" \
   --translation ja-JP="こんにちは世界"
 ain check
@@ -94,8 +95,9 @@ ain locations
 
 The launcher forwards arguments, stdio, and exit codes for every subcommand
 (`init`, `new-locale`, `add`, `set`, `search`, `update`, `check`, `generate`,
-`missing`, `doctor`, `migrate`, `convert`, `scan`, `locations`, `watch`,
-`status`, `export`, `import`, `completion`, `version`, `help`). See
+`missing`, `doctor`, `migrate`, `convert`, `set-source-locale`, `remove`,
+`edit-source`, `merge`, `scan`, `locations`, `watch`, `status`, `export`,
+`import`, `agent-read`, `completion`, `version`, `help`). See
 [`../cli.md`](../cli.md) for the full CLI reference.
 
 ## JavaScript/TypeScript API

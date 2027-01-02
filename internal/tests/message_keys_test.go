@@ -143,9 +143,9 @@ func TestMessageKeysMatchingSemantics(t *testing.T) {
 		}
 		tags[name] = item.Tag
 	}
-	bareTag := tags["bare_message"]
+	bareTag := tags["default.bare_message"]
 	if bareTag == "" {
-		t.Fatalf("missing derived bare_message key in %+v", tags)
+		t.Fatalf("missing derived default.bare_message key in %+v", tags)
 	}
 	gen := func(name string, opts ai18n.CodegenOptions) map[string]string {
 		t.Helper()
@@ -182,7 +182,7 @@ func TestMessageKeysMatchingSemantics(t *testing.T) {
 	// Exact stable tag matches a keyed message and still outputs its semantic key.
 	equalMap("exact tag of keyed message", gen("tag-keyed", ai18n.CodegenOptions{MessageKeys: tags["core.save"]}), map[string]string{"core.save": "保存"})
 	// Tag fallback filter matches an unkeyed message keyed by tag in output.
-	equalMap("auto-keyed bare message", gen("tag-bare", ai18n.CodegenOptions{MessageKeys: bareTag}), map[string]string{"bare_message": "裸消息"})
+	equalMap("auto-keyed bare message", gen("tag-bare", ai18n.CodegenOptions{MessageKeys: bareTag}), map[string]string{"default.bare_message": "裸消息"})
 	// "*" selects every message in the namespace/scope slice, same as no key filter.
 	star := gen("star", ai18n.CodegenOptions{MessageKeys: "*", MessageNamespace: "core", MessageScope: "frontend"})
 	all := gen("all", ai18n.CodegenOptions{MessageNamespace: "core", MessageScope: "frontend"})
@@ -190,7 +190,7 @@ func TestMessageKeysMatchingSemantics(t *testing.T) {
 	if len(star) != 5 {
 		t.Fatalf("frontend core slice = %+v, want 5 entries (entry.login.title, core.login.submit, core.save, other.dashboard, bare tag)", star)
 	}
-	if _, ok := star["bare_message"]; !ok {
+	if _, ok := star["default.bare_message"]; !ok {
 		t.Fatalf("frontend core slice missing auto-derived bare_message key: %+v", star)
 	}
 	// Columns combine with AND.

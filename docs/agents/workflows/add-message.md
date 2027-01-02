@@ -1,5 +1,8 @@
 # Workflow: agent adds and wires a message
 
+Follow [the i18n conventions](../../conventions.md) and use canonical catalog
+calls—never locale branching, string concatenation, or hardcoded copy.
+
 1. **Check if it exists**
    ```bash
    ain scan                      # see if a hardcoded string is reported
@@ -9,16 +12,28 @@
    locale you can fill; unknown ones stay scaffolded until `check` fails):
    ```bash
    ain add "Thank you" \
+     --key common.thank_you --namespace common \
      --translation zh-CN="谢谢" \
      --translation ja-JP="ありがとう" \
      --translation fr-FR="Merci"
    ```
+   Always pass an explicit hierarchical dotted `--key` (at least two lowercase
+   snake_case segments, e.g. `common.thank_you`; never bare `yes`/`thank_you`).
+   `ain add` rejects invalid explicit keys and tag-targeted batch renames by
+   default (`--allow-legacy-key` or config `strict_keys: false` is only for
+   legacy migration/compatibility); omitting `--key` auto-derives a conforming
+   `default.<source_slug>` key. Existing legacy keys stay readable and
+   `ain check --json`/`ain doctor` report `nonconforming_key_count`/
+   `nonconforming_keys`. Inline JSON batch arguments and `-` stdin work with
+   `--batch-file`.
    The output prints the tag and variable, e.g. for the third message under the
    default seed `ai18n`:
-   `ai18n: added message JehP "Thank you" variable=EN_JehP_thank_you`.
+   `ai18n: added message JehP "Thank you" variable=EN_JehP_common_thank_you`.
 3. **Use the generated variable** instead of a literal:
-   - Go: `i18n.M(i18n.EN_JehP_thank_you)` (then translate at the response
-     boundary with the shared locale catalog).
+   - Go: with `go_output` `MessageKey` variables,
+     `i18n.Translate(locale, i18n.M(i18n.EN_JehP_thank_you))`; with the generic
+     `go` target (`const` strings), pass `i18n.EN_JehP_thank_you` directly to
+     `i18n.Translate(locale, …)`.
    - React/Vue: import `EN_JehP_thank_you` from the generated module and
      pass the tag to `t(tag)`.
 4. **Refresh and verify**

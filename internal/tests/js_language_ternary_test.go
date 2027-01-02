@@ -243,8 +243,8 @@ const allow = lang === 'en' ? 'Allowlisted copy' : t('nav.allow')
 		"${s.replace('}', '')} items",
 		"${fmt('}')} items",
 		"K ${ {a: 1} } items",
-		"K12 \\${literal} and ${name} items",
-		"K11 total \\${amount} items",
+		"K12 ${literal} and ${name} items",
+		"K11 total ${amount} items",
 		"K06 ${value3} y ${a.b} z ${value} w ${a.b} end",
 		"${a.b} and ${a.b} end",
 		"Export default copy",
@@ -310,14 +310,14 @@ const allow = lang === 'en' ? 'Allowlisted copy' : t('nav.allow')
 		!strings.Contains(w.Suggestion, `ain add "{count} 次记录，共 {total} 分钟"`) {
 		t.Fatalf("multi-placeholder suggestion wrong: %+v", w)
 	}
-	if w, ok := got["K12 \\${literal} and ${name} items"]; !ok ||
-		!strings.Contains(w.Suggestion, `ain add "K12 ${literal} and {name} items"`) ||
+	if w, ok := got["K12 ${literal} and ${name} items"]; !ok ||
+		!strings.Contains(w.Suggestion, `ain add "K12 \${literal} and {name} items"`) ||
 		strings.Contains(w.Suggestion, `\\${literal}`) ||
 		!strings.Contains(w.Suggestion, `t("<tag-or-key>", { name: name })`) {
 		t.Fatalf("escaped interpolation suggestion wrong: %+v", w)
 	}
-	if w, ok := got["K11 total \\${amount} items"]; !ok ||
-		!strings.Contains(w.Suggestion, `ain add "K11 total ${amount} items"`) {
+	if w, ok := got["K11 total ${amount} items"]; !ok ||
+		!strings.Contains(w.Suggestion, `ain add "K11 total \${amount} items"`) {
 		t.Fatalf("escaped-only template suggestion wrong: %+v", w)
 	}
 	if w, ok := got["${s.replace('}', '')} items"]; !ok ||

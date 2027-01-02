@@ -376,7 +376,7 @@
     },
     {
       "tag": "aFe4",
-      "source": "14 codegen targets",
+      "source": "14 language targets + 9 runtime/resource targets",
       "key": "readme.feature_codegen_title",
       "description": "README template phrase: readme.feature_codegen_title",
       "namespace": "readme",
@@ -385,7 +385,7 @@
     },
     {
       "tag": "aeyP",
-      "source": "Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift — plus `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` outputs, CSV/TSV tables, and agent templates.",
+      "source": "Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift — plus `apple_strings`, `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` outputs, CSV/TSV tables, and agent templates.",
       "key": "readme.feature_codegen_body",
       "description": "README template phrase: readme.feature_codegen_body",
       "namespace": "readme",
@@ -574,7 +574,7 @@
     },
     {
       "tag": "PH7P",
-      "source": "optional semantic key/context/namespace/scope metadata, atomic batch add, legacy JSON migrate, doctor diagnostics, and whitespace-exact sources.",
+      "source": "hierarchical dotted semantic keys (strictly enforced by `ain add` for new explicit keys and tag-targeted renames; `--allow-legacy-key`/`strict_keys: false` is for legacy migration; omitted `--key` auto-derives `default.\u003csource_slug\u003e`; legacy keys stay readable and `ain doctor`/`check --json` report `nonconforming_key_count`/`nonconforming_keys`), plus optional context/namespace/scope metadata, atomic batch add (file, inline JSON, or `-` stdin), legacy JSON migrate, doctor diagnostics, and whitespace-exact sources.",
       "key": "readme.extra_scale_body",
       "description": "README template phrase: readme.extra_scale_body",
       "namespace": "readme",
@@ -727,7 +727,7 @@
     },
     {
       "tag": "3rPj",
-      "source": "Not yet validated on real projects — reports welcome.",
+      "source": "Not yet validated on real projects except a scratch-copy Swift 6 macOS/AppKit validation from a real project: generated `I18n.swift` compiled and locale switching, interpolation, `ain scan`, and `frontend_source_dirs` worked; reports welcome.",
       "key": "readme.other_validation",
       "description": "README template phrase: readme.other_validation",
       "namespace": "readme",

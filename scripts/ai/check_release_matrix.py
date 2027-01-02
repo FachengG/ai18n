@@ -161,8 +161,20 @@ def check_channel_readmes() -> None:
         fail("release.yml: single-job release workflow must use `make dist` for channel README packaging")
     if 'cp LICENSE README.md "$pkg/"' in makefile or 'cp LICENSE README.md "$pkg/"' in workflow:
         fail("release packaging still copies the root README into release archives")
+    if 'cp LICENSE THIRD_PARTY_NOTICES.md "$$pkg/"' not in makefile:
+        fail("Makefile: release archives must bundle LICENSE and THIRD_PARTY_NOTICES.md")
     if 'cp npm/index.mjs npm/index.d.ts npm/README.md "$STAGE/"' not in npm_script:
         fail("npm packaging must bundle npm/README.md")
+    if 'cp LICENSE THIRD_PARTY_NOTICES.md "$STAGE/"' not in npm_script:
+        fail("npm packaging must bundle LICENSE and THIRD_PARTY_NOTICES.md")
+    notices_path = ROOT / "THIRD_PARTY_NOTICES.md"
+    if not notices_path.is_file() or notices_path.stat().st_size < 1024:
+        fail("THIRD_PARTY_NOTICES.md is missing or empty")
+    else:
+        notices = notices_path.read_text()
+        for marker in ("github.com/FachengG/handyid", "github.com/mozillazg/go-unidecode", "modernc.org/sqlite", "Vendored esbuild parser", "Go standard library"):
+            if marker not in notices:
+                fail(f"THIRD_PARTY_NOTICES.md is missing required component {marker!r}")
     gh_readme = (ROOT / "docs/install/github-releases.md").read_text()
     for line in gh_readme.splitlines():
         if "](" in line and not line.strip().startswith("```"):
@@ -184,6 +196,10 @@ def check_release_version() -> str:
         version = str(package.get("version", "")).strip()
         if not re.fullmatch(r"\d+\.\d+\.\d+", version):
             fail(f"npm/package.json: missing or invalid version {version!r} (expected x.y.z)")
+        published = package.get("files", [])
+        for required in ("LICENSE", "THIRD_PARTY_NOTICES.md"):
+            if required not in published:
+                fail(f"npm/package.json: files must include {required}")
 
     changelog_path = ROOT / "docs/CHANGELOG.md"
     try:

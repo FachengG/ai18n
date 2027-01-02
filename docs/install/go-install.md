@@ -36,7 +36,7 @@ go install -ldflags "-s -w -X main.Version=$(git describe --tags --always)" ./cm
 
 ```bash
 ain init --source-locale en-US
-ain add "Hello World" --translation zh-CN="你好世界"
+ain add "Hello World" --key common.hello_world --translation zh-CN="你好世界"
 ain update
 ain check
 ain export translations.csv

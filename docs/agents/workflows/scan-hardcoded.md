@@ -1,5 +1,16 @@
 # Workflow: scanner -> AI triage -> `ain check`
 
+0. Follow [`docs/conventions.md`](../../conventions.md) first: copy reads from the
+   catalog via generated constants/semantic keys (`t`/`Translate`/`I18n.t`),
+   never locale branches or string concatenation. The scanner covers the
+   canonical patterns in [technical.md](../../technical.md); when review finds
+   hardcoded copy in an exotic/unsupported shape, refactor it to the canonical
+   call—do not suppress genuine UI copy with `ai18n-ignore` or rely on scan
+   silence as proof. When adding catalog copy, always pass an explicit dotted
+   hierarchical `--key` (for example `default_language.yes`, never bare `yes`);
+   invalid explicit keys are rejected by default and scanner `ain add`
+   suggestions remain shell-runnable because omitting `--key` auto-derives a
+   conforming `default.<source_slug>` key.
 1. Scan:
    ```bash
    ain scan                 # human summary, exit 0 for warnings, 1 for reported errors
@@ -17,13 +28,19 @@
    - **error** (`raw_i18n_literal`): replace `i18n.M("literal")` with a generated
      `i18n.EN_DrFj_hello_world`-style variable (`EN_<UNID>_<slug>`; run `ain add` if missing).
    - **warning** (`jsx_text`, `jsx_attribute`, `js_string_assignment`,
-     `js_dialog`, `js_toast_message`, `js_language_ternary`, `js_language_map`, `js_language_branch`, `go_error_text`,
+     `js_dialog`, `js_toast_message`, `js_language_ternary`, `js_language_map`, `js_language_branch`, `js_parse_error`, `go_error_text`,
      `go_http_error`, `go_response_message`, `go_html_template`,
      `python_error_text`, `python_http_error`, `python_response_message`,
      `swift_ui_string`, `swift_ui_property`, `swift_i18n_literal`,
      `swift_localized_error_text`, `swift_interpolated_string`,
      `swift_multiline_string`):
-     decide whether it is user-facing. If yes, add it to ai18n with translations.
+     decide whether it is user-facing. If yes, add it to ai18n with an explicit
+     dotted `--key` and translations (`ain add` scanner suggestions are starting
+     points; add `--key <domain>.<purpose>` when applying them).
+     Unparseable JS/TS/JSX/TSX/Vue units (including malformed/unterminated
+     mustaches) yield a suppressible `js_parse_error` warning (suppress with `scan_ignore_kinds: [js_parse_error]`,
+     `scan_allowlist`, or ignore markers/paths) instead of copy findings for that
+     unit; other valid units in the same Vue file can still report findings.
      `js_language_ternary` reports direct hardcoded user-facing literals in
      either branch of language-condition ternaries (including nested-ternary
      branches; non-interpolated backtick template literals are reported as
@@ -32,9 +49,9 @@
      (`${count}` -> `{count}` reserving names so `${value}` stays `{value}`;
      complex expressions -> `value`/`value2` skipping reserved names;
      duplicates share one placeholder; `${...}` with `}` inside
-     strings/objects/nested templates is scanned; escapes are unescaped,
-     `\${literal}` -> `${literal}`, and escaped-only `\${...}` text is literal
-     copy) suggesting `ain add "<source with {placeholder} tokens>"` and
+     strings/objects/nested templates is scanned; escapes are decoded in finding
+     text and suggestions, `\${literal}` -> `${literal}`, and escaped-only
+     `\${...}` text is literal copy) suggesting `ain add "<source with {placeholder} tokens>"` and
      `t("<tag-or-key>", { name: expr })`, while interpolation-only
      `${name}` templates and parenthesized single branch literals are skipped;
      `${...}` interpolations inside template literals are recursively scanned;
@@ -122,7 +139,16 @@
      class tokens such as `page-title`, `dir-rtl`, and `step-by-step` are
      reported), and non-language ternaries are skipped;
      JSX/Vue text nodes and
-     `<pre>`/`<code>` code samples are skipped for this rule. Treat a literal
+     `<pre>`/`<code>` code samples are skipped for copy findings (executable
+     mustache/bound expressions inside them still count for frontend key usage).
+     Further scanner details: Vue `v-for`/slot locals shadow setup bindings only
+     inside their element subtree (destructuring defaults evaluate outside),
+     escaped static template segments and multi-declarator/static-template/
+     escaped-string `const` initializers narrow dynamic keys, interpolation-only
+     Vue template wrappers descend to literal-only ternary branches,
+     concatenated lowercase identifier fragments (`row-`, `-suffix`) are
+     filtered, and health/fitness or compound units plus `mL`/`dL`/`mmHg` are
+     filtered while `HR`/`Mi`/`ML` stay copy. Treat a literal
      branch as a primary-language bypass: keep the language condition only if
      it selects catalog keys/locales, and call `t(...)` in both branches instead
      of hardcoding one language. Interpolated template branches need the
@@ -251,7 +277,8 @@
    ```bash
    ain update && ain check && ain scan --strict
    ```
-4. The scanner is heuristic and best-effort; `ain check` remains the final
+4. The scanner is rule-based and best-effort (parser-backed AST rules for
+   JS/TS/JSX/TSX/Vue; heuristic rules for Go/Python/Swift); `ain check` remains the final
    fail-closed gate for catalog integrity, locations, generated files, format
    verbs, and `{placeholders}`. `ain update` incrementally refreshes the
    SQLite index (matching size and nanosecond mtime reuse stored rows without

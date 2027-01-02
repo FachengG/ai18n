@@ -229,7 +229,7 @@ enum Helpers {
     }
 
     static func brandTagline() -> String {
-        return "Nova keeps work calm"
+        return "MyApp keeps work calm"
     }
 
     static func formatStamp() -> String {
@@ -266,8 +266,8 @@ enum Helpers {
 		got[warning.Text] = warning
 	}
 	for text, helper := range map[string]string{
-		"Tail of log complete": "tailOfLog",
-		"Nova keeps work calm": "brandTagline",
+		"Tail of log complete":  "tailOfLog",
+		"MyApp keeps work calm": "brandTagline",
 	} {
 		warning, ok := got[text]
 		if !ok {
@@ -465,7 +465,7 @@ func TestSwiftHelperTokenFalsePositiveRegressions(t *testing.T) {
 	source := `import Foundation
 
 func touchIDReason(_ action: String) -> String {
-    let name = "Nova"
+    let name = "MyApp"
     return I18n.t(Messages.EN_55Ja_macapp_touchid_reason_with_user, ["name": name, "action": action])
 }
 
@@ -486,11 +486,11 @@ func locationAuthorizationKey() -> String {
     }
 }
 
-func brandTagline() -> String { return "Nova" }
+func brandTagline() -> String { return "MyApp" }
 func tailOfLog() -> String { return "last log line" }
 
 func use() {
-    _ = touchIDReason(I18n.t(Messages.EN_T7F3_macapp_touchid_reason_enable, ["brand": "Nova"]))
+    _ = touchIDReason(I18n.t(Messages.EN_T7F3_macapp_touchid_reason_enable, ["brand": "MyApp"]))
 }
 `
 	libWriteFile(t, filepath.Join(root, "macapp", "Sources", "Helper.swift"), source)
@@ -519,7 +519,7 @@ func use() {
 	}
 	foundBrand, foundTail := false, false
 	for _, w := range report.Warnings {
-		if w.Text == "Nova" {
+		if w.Text == "MyApp" {
 			foundBrand = true
 		}
 		if w.Text == "last log line" {

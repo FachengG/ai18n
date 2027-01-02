@@ -35,7 +35,7 @@
 - **검증 가능** — 실패 시 차단하는 ain check; 남은 하드코딩을 찾는 ain scan.
 - **사람이 검토하도록 설계** — 원문, 번역, 생성 인터페이스, 사용 위치를 한곳에서 확인.
 - **모든 언어를 동등하게** — 모든 BCP-47 locale, 기본 대상 언어 없음; 가독성 있는 Unicode/병음 식별자와 locale_codes 재정의.
-- **14개 코드 생성 대상** — Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift 14개 언어 — 그리고 `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` 출력, CSV/TSV 테이블, 에이전트 템플릿.
+- **14개 언어 대상 + 9개 런타임/리소스 대상** — Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift — 그리고 `apple_strings`, `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` 출력, CSV/TSV 테이블, 에이전트 템플릿.
 - **실제 워크플로에 적합** — YAML/JSON 설정, 증분 SQLite 위치 인덱스, 이식성 있는 메타데이터 폴링 watch, gitignore 스타일 무시 규칙, 단일 정적 CLI.
 
 설계와 기술 세부 사항: [`docs/design.md`](../design.md) ([English](../design.md) · [简体中文](../design.zh-CN.md) · [日本語](../design.ja.md) · [한국어](../design.ko.md) · [Español](../design.es.md)) · [`docs/technical.md`](../technical.md).
@@ -56,7 +56,7 @@ Linux와 macOS는 검증되었습니다. Windows 바이너리는 게시되지만
 ```bash
 # ain은 ai18n의 약어로, 빠르고 편하게 입력하기 위한 명칭입니다.
 ain init --source-locale en-US
-ain add "Hello World" --translation zh-CN="你好世界"
+ain add "Hello World" --key common.hello_world --translation zh-CN="你好世界"
 ain check
 ain update      # 참조 위치, SQLite 인덱스, 생성 파일 갱신
 ain locations   # 정확한 file:line + 바이트 오프셋
@@ -67,7 +67,7 @@ ain export translations.csv   # 선택: 테이블 왕복
 
 관련 문서: [`docs/TUTORIAL.md`](../TUTORIAL.md) · [`docs/cli.md`](../cli.md) · [`docs/configuration.md`](../configuration.md) · [`docs/codegen.md`](../codegen.md)
 
-- **대규모 및 레거시 마이그레이션 지원** — 선택적 의미 키 key/context/namespace/scope 메타데이터, 원자적 배치 추가, 레거시 JSON migrate, doctor 진단, 공백을 그대로 보존하는 원문.
+- **대규모 및 레거시 마이그레이션 지원** — 계층형 점 표기 시맨틱 key(`ain add`는 새 명시적 key와 tag 대상 이름 변경을 엄격히 검증하며 `--allow-legacy-key`/`strict_keys: false`는 레거시 마이그레이션 전용; `--key` 생략 시 `default.<source_slug>` 자동 생성, 기존 레거시 key는 읽을 수 있고 `ain doctor`/`check --json`이 `nonconforming_key_count`/`nonconforming_keys` 보고), 선택적 context/namespace/scope 메타데이터, 원자적 배치 추가(파일·인라인 JSON·`-` 표준 입력), 레거시 JSON migrate, doctor 진단, 공백을 그대로 보존하는 원문.
 
 - **프로덕션용 생성 런타임** — 카탈로그 embed와 scope 필터 뷰를 제공하는 go_runtime, macOS/AppKit 앱용 자체 포함 Swift runtime(Swift 코드 리터럴 및 내장 `apple_strings` 대상의 `Localizable.strings`/`InfoPlist.strings` 지원), 반응형 Vue runtime + I18nT, namespace_manifest, 프런트엔드 사용 스캔, 설정 가능한 플레이스홀더 순서, 생성물 출처 헤더.
 
@@ -80,7 +80,7 @@ ain export translations.csv   # 선택: 테이블 왕복
 | **Vue 3 + Go** | `vue`, `go` | [`examples/vue/`](../../examples/vue/README.md) (CI) | **Vue 3 + Go 프로젝트 2곳에서 실제 운영 중**: 전체 카탈로그 마이그레이션을 효율적으로 완료했으며, Vue + Go 런타임/코드 생성과 `ain check`/`scan`/`update` 게이트를 실제 카탈로그에서 운영합니다. |
 | **React + Python** (Flask / FastAPI / Django 어댑터) | `react`, `python` | [`examples/react/`](../../examples/react/README.md) (CI) | 외부 프로젝트 검증 전. |
 | **Angular + JavaScript/Node.js** | `angular`, `javascript`, `typescript` | [`examples/angular/`](../../examples/angular/README.md) (CI) | 외부 프로젝트 검증 전. |
-| **기타 지원 조합** (Go 백엔드 + React/Vue/Angular; Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin/Swift 코드 생성 + 지원 프런트엔드) | 23개 대상 전체 | 단위/코드 생성 테스트 | 실제 프로젝트 검증 전 — 제보 환영. |
+| **기타 지원 조합** (Go 백엔드 + React/Vue/Angular; Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin/Swift 코드 생성 + 지원 프런트엔드) | 23개 대상 전체 | 단위/코드 생성 테스트 | 실제 프로젝트 검증 전(실제 프로젝트의 Swift 6 macOS/AppKit 앱 스크래치 복사본 검증만 수행: 생성된 `I18n.swift` 컴파일 성공, 언어 전환·보간·`ain scan`·`frontend_source_dirs` 동작) — 제보 환영. |
 
 레거시 카탈로그 마이그레이션은 AI 에이전트 지원 워크플로와 잘 맞습니다. ai18n의 결정적 카탈로그, 검증, fail-closed 검사 덕분에 에이전트 주도 마이그레이션을 빠르고 안정적으로 진행할 수 있습니다. Vue 3 + Go는 효율적으로 엔드투엔드 마이그레이션을 완료했습니다(실제 프로젝트 2곳). 다른 스택 조합은 검증 완료로 표시하기 전에 더 많은 실제 프로젝트 데이터 포인트가 필요합니다.
 

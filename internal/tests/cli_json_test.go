@@ -78,7 +78,7 @@ func TestCLIJSONInitAndNewLocale(t *testing.T) {
 		t.Fatalf("custom seed report = %v", customReport)
 	}
 
-	cliRunOK(t, root, "", "add", "Save changes", "--key", "save_changes", "--json")
+	cliRunOK(t, root, "", "add", "Save changes", "--key", "save_changes", "--allow-legacy-key", "--json")
 	localeRes := cliRunOK(t, root, "", "new-locale", "ja-JP", "--json")
 	if localeRes.Stderr != "" {
 		t.Fatalf("new-locale --json stderr = %q", localeRes.Stderr)
@@ -103,7 +103,7 @@ func TestCLIJSONWorkflow(t *testing.T) {
 	root := t.TempDir()
 	cliRunOK(t, root, "", "init", "--source-locale", "en-US", "--locale-format", "i18n", "--locale-layout", "bundle", "--json")
 
-	addRes := cliRunOK(t, root, "", "add", "Save changes", "--key", "save_changes", "--json")
+	addRes := cliRunOK(t, root, "", "add", "Save changes", "--key", "save_changes", "--allow-legacy-key", "--json")
 	addReport := decodeJSONObject(t, addRes.Stdout)
 	tag, _ := addReport["tag"].(string)
 	if tag == "" || addReport["source"] != "Save changes" || addReport["key"] != "save_changes" {
@@ -264,8 +264,8 @@ func TestCLIJSONVersionAndHelp(t *testing.T) {
 		t.Fatalf("help --json root fields = %v", helpReport)
 	}
 	commands, ok := helpReport["commands"].([]any)
-	if !ok || len(commands) != 25 {
-		t.Fatalf("help --json commands len = %d, want 25", len(commands))
+	if !ok || len(commands) != 26 {
+		t.Fatalf("help --json commands len = %d, want 26", len(commands))
 	}
 	if examples, ok := helpReport["examples"].([]any); !ok || len(examples) == 0 {
 		t.Fatalf("help --json examples = %v", helpReport["examples"])

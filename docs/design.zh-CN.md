@@ -35,18 +35,24 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON 或 
   Java/C#/Ruby/Kotlin/Swift)
 ```
 
-- **`internal/core/catalog.go`**：manifest/locale 管理、确定性 tag codec、变量命名、校验、Go AST 使用扫描。
-- **`internal/core/tools.go`**：严格 JSON/YAML 配置（默认布局 `backend/i18n`）、CSV/TSV 表格往返、14 个目标及运行时/模板的代码生成。
-- **`internal/core/scan.go`**：硬编码文案扫描器（错误与警告分级）。
-- **`internal/core/frontend.go`**：`frontend_source_dirs` 前端使用/未知引用扫描器。
-- **`internal/core/backfill.go`**：确定性自动语义 key 回填。
-- **`internal/core/comments.go`**：全语言 `Translations:` 生成注释格式化。
-- **`internal/core/order.go`**：确定性 SHA-256 乱序输出。
-- **`internal/core/retag_hint.go`**：失效生成变量重定向候选提示。
-- **`internal/core/doctor.go`**：只读 `ain doctor` 诊断。
-- **`internal/core/ignore.go`**：共享的类 gitignore 忽略匹配器。
-- **`internal/core/locations.go` / `internal/core/locations_db.go`**：增量 SQLite 位置索引。
-- **`internal/core/watch.go`**：元数据轮询 watcher。
+- **`internal/catalog/catalog.go`**：manifest/locale 管理、确定性 tag codec、变量命名、校验、Go AST 使用扫描。
+- **`internal/catalog/tools.go`**：CSV/TSV 表格往返，以及 23 个代码生成目标（14 个语言目标 + Apple strings 与运行时/模板目标）。
+- **`internal/catalog/scan.go`**：硬编码文案扫描器编排（错误与警告分级）。
+- **`internal/scan/`**：基于解析器的 JS/TS/JSX/TSX/Vue 引擎（随仓库内置的 esbuild 解析器，位于 `internal/thirdparty/esbuild/`，经 `jsparse` 适配；Vue SFC 切分、规则注册表 `rules.go`、测试语料与确定性规则元数据）。
+- **`internal/codegen/`**：代码生成目标注册表与内嵌运行时模板（`templates/*.tmpl`）；目标元数据与模板位于此处，渲染仍在 `internal/catalog`。
+- **`internal/naming/`**：轻量 tag codec、locale 标识与生成变量命名（WASM 桥共用）。
+- **`internal/config/`**：严格项目配置模型、校验与 JSON/YAML 读写。
+- **`internal/index/`**：位置索引类型、SQLite 查询辅助与 watch 间隔校验。
+- **`internal/doctor/`**：doctor 报告类型与只读 seed/版本/目标诊断辅助。
+- **`internal/catalog/frontend.go`**：`frontend_source_dirs` 前端使用/未知引用扫描器。
+- **`internal/catalog/backfill.go`**：确定性自动语义 key 回填。
+- **`internal/catalog/comments.go`**：全语言 `Translations:` 生成注释格式化。
+- **`internal/catalog/order.go`**：确定性 SHA-256 乱序输出。
+- **`internal/catalog/retag_hint.go`**：失效生成变量重定向候选提示。
+- **`internal/catalog/doctor.go`**：只读 `ain doctor` 诊断。
+- **`internal/catalog/ignore.go`**：共享的类 gitignore 忽略匹配器。
+- **`internal/catalog/locations.go` / `internal/catalog/locations_db.go`**：增量 SQLite 位置索引。
+- **`internal/catalog/watch.go`**：元数据轮询 watcher。
 - **`cmd/ain`**：CLI；**`cmd/ai18n-wasm/` + `npm/`**：WebAssembly 桥与 npm 渠道.
 - **`internal/localeid`**：内置语言子标签 → 标识符代码表。
 
@@ -66,8 +72,8 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON 或 
 
 ## 扫描器与代码生成
 
-- **扫描器：** `ain scan` 将原始 `i18n.M("literal")` 报为错误，将启发式检测到的硬编码 UI/错误文案报为警告；支持 `ai18n-ignore` / `ai18n-ignore-file`、共享忽略规则和 `--strict`。会遮蔽 HTML/JSX `<code>`/`<pre>` 内部文本；跳过 `package` 子句前带标准 `// Code generated ... DO NOT EDIT.` 头的 Go 文件；JSX/Vue 文本或字符串属性中的日期时间占位符 token 不会报告。
-- **代码生成：** 14 个语言目标（`go`、`python`、`javascript`/`js`、`typescript`/`ts`、`react`、`vue`、`angular`、`rust`、`php`、`java`、`csharp`、`ruby`、`kotlin`、`swift`）以及运行时/模板目标（`go_runtime`、`namespace_manifest`、`key_map`、`locale_json`、`locale_json_keyed`、`vue_runtime`、`markdown`/`template`）生成原生常量与运行时辅助（Go 的 `MessageKey`、React 的 `I18nProvider`/`useI18n`、Vue 的 `createI18n`/`provideI18n`/`useI18n`/`createReactiveI18n`、Angular 的 `@Injectable` `I18nService` 等）。支持 `message_namespace`/`message_scope`/`message_keys`/`message_keys_file` 过滤；配置的目标会在 `add`/`set`/`update`/`generate` 时刷新，并在 check 中检查是否过期。生成消息注释包含全语言 `Translations:` 列表；`.i18n` 元数据注释默认 `compact`（每个带元数据条目一行；`duplicates` 是 `compact` 的兼容别名）；目录派生输出使用跨语言/目标一致的确定性 SHA-256 乱序顺序。
+- **扫描器：** `ain scan` 将原始 `i18n.M("literal")` 报为错误，将基于规则检测到的硬编码 UI/错误文案报为警告（JS/TS/JSX/TSX/Vue 使用基于解析器的 AST 规则；Go/Python/Swift 使用启发式正则/词法规则）；支持 `ai18n-ignore` / `ai18n-ignore-file`、共享忽略规则和 `--strict`。会遮蔽 HTML/JSX `<code>`/`<pre>` 内部文本；跳过 `package` 子句前带标准 `// Code generated ... DO NOT EDIT.` 头的 Go 文件；JSX/Vue 文本或字符串属性中的日期时间占位符 token 不会报告。
+- **代码生成：** 14 个语言目标（`go`、`python`、`javascript`/`js`、`typescript`/`ts`、`react`、`vue`、`angular`、`rust`、`php`、`java`、`csharp`、`ruby`、`kotlin`、`swift`）以及运行时/资源目标（`apple_strings`、`go_runtime`、`namespace_manifest`、`key_map`、`locale_json`、`locale_json_keyed`、`vue_runtime`、`markdown`/`template`）生成原生常量与运行时辅助（Go 的 `MessageKey`、React 的 `I18nProvider`/`useI18n`、Vue 的 `createI18n`/`provideI18n`/`useI18n`/`createReactiveI18n`、Angular 的 `@Injectable` `I18nService` 等）。支持 `message_namespace`/`message_scope`/`message_keys`/`message_keys_file` 过滤；配置的目标会在 `add`/`set`/`update`/`generate` 时刷新，并在 check 中检查是否过期。生成消息注释包含全语言 `Translations:` 列表；`.i18n` 元数据注释默认 `compact`（每个带元数据条目一行；`duplicates` 是 `compact` 的兼容别名）；目录派生输出使用跨语言/目标一致的确定性 SHA-256 乱序顺序。
 - **翻译表格：** `export`/`import` CSV/TSV，原子校验，适配电子表格或 AI agent 工作流，保留 tag 与占位符。
 
 ## 语义元数据、批量迁移与诊断

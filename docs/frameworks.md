@@ -1,8 +1,10 @@
 # Framework integration guide
 
 `ai18n` is framework-agnostic: one catalog and one `ain check` gate cover all
-of these stacks. This guide shows the practical wiring for mainstream Go,
-Python, Node, Swift/macOS, and frontend frameworks. For runtime Q&A (interpolation, plurals,
+of these stacks. Normative writing/placement rules for every supported
+language and framework live in [conventions.md](conventions.md); this guide
+shows the practical wiring for mainstream Go, Python, Node, Swift/macOS, and
+frontend frameworks. For runtime Q&A (interpolation, plurals,
 dates, SSR/hydration, missing translations, shared backend errors) see
 [faq.md](faq.md); for the complete cross-stack reference glue see
 [integration.md](integration.md).
@@ -14,9 +16,9 @@ Add the targets to `.ai18n.json` / `ai18n.yaml` (auto-discovered) and run
 
 ```yaml
 generate:
-  - language: go
+  - language: go_runtime
     package: i18n
-    output: backend/i18n/messages_gen.go
+    output: backend/i18n/runtime_gen.go
   - language: python
     output: app/i18n/messages.py
   - language: typescript
@@ -33,9 +35,12 @@ generate:
     message_scope: shared
 ```
 
-Every target emits the same stable tag constants (for example
-`EN_JehP_thank_you = "JehP"` / Go `EN_JehP_thank_you`),
-so every framework resolves the same tag against the same `locales/*.json`.
+Every language target emits the same stable tag constants (for example
+`EN_JehP_thank_you = "JehP"` / Go `EN_JehP_thank_you`), while runtime/resource
+targets (`go_runtime`, `vue_runtime`, `locale_json`/`locale_json_keyed`,
+`key_map`, `namespace_manifest`, `apple_strings`, `markdown`/`template`)
+provide shared runtime helpers or locale/resource metadata, so every framework
+resolves the same tag against the same `locales/*.json`.
 Generated identifier slugs are capped at 8 words / 64 runes, and auto-derived
 semantic key slugs are bounded by `key_max_length` (`8..64` when set; `0`/omitted selects the default 64);
 explicit `--key` values are never truncated. Prefer short semantic keys (`--key`)
@@ -174,14 +179,17 @@ user-facing ones as `swift_multiline_string`.
 
 ### Shared Go runtime (all Go frameworks)
 
-The Go backend runtime in
+Generate the shared Go runtime with the `go_runtime` target (for example
+`backend/i18n/runtime_gen.go` in the same package as the default
+`go_output` `messages_gen.go`); it supplies `MessageKey`/`M`, `Normalize` and
+`Translate` helpers alongside the generated constants. Alternatively, for a
+handwritten runtime, copy
 [`examples/vue/backend/i18n/i18n.go`](../examples/vue/backend/i18n/i18n.go)
-embeds `manifest.json` + `locales/*.json`, exposes `MessageKey`/`M`,
-`Normalize(locale)` and `Translate(locale, source)`. Copy that glue into your
-`backend/i18n` package next to the generated `messages_gen.go` (or your own
-package name configured with `go_output`). Locale selection reads
-`Accept-Language` or an account setting and normalizes it; unknown locales fall
-back to the primary locale.
+into your `backend/i18n` package next to `messages_gen.go` and omit
+`go_runtime`—copying that glue alongside generated `runtime_gen.go` would
+duplicate package-level symbols such as `MessageKey` and `Translate`.
+Locale selection reads `Accept-Language` or an account setting and normalizes
+it; unknown locales fall back to the primary locale.
 
 ```go
 import "example.com/app/backend/i18n"
@@ -599,7 +607,7 @@ JavaScript guidance derived from simple identifier interpolations (`${count}`,
 `{value}` even when a complex expression appears earlier; complex expressions
 use `value`/`value2` skipping reserved names; duplicate expressions share one
 placeholder; `${...}` with `}` inside strings/objects/nested templates is
-scanned correctly; escapes are unescaped in suggestions/samples,
+scanned correctly; escapes are decoded in finding text and suggestions/samples,
 `\${literal}` -> `${literal}`, and escaped-only `\${...}` text is treated as
 literal copy; literal braces in such a sample still match catalog placeholder
 syntax, so edit the sample if they are literal text), suggesting `ain add "<source with {placeholder} tokens>"`
@@ -706,9 +714,25 @@ router app, call `configure` when the active locale changes; use
 `TransferState`/server-provided locale for Angular Universal SSR so server and
 client render the same language.
 
-**Frontend validation:** add `frontend_source_dirs` (for example
+**Frontend validation:** see [`coding-i18n.md`](coding-i18n.md) for the
+practical coding quick reference and project vocabulary extension settings.
+Add `frontend_source_dirs` (for example
 `frontend/src`) so `ain check` verifies generated identifiers and semantic
-calls and marks dynamic metadata keys used. Built-in frontend skips are only
+calls and marks dynamic metadata keys used. Template-interpolation expressions
+are scanned recursively; bounded template-literal/simple `+` concatenation
+dynamic key prefixes (including parenthesized operands/groups, single-character
+static segments, helper returns, and Vue template expressions) protect matching
+catalog keys, narrowed by inline literal-union annotations, unannotated `const`
+literal/ternary initializers, and literal-only ternaries (`let`/`var`/typed
+non-literal initializers, `defineProps`/`ref` generics, type aliases,
+cross-file/optional annotations, and mixed ternaries fall back to the full
+static-segment wildcard, which also protects dead keys under that prefix).
+Runtime-prefix helpers such as `knownKey(prefix, value)` are opaque and protect
+no keys even when call sites pass literal prefixes—refactor them to inline
+bounded templates or an explicit key map. Vue template prose, HTML comments,
+static text/attributes inside `<pre>`/`<code>` samples, and `v-pre` subtrees do not protect dynamic keys (executable mustache/bound expressions inside `<pre>`/`<code>` still count as usage);
+static template attributes protect only exact known semantic-key metadata
+literals (for example `I18nT keypath="..."`), not dynamic prefixes. Built-in frontend skips are only
 test/build/vendor/output directories plus dot directories, so application
 folders such as `web/src/rpc` and `web/src/db` are scanned; add base names with
 `frontend_skip_dirs` (doctor warns if a configured skip hides frontend sources).
@@ -729,7 +753,11 @@ and language-branch object literals/objects (add values to the catalog and
 select with `t(...)`), and
 `js_language_branch` warnings for language-conditioned switch/if returns,
 braced and unbraced single-statement assignment/declaration branches (including single-letter identifier subjects (including parameters))
-and logical `&&`/`||` fallbacks (add values to the catalog and call `t(...)`).
+and logical `&&`/`||` fallbacks (add values to the catalog and call `t(...)`),
+and `jsx_attribute`/`jsx_text` warnings for literal-only rendered copy (including
+literal-only ternaries) in Vue copy-like bound attributes and `{{ ... }}`
+interpolations (technical `:id`/`:class`/`:key` attributes, `t(...)` calls,
+and generated constants stay silent).
 Generated gRPC
 `*_connect.ts`/`.js`/`.mjs`/`.cjs` files are skipped like
 `*_pb.ts`/`.js`; exclude other generated trees (for example
@@ -763,11 +791,11 @@ them in those targets (`scripts/ai/example_matrix.sh`).
 ## Migrating an existing catalog
 
 1. For an existing tagged ai18n catalog, run `ain convert --to i18n --layout bundle --seed <legacy-seed> --strip-tag-prefix m_ --replace --rename-map rename-map.json` (omit flags that do not apply). It preserves comments and values, updates config/outputs, and writes old-tag -> new-tag/new-variable mappings for codemods.
-2. Export/convert legacy key -> text catalogs to nested JSON (`{"ui":{"login":{"submit":"Sign in"}}}`) or leaf objects with `source`, `translations`, and optional `key`/`strings_key`/`usage`/`context`/`description`/`namespace`/`scope` (or NDJSON for `ain add --batch-file`).
+2. Export/convert legacy key -> text catalogs to nested JSON (`{"ui":{"login":{"submit":"Sign in"}}}`) for `ain migrate`—which derives dotted keys from JSON paths and accepts existing legacy keys without `--allow-legacy-key`—or leaf objects with `source`, `translations`, and optional `key`/`strings_key`/`usage`/`context`/`description`/`namespace`/`scope` (or JS array/object/NDJSON inline/file/stdin input for `ain add --batch-file`, where new/renamed explicit keys are strict-validated).
 3. Preview with `ain migrate legacy.json --dry-run --json`. The report includes `mappings` (semantic key -> tag/variable) and `source_collisions` (duplicate-source groups plus per-locale differing translation values). No collision is silently discarded: distinct keys keep distinct tags and translations.
 4. Import with `ain migrate legacy.json --namespace <name> --scope frontend` (or `--namespace-from mapping.json` for per-module namespace globs and `--mapping-out migration-map.json` for a ready-to-use mapping file). Reruns reuse keys+source and are idempotent.
 5. For reordered named placeholders (for example `{month}/{day}/{year}` → `{year}-{month}-{day}`), set `placeholder_order: any` in config; counts and placeholder names are still strictly validated. Translation errors name the key/source and locale.
-6. Add `frontend_source_dirs` so `ain check` verifies generated frontend identifiers and semantic calls; exact known semantic keys in metadata string literals, ternary branches, and Vue bound-attribute expressions count as dynamic usage, and `unused_threshold`/`--max-unused` can gate dead entries. Built-in frontend skips cover only test/build/vendor/output directories plus dot dirs (application folders like `web/src/rpc`/`web/src/db` are scanned); add base names with `frontend_skip_dirs`, skip generated `*_connect.ts`/`.js`/`.mjs`/`.cjs` like `*_pb`, and exclude generated trees such as `web/src/grpc/gen/**` with `ignore` (shared by frontend scanning and `ain scan`) or `scan_ignore` (`ain scan` only), both supporting trailing `/**`, or base-name/one-level `generated_file_patterns` `path.Match` globs (`*` does not cross `/`). When web or Swift targets are configured, static frontend references are validated against the union of messages included by those targets (for example a shared message excluded from every web target fails web Check while Swift usage stays valid); excluded dynamic-key literals do not violate and do not mark messages used. Use `ain doctor` before/after migration (non-fatal `warnings` flag non-`apple_strings` target output directories outside `scan_dirs`/`frontend_source_dirs`/`go_source_dirs`, `frontend_skip_dirs` hiding frontend sources, runtime codegen targets (including `go-runtime`/`vue-runtime` aliases and built-in `go_output`) that include `usage: resource` messages (`generate target <lang> (<output>) includes N usage=resource message(s) (<tags>); resource-only messages usually belong in resource targets such as apple_strings — use a dedicated namespace or message_namespace/message_scope/message_keys filters to keep them out of runtime output`; resource/data targets `apple_strings`, `markdown`, `template`, `locale_json`, `locale_json_keyed`, `namespace_manifest`, and `key_map` do not trigger it), unused-message pruning guidance, and tombstoned manifests whose pinned `generated_version` is older than `1.2.0`). Messages with `usage: resource` and messages selected by `apple_strings` targets are excluded from unused warnings; `apple_strings` targets are excluded from coverage warnings (`macapp/Resources` does not need to be in `scan_dirs`/`frontend_source_dirs`).
-7. Follow-up maintenance: `ain set-source-locale <locale>` (`ain convert --promote-locale <locale>` alias) promotes an existing locale to source; `ain edit-source --key <key> --source "<text>" [--strings-key <key>] [--usage <usage>]` updates source text, an Apple `.strings` key override, and/or `usage` (`resource`, or empty to clear) preserving the tag, with reports adding `old_usage`/`new_usage`/`usage_changed`; `ain remove <tag|key> [--keep-slots]` removes a message and reports tag/variable remapping after slot compaction, while `--keep-slots` tombstones the slot in `removed_slots` so no remaining tag/variable changes; `ain remove --prune-unused [--compact] --dry-run` removes all messages reported unused by Check in one batch (stable tombstones are the default; inspect `unused_tags`/`unused_keys` in `ain check --json` first; messages with `usage: resource` and messages selected by configured `apple_strings` targets are treated as used and protected from pruning; manifests with tombstones are written as `schema_version: 2`, and older ai18n binaries before `1.2.0` reject that at the header with `unsupported manifest header`, so bump `generated_version` and upgrade before editing with older binaries/pruning); `ain merge <manifest.json|dir>` merges a catalog with the same seed/source locale. Keep one canonical catalog, sync it before adding wrapper-specific messages with semantic keys, because parallel divergent slot allocation shifts tags.
+6. Add `frontend_source_dirs` so `ain check` verifies generated frontend identifiers and semantic calls; exact known semantic keys in metadata string literals, ternary branches, template-interpolation expressions, and Vue template expression ranges, plus bounded template-literal/`+` concatenation dynamic key prefixes (including parenthesized operands/groups and single-character static segments; narrowed by inline literal-union annotations, unannotated `const` literal/ternary initializers (multi-declarator, static template literal, decoded escaped string), and literal-only ternaries; escaped template static segments decode JS escapes; Vue `v-for`/slot locals shadow setup bindings only inside their element subtree with defaults evaluated in outer scope; other shapes protect the full static pattern), count as dynamic usage and are protected from prune; Vue template prose/comments/static `<pre>`/`<code>` samples/`v-pre` are excluded (executable expressions inside `<pre>`/`<code>` still count; static template attributes only count exact known semantic-key metadata such as `I18nT keypath`/`i18nKey` or `data-key`), and `unused_threshold`/`--max-unused` can gate dead entries. Copy scanning also filters concatenated lowercase identifier fragments (`row-`, `-suffix`), descends interpolation-only Vue template wrappers such as `` `${cond ? 'Yes' : 'No'}` ``, filters health/fitness/compound units and lowercase-starting mixed-case spellings (`mL`/`dL`/`mmHg`, preserving `HR`/`Mi`/`ML`), and keeps static `<pre>`/`<code>` copy skipped while executable expressions still count for usage. Built-in frontend skips cover only test/build/vendor/output directories plus dot dirs (application folders like `web/src/rpc`/`web/src/db` are scanned); add base names with `frontend_skip_dirs`, skip generated `*_connect.ts`/`.js`/`.mjs`/`.cjs` like `*_pb`, and exclude generated trees such as `web/src/grpc/gen/**` with `ignore` (shared by frontend scanning and `ain scan`) or `scan_ignore` (`ain scan` only), both supporting trailing `/**`, or base-name/one-level `generated_file_patterns` `path.Match` globs (`*` does not cross `/`). When web or Swift targets are configured, static frontend references are validated against the union of messages included by those targets (for example a shared message excluded from every web target fails web Check while Swift usage stays valid); excluded dynamic-key literals do not violate and do not mark messages used. Use `ain doctor` before/after migration (non-fatal `warnings` flag non-`apple_strings` target output directories outside `scan_dirs`/`frontend_source_dirs`/`go_source_dirs`, `frontend_skip_dirs` hiding frontend sources, runtime codegen targets (including `go-runtime`/`vue-runtime` aliases and built-in `go_output`) that include `usage: resource` messages (`generate target <lang> (<output>) includes N usage=resource message(s) (<tags>); resource-only messages usually belong in resource targets such as apple_strings — use a dedicated namespace or message_namespace/message_scope/message_keys filters to keep them out of runtime output`; resource/data targets `apple_strings`, `markdown`, `template`, `locale_json`, `locale_json_keyed`, `namespace_manifest`, and `key_map` do not trigger it), unused-message pruning guidance, tombstoned manifests whose pinned `generated_version` is older than `1.2.0`, and `identifier_slug`/schema-3 manifests whose pinned `generated_version` is at or before `1.2.0`). Messages with `usage: resource` and messages selected by `apple_strings` targets are excluded from unused warnings; `apple_strings` targets are excluded from coverage warnings (`macapp/Resources` does not need to be in `scan_dirs`/`frontend_source_dirs`).
+7. Follow-up maintenance: `ain set-source-locale <locale>` (`ain convert --promote-locale <locale>` alias) promotes an existing locale to source; `ain edit-source --key <key> --source "<text>" [--strings-key <key>] [--usage <usage>]` updates source text, an Apple `.strings` key override, and/or `usage` (`resource`, or empty to clear) preserving the tag, with reports adding `old_usage`/`new_usage`/`usage_changed`; `ain remove <tag|key> [--keep-slots]` removes a message and reports tag/variable remapping after slot compaction, while `--keep-slots` tombstones the slot in `removed_slots` so no remaining tag/variable changes; `ain remove --prune-unused [--compact] --dry-run` removes all messages reported unused by Check in one batch (stable tombstones are the default; inspect `unused_tags`/`unused_keys` in `ain check --json` first; messages with `usage: resource` and messages selected by configured `apple_strings` targets are treated as used and protected from pruning; manifests with tombstones are written as `schema_version: 2` (or `3` with `identifier_slug` fields), and older ai18n binaries reject schema versions they do not know at the header with `unsupported manifest header`, so bump `generated_version` and upgrade before editing with older binaries/pruning); `ain merge <manifest.json|dir>` merges a catalog with the same seed/source locale. Keep one canonical catalog, sync it before adding wrapper-specific messages with semantic keys, because parallel divergent slot allocation shifts tags.
 8. For large Vue apps, configure per-namespace `vue` targets with `message_namespace`/`message_scope`, a shared `key_map`, per-namespace `locale_json_keyed` slices, and `namespace_manifest` (with per-namespace locale slices and portable `ai18n-cjson-v1` SHA-256 hashes) for lazy authorized delivery. Add a `vue_runtime` target plus `runtime_import: ./runtime.js` on namespace targets to share one runtime (TS/Vite also accepts extensionless `./runtime`, but raw Node ESM needs the explicit `.js`/`.ts` extension) (or rely on shared `Symbol.for` injection keys with self-contained modules). `go_runtime` with `message_scope: backend` and `go_output_scope: backend` keeps frontend copy out of Go artifacts. `.i18n` metadata comments default to `metadata_comments: compact`, which emits a single-line `# ai18n key="..." ...` comment for every entry with metadata (frontend, backend, unique, and duplicate sources); `duplicates` is a legacy alias for `compact`, `all` emits multi-line fields, and `off` disables them. `set` auto-refreshes configured codegen targets.
 9. For Swift/macOS resources, use the built-in `apple_strings` target for `Localizable.strings`/`InfoPlist.strings`: directory output writes Apple-standard `<locale-dir>.lproj` folders by default (`en.lproj`, `zh-Hans.lproj`, `zh-Hant.lproj`, ...), patterns may use `{locale}` or `{locale_dir}`, and `locale_dirs` overrides aliases when two locales would collide. Store Info.plist keys (`CFBundleDisplayName`, `NSCameraUsageDescription`, ...) in per-message `strings_key` via `ain add --strings-key` or `ain edit-source --strings-key`; `.strings` keys prefer `strings_key` → semantic `key` → `tag`, and `message_keys` filters still match semantic keys/tags. Messages selected by configured `apple_strings` targets automatically count as used and are excluded from unused/prune, so InfoPlist strings do not need fake Swift references; use explicit `usage: resource` (`ain add --usage resource` / `ain edit-source --usage resource`) for other resource-only entries and keep them in a dedicated namespace (for example `macapp_resources`) so the Swift runtime target does not embed them—`ain doctor` warns when a runtime target includes `usage: resource` messages, while `apple_strings` and other resource/data targets (`markdown`, `template`, `locale_json`, `locale_json_keyed`, `namespace_manifest`, `key_map`) do not trigger that warning. Migrate messages to a dedicated namespace in two steps (`ain add --batch-file moves.json --no-generate`, update target filters, then `ain update`); `allow_empty: true` is only a temporary escape hatch because the empty-target guard rejects a one-step batch atomically when the old target filter selects zero messages. `ain doctor` skips `apple_strings` targets in `scan_dirs`/`frontend_source_dirs` coverage warnings, so generated `.strings` directories do not need to be added to those scan lists.

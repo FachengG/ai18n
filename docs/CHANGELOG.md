@@ -5,6 +5,342 @@ All notable changes to `ai18n` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2027-01-02
+
+### Added
+
+- **Normative i18n conventions per language/framework:** new
+  [`docs/conventions.md`](conventions.md) documents the two-way contract
+  (catalog owns copy; code uses generated constants/semantic keys through the
+  stack runtime), placement map, canonical vs rejected call shapes, scanner
+  boundaries (best-effort migration aid—not a license for arbitrary dynamic
+  copy), per-stack rules for Go, Python, JavaScript/TypeScript, React, Vue,
+  Angular, Swift/Apple, Rust, PHP, Java, C#, Ruby, Kotlin, and resource
+  targets, plus a PR review checklist. It also maps borrowed practices (BCP 47/CLDR,
+  gettext context/comments, ICU-style full sentences and plural variants,
+  Intl/CLDR value formatting, CSV/TSV translation pipelines, adapter-only
+  frontend/native libraries, terminology/glossary ownership) and defines a
+  project-control model (ownership, single pipeline, CI gates, change/rollout
+  control, exception register, release hygiene) that explicitly bans parallel
+  native i18n catalogs. Agent templates/workflows (absolute links in copied
+  templates) and the frameworks/technical guides link to it.
+
+- **Scanner follow-up #15 (maps, JSX fallback, ternary/logical subjects, parse errors, Vue blocks, mixed text, escapes):** `Map`/`Set` bindings assigned after declaration (`let late; late = new Map(...)`) and reassigned bindings (`let m = new Map(...initial); m = new Map(...second)`) are tracked, reporting the later and earlier values when used with a language lookup/condition. JSX parsed through grammar fallback in `.js`/`.mjs`/`.cjs` (and Vue `<script lang="jsx">`/`"tsx"`) now applies the generic JSX attribute/text rules. Nested non-language ternary branches inside a language-conditioned ternary report their literals as `js_language_ternary` (JS and Vue template expressions) without double-reporting nested language ternaries. Either operand of `||`/`??` counts as a locale subject for comparisons, derived bindings, array checks and Map lookups. `js_parse_error` findings now point at the real error offset in the original file with file-relative message coordinates and no internal `#template`/`#script0` wrapper paths; malformed or unterminated mustaches (`{{ foo( }}`, unbalanced braces, missing `}}`, unterminated literals; invalid statement-like `{{ ... }}`/bound expressions) yield a parse error instead of being silently dropped. Self-closing `<script ... />`/`<style ... />`/`<template />` Vue blocks are treated as skipped empty blocks so following `<script setup>` code is still parsed; Vue slot (`#`/`v-slot`) destructuring defaults and `v-for` `in`/`of` alias patterns parse cleanly, and Vue template assignments/`??=`/`||=`/`&&=` container receivers plus order-aware binding lookups are tracked. Static JSX/Vue text runs adjacent to `{...}`/`{{ ... }}` interpolations are reported as `jsx_text`. All scanner rules (language, generic, and Go/Python/Swift) use shell-safe `ain add` suggestions; language-rule string/template literals use decoded values for finding text, and technical/code filters classify decoded text so escaped `zh-CN`/`USD`/`GET`/`HH:mm` are filtered like unescaped values (decoded `$`, backticks, quotes and control bytes are quoted so the command round-trips through `/bin/sh`, except a decoded NUL which cannot pass through argv and is rendered as visible `\0`; tagged templates stay raw, while generic copy rules keep raw finding text and use the same shell-safe suggestion quoting) (`\u00e9` -> `é`, `\'` -> `'`, `\x41`/`\u{...}`/surrogate pairs decoded; escaped-only `\${...}` remains literal copy). Docs updated across technical, CLI, corpus README, and CHANGELOG.
+
+- **Scanner/frontend follow-up #16 (actual-use feedback):** regex character
+  classes/escapes (`[\da-f]`, `\d`) are no longer treated as locale codes;
+  single-letter locale-subject heuristics no longer leak through member chains
+  (`p.keyPrefix`, `p.localeKey`), while exact language-named members
+  (`p.locale`, `e.lang`) remain subjects; logical branch literal collection ignores
+  comparison operands (no more `ARGON2ID` false positive); function/arrow
+  parameter defaults and Vue slot/v-for destructuring defaults are scanned;
+  `v-pre` template subtrees are skipped; `js_parse_error` message columns count
+  Unicode runes while byte offsets stay UTF-8; technical mixed-text fragments
+  (`bp/`, `bp ·`, `B · v`, `· v`, `(v`, masked `ldr_••••`) are filtered from
+  `jsx_text` while copy runs (`Hello`, `已保存`, `条记录`) remain; hoisted
+  functions conservatively see later same-file assignments. Frontend usage
+  scanning now scans string literals inside template interpolations, recognizes
+  bounded dynamic template-literal and `+` concatenation key prefixes
+  (`t(\`sync.lifecycle.${state}\`)`, `t("views.report." + period)`, including
+  trailing-dynamic operands, helper returns, and Vue bound-attribute
+  expressions) with scope-aware inline literal-union/literal-only-ternary
+  narrowing (mixed ternaries and comments/object literals fall back to the
+  wildcard), protects matching and `message_keys`/`message_keys_file`-selected
+  messages from unused/prune, and updates doctor prune hints. Technical
+  mixed-text filtering keeps single-character CJK copy and copy-like short
+  word pairs (`OK/No`) while filtering unit/entity fragments. Conventions
+  document bounded dynamic-key rules, narrowing limits, per-run mixed-text
+  reporting (compose full catalog sentences manually), and the `v-pre`/rune-column
+  boundaries.
+
+- **Scanner/frontend follow-up #17 (actual-use feedback):**
+  Vue `{{ ... }}` interpolations and copy-like bound attributes/directives
+  (`:text`, `:title`, `:aria-label`, `v-text`, ...) now report literal-only
+  rendered copy—including literal-only ternaries—as `jsx_text`/`jsx_attribute`
+  while technical `:id`/`:class`/`:key`, `t(...)` calls and generated constants
+  stay silent. Bounded dynamic key matching drops the arbitrary minimum static
+  length so single-character static segments (`` t(`x.${v}`) ``) protect `x.*`
+  (leading wildcards remain rejected), recognizes parenthesized static
+  operands/groups and dynamic operands in `+` chains
+  (`t(("views.report.") + period)`, `t(("views." + "grouped.") + period)`), and
+  unannotated `const` literal/literal-only ternary initializers narrow dynamic
+  keys (parentheses/`as`/`satisfies` transparent; `let`/`var`, non-literal typed
+  initializers and `defineProps`/`ref` generics keep wildcard fallback).
+  Frontend usage scanning now uses the parser-backed Vue splitter: only
+  scripts and executable template expressions are scanned, so prose, HTML
+  comments, `<pre>`/`<code>` samples and `v-pre` subtrees no longer protect
+  dynamic keys (static template attributes retain only exact known
+  semantic-key metadata such as `I18nT keypath`/`data-key`); `v-pre` on HTML void elements (`<img v-pre>`,
+  `<input v-pre>`, `<br v-pre>`) skips only that start tag. Single-letter-root
+  locale subjects retain explicit language-named members under indexing/accessor
+  calls (`p.languages[0]`, `p["languages"][0]`, `p.languages.at(0)`, `q.lang[0]`,
+  `q.locale.code`) while `p.keyPrefix`/`p.localeKey` stay silent. Mixed-text
+  classification filters lowercase common health/fitness units (`min`, `hr`,
+  `bpm`, `kcal`, `mi`, `ft`, `ml`, `spm`, `mg`, `yd`, `lb`, `oz`) while
+  preserving ambiguous uppercase/title-case variants (`HR`, `Mi`, `ML`) as copy
+  (follow-up #18 later also filters unambiguous lowercase-starting spellings
+  such as `mL`).
+  Prune-safety hardening: concatenation chains handle comments/trivia,
+  non-interpolated static backtick operands, escaped static literals,
+  parenthesized `as const`/`satisfies` operands, conditional precedence, and
+  parenthesized groups after control statements; type-assertion suffix
+  validation rejects trailing runtime comma/conditional/operator tails, supports
+  chained assertions (including unparenthesized static operands and generic
+  type arguments with commas)/conditional types without letting
+  generic-internal `extends` strip runtime ternaries,
+  angle-aware ternary question lookup and hex/exponent truthiness, and comma
+  expressions use the last operand; nested-function `var` uses the innermost
+  function scope (including computed/literal method names); Vue template-local
+  bindings (v-for aliases, slot props, arrow/local declarations) resolve before
+  setup bindings; unquoted JSX/TSX text (including JSX in `.ts` fallback) is
+  masked from declaration collection; style-only/custom-block `.vue` files no
+  longer fall back to script scanning (bare snippets containing literal
+  `<template>` strings still do); built-in key callers (`$t`, `obj?.t`, multiline
+  receivers) stay active with custom callers; Vue/static copy-attribute suffix
+  matching and unspaced concat unit suffixes are consistent. New project vocabulary extension
+  config fields: `scan_mixed_units_add`/`remove`,
+  `scan_copy_attributes_add`/`remove`, and `frontend_key_callers_add`
+  (validated, optional, remove wins for token/attribute sets, empty config
+  preserves defaults). New practical [`coding-i18n.md`](coding-i18n.md) guide
+  covers key naming, message writing, canonical per-stack call sites,
+  dynamic-key rules, reactivity/SSR, tests/CI, extensions, and PR checklist.
+  Docs and conventions document const initializer narrowing, generic/props
+  fallbacks, runtime-prefix helper opacity, test-only key behavior, Vue
+  executable-only usage, and the new scan rules.
+
+- **Offline agent docs via `ain agent-read` (and `agent_read` alias):** embedded
+  standards/reference docs for coding agents with no project config or network
+  required (`ain agent-read python-standard`, `js-standard`, `go-standard`,
+  `vue-standard`, `react-standard`, 14 stack standards, framework aliases,
+  `quickstart`, concise `config`, and full docs topics; `--list`/`--json`).
+  Standards render focused guidance from embedded `conventions.md` with
+  target Where/How/Forbidden rules, rejected patterns, checklist, CLI loop,
+  bounded dynamic keys/project extensions, and minimal valid config examples;
+  the root package exposes `AgentTopics`, `AgentTopicIndexInfo`,
+  `AgentTopicIndex`, `AgentTopic`, `AgentDocument`, `AgentReadDocument`,
+  `AgentIndexMarkdown`, and `NormalizeAgentTopic` for Go embedders; index
+  pseudo topics (`index`/`list`/`help`/`agent-docs`) and normalization
+  (`_`/case/trailing `/`/`.md`/`docs/` prefixes) are supported.
+
+- **Strict hierarchical dotted semantic keys (convention):** all new catalog
+  keys must be dotted paths with at least two lowercase snake_case segments
+  (`domain.purpose`, preferably `domain.feature.purpose[.variant]`), even for
+  one-word labels (`yes` -> `default_language.yes`/`common.yes`); bare keys,
+  camelCase/mixed segments, source slugs, and trailing numeric keys are
+  prohibited. `docs/conventions.md`, `docs/coding-i18n.md`, agent templates,
+  and `ain agent-read` standards/checklist state the rule and require explicit
+  `--key` on `ain add`; CLI examples use dotted keys.
+
+- **Scanner/frontend follow-up #18 (actual-use feedback):**
+  Vue `<pre>`/`<code>` executable mustache/bound expressions still count for
+  frontend key usage while copy findings stay skipped as code samples; Vue
+  `v-for`/slot locals shadow setup bindings only inside their element subtree
+  and destructuring defaults evaluate in the outer scope; escaped static
+  segments in interpolated template-literal dynamic keys decode JS
+  `\xHH`/`\uHHHH`/`\u{...}` escapes and line continuations; unannotated
+  `const` initializer narrowing handles multiple declarators, static
+  no-substitution template literals, and escaped string literals; Vue
+  concatenated lowercase hyphen/underscore identifier fragments (`row-`,
+  `-suffix`) are filtered as technical; health/fitness units
+  (`mmHg`/`rpm`/`spO2`/`mmol`/`reps`/`sets`) and compound ratio units
+  (`min/km`/`mL/kg/min`/`mmol/L`) plus unambiguous lowercase-starting
+  mixed-case spellings (`mL`/`dL`/`mmHg`) are filtered while ambiguous
+  uppercase/title-case variants (`HR`/`Mi`/`ML`) stay copy; Vue template
+  literals that are only interpolation wrappers (`` `${cond ? 'Yes' : 'No'}` ``)
+  report their nested literal-only ternary branches.
+
+- **Strict-key diagnostics follow-up 21 (provenance-safe read-only rule):**
+  removed the source-hash heuristic for explicit `default.*` legacy keys; the
+  reserved namespace remains enforced for new explicit keys/renames, while
+  `check --json`/`doctor --json` validate key grammar only so auto-derived keys
+  do not become false nonconforming diagnostics after `ain edit-source` or
+  `key_max_length` changes. Added regression tests for edit-source stability,
+  `key_max_length` changes, and legacy/default write-time policy.
+
+- **Strict-key diagnostics stability and follow-up 20 polish:** nonconforming
+  key diagnostics are always present in `check --json`/`doctor --json` (`0`/`[]`
+  when clean); the reserved `default.` namespace is enforced at write time for
+  new/renamed explicit keys, while read-only diagnostics validate grammar only
+  (auto-derived keys remain stable across `edit-source`/`key_max_length` changes
+  and explicit legacy `default.*` keys are not heuristically reclassified);
+  `--batch-file` prefers existing file paths even when they start with
+  `[`/`{`; `agent-read` cleans interior `./`/`..` path segments and maps
+  embedded agent doc paths; library `ai18n.New` legacy-compatible default
+  (`StrictKeys=false`) and opt-in `strict_keys: true` / `AllowLegacyKey`
+  are documented and pinned by tests.
+
+- **Strict semantic-key CLI enforcement, inline batch JSON, and agent-read
+  path normalization:** new `Manager.StrictKeys` / config `strict_keys`
+  (CLI default true) rejects invalid explicit semantic keys and tag-targeted
+  batch renames unless `AddOptions.AllowLegacyKey` / `ain add
+  --allow-legacy-key` is passed. The strict grammar requires at least two
+  dot-separated `[a-z][a-z0-9_]*` lowercase snake_case segments and no trailing
+  word+digits final segment (`label1`/`trailing1`; underscore-separated numbers such as `step_2` are allowed). Omitted `--key` and backfill now auto-derive conforming
+  `default.<source_slug>` keys while preserving source-slug variable names;
+  existing legacy keys remain readable. `CheckReport` and `DoctorReport` expose
+  `nonconforming_key_count`/`nonconforming_keys`, and `ain doctor` adds a
+  non-fatal migration warning with tag-targeted batch-rename guidance.
+  `ain add --batch-file` now accepts inline JSON arrays/objects/NDJSON as well
+  as a file path or `-` stdin. `agent-read` normalization strips leading
+  `./`/`.\` relative prefixes (for example `./docs/coding-i18n.md`).
+
+- **Follow-up 22 (collision-key identifier stability and offline agent-doc
+  gaps):** generated collision keys now rehash with `#n` until the hash suffix
+  mixes digits and lowercase `a`–`f` letters (and is unused), and generated
+  identifier slugs strip such mixed collision suffixes (`_<8 lowercase hex>`,
+  6/7 hex with a one-rune base for `key_max_length` 8/9) from
+  non-source-derived `default.*` remainders, unless the remainder matches a
+  source-derived key for any allowed `key_max_length` (8..64). `ain edit-source`
+  therefore keeps collision-suffixed generated variable names stable (including
+  identities whose first hash slice was all digits or all letters), and
+  `key_max_length` collision variables omit the hash. Date/number endings
+  (`_20240101`), pure-letter hex words (`_deadbeef`), and source-matching
+  truncated keys keep identifiers; because matching is structural (no stored
+  provenance), explicit legacy `default.*` keys ending in mixed hash-like
+  suffixes are stripped the same way, mixed lookalike endings such as
+  `_2024abcd` and truncated mixed endings are treated structurally after
+  `edit-source`, and older pure-digit/pure-letter collision hashes are left
+  intact—prefer explicit semantic keys and migrate legacy `default.*` keys.
+  `ain agent-read` normalizes `_` to `-` before embedded doc path mapping
+  (`docs/agents/workflows/scan_hardcoded.md` resolves like the hyphenated
+  path) and documents that the generic `AGENTS.md` template is the embedded
+  offline template (other vendor-specific rule files are repository-only).
+  Regression tests pin collision edit-source stability, mixed collision hash
+  suffixes including all-digit/all-letter first hashes, collision variable
+  naming under `key_max_length` limits 8/12/64, lookalike/truncated-key
+  behavior (including the documented structural edit-source limit), reserved
+  `default.*` batch-rename rejection, and underscore-variant embedded paths.
+
+- **Follow-up 23 (`item_`-prefixed identifier stability and short-suffix
+  limit gating):** non-source-matching `default.*` identifier remainders now
+  also strip the conforming `item_` sanitization prefix when the inner slug
+  starts with a digit or matches glued `word+digits`, so auto-derived keys for
+  sources such as `x1`, `A1`, `v1!`, `data12`, `2024`, `1st place`, and
+  `123abc` (plain and collision-suffixed) keep the same source-slug identifier
+  across `ain edit-source` (including truncated and default-64 sanitized
+  keys, which derive from the stripped key remainder). Short one-rune-base
+  collision suffixes are recognized only at the configured limits that produce
+  them (6-hex at `key_max_length` 8, 7-hex at 9), so lookalikes such as
+  `default.a_abc1234`, `default.a_1a2b3c`, and `default.a_aabc123` are not
+  stripped at default/limit-10 settings; changing from the limit that produced the short suffix (including 8↔9)
+  after short-suffix collision keys exist can re-expose the suffix in
+  generated identifiers (documented, keys unchanged). Structural caveats for
+  natural `item_` source lookalikes (for example `Item x1`) after
+  `edit-source` and explicit legacy `default.*` remainders looking like
+  sanitized `item_` forms are documented. Regression tests cover the reported
+  `item_` fixtures plus the collision variant and truncated/default-64
+  sanitized cases, `key_max_length` 9 collision/identifier stability, the
+  12→default transition, short-lookalike vectors, and explicit legacy
+  `default.demo_ab12cd34` / pure-digit / pure-letter fixtures. The optional
+  vendor-specific Cursor `.mdc` path-hint suggestion was intentionally skipped
+  (generic agent template guidance only).
+
+- **Follow-up 24 (persisted `identifier_slug` and truncated `item_` fix):**
+  reserved `default.*` manifest messages now persist an optional
+  `identifier_slug` field (validated as 1–64 Unicode letters/digits/underscore
+  runes) capturing the generated identifier slug. Generated variables use it
+  directly for targets accepting original Unicode, so `ain edit-source`,
+  `key_max_length` changes, collision-hash transitions, and original Unicode
+  source slugs (`zh-CN` `保存更改` → `CN_<tag>_保存更改`) keep identical
+  identifiers. `ain add`/`update`/`convert`/`merge` backfill the field for
+  `default.*` messages; `ain edit-source` and `ain set-source-locale` capture
+  it before changing sources; key renames clear and recompute it. Legacy
+  manifests without `identifier_slug` keep the structural remainder fallback
+  (mixed digit/letter collision hash suffix stripping with 6/7-hex recognized
+  only at configured limits 8/9, leading `item_` prefix stripping, non-sanitized
+  source-matching truncated keys preserved). Leading `item_` stripping on the
+  sanitized/glued-numeric fallback path now covers truncated keys (`data12`
+  at limit 8 → `item_dat` → identifier `dat`; limit 9/10/12 cases likewise),
+  while natural source slugs genuinely starting with `item_` (`Item foo bar
+  baz` → `item_foo_bar`/`item_foo` when truncated) keep their prefix. Regression tests cover the Unicode fixtures and collision variant,
+  the truncated glued-numeric matrix, natural `item_` truncated keys,
+  persisted-field stability for former structural lookalikes, 8↔9 short-limit
+  transitions, and legacy fallback unit rules. The optional
+  vendor-specific Cursor `.mdc` path-hint suggestion remains intentionally
+  skipped (generic agent template guidance only).
+
+- **Follow-up 25 (schema_version 3 for `identifier_slug` and validation
+  tightening):** manifests containing any `identifier_slug` field are now
+  written with `schema_version: 3`; validation accepts schema versions `1`,
+  `2`, and `3`, and older binaries that do not know schema 3 reject the
+  manifest at the header instead of silently dropping `identifier_slug` and
+  later renaming generated variables. `writeManifest` chooses `3` for
+  `identifier_slug`, else `2` for `removed_slots`, else `1`. `identifier_slug`
+  validation is tightened: reserved `default.*` keys only, lowercase Unicode
+  letters/digits/underscore, at most 64 runes and 8 underscore-separated
+  non-empty words (no uppercase, leading/trailing/double underscores, or
+  overlong/wordy hand-edited values). Regression tests cover schema 3
+  emission, invalid/overlong/non-default `identifier_slug` rejection, manifest
+  persistence, `set-source-locale` preserving the field, batch key renames
+  clearing and recomputing it, and truncated glued-numeric manifest
+  `identifier_slug` persistence. The optional vendor-specific Cursor
+  `.mdc` path-hint/guide suggestions remain intentionally skipped.
+
+- **Follow-up 26 (schema-3 doctor compatibility warning and fixtures):**
+  the published `1.2.0` release predates `schema_version: 3`
+  (`identifier_slug`). `ain doctor` now emits a non-fatal compatibility warning
+  when any message carries `identifier_slug` (or manifest schema 3 is present)
+  and a pinned `generated_version` base semver is at or before `1.2.0`,
+  paralleling the tombstone warning: `manifest uses identifier_slug
+  (schema_version=...); ai18n releases up to 1.2.0 predate schema_version 3
+  support and cannot read schema_version 3 manifests or may silently drop
+  identifier_slug; bump generated_version to a schema_version 3 release and
+  upgrade ai18n before editing with older binaries`. When the manifest is
+  schema 3, the tombstone warning appends a note that schema 3 requires a
+  binary with schema-3 support (added after ai18n 1.2.0); combined tombstone +
+  schema-3 manifests emit both warnings. Compatibility warnings require a
+  fully valid manifest header (`schema_version` 1–3, empty `tag_prefix`,
+  `tag_length` 4, non-empty valid `source_locale`), so invalid headers emit no tombstone/schema-3 compatibility warnings
+  (unrelated warnings such as unused-message counts may still appear).
+  Because base-semver comparison strips `-`/`+` suffixes, a pinned `1.2.0`
+  dev build also warns conservatively; docs recommend pinning a post-1.2.0
+  release version or omitting `generated_version` during schema-3 development.
+  Docs/CLI help cover both warnings. Regression tests cover a table-driven
+  pinned-version matrix (`1.1.0`, `1.2.0`, `v1.2.0`, `1.2.0-<dev>`, `1.2.0+dirty`
+  warn; `1.2.1`, `1.2.10`, `1.3.0`, `1.10.0`, `2.0.0`, unpinned do not),
+  legacy schema 1/2 + `identifier_slug` at pinned `1.2.0`, schema 3 without
+  `identifier_slug`, schema 4/invalid-header gating (bad `tag_prefix`,
+  `tag_length`, empty/invalid `source_locale`), exact combined
+  tombstone+schema-3 warning counts, schema 1/2 manifests with
+  `identifier_slug` upgrading to schema 3 on write, lowercase Unicode
+  `identifier_slug` acceptance through `check`, and the schema-4 header error
+  message for both `update` and `check`.
+
+- **Follow-up 27 (full-header gating for doctor compatibility warnings):**
+  doctor tombstone/schema-3 compatibility warnings now require the full
+  manifest header to be valid (`schema_version` 1–3, empty `tag_prefix`,
+  `tag_length` 4, non-empty valid `source_locale`); invalid headers emit no
+  tombstone/schema-3 compatibility warnings (unrelated warnings such as
+  unused-message counts may still appear). The
+  pinned-version boundary is pinned by a table-driven test (`1.1.0`, `1.2.0`,
+  `v1.2.0`, `1.2.0-<dev>`, `1.2.0+dirty` warn; `1.2.1`, `1.2.10`, `1.3.0`,
+  `1.10.0`, `2.0.0`, unpinned do not), combined tombstone+schema-3 tests assert
+  exactly two compatibility warnings, and legacy schema 1/2 + `identifier_slug`
+  warnings are exercised at the pinned `1.2.0` boundary. Docs explain that
+  base-semver comparison strips `-`/`+` so pinned `1.2.0` dev builds warn
+  conservatively; pin a post-1.2.0 release version or omit the pin during
+  schema-3 development.
+
+### Changed
+
+- **Source layout and parser-backed scanner refactor:** split the former
+  monolithic implementation into focused packages — `internal/catalog`,
+  `internal/scan` (`js`, `jsparse`, `text`), `internal/codegen` (target
+  registry and embedded `templates/*.tmpl`), `internal/config`, `internal/index`,
+  `internal/doctor`, `internal/naming`, and `internal/localeid` — with thin
+  `internal/catalog` bridges (`config_bridge.go`, `codegen_bridge.go`,
+  `doctor_bridge.go`) and the root `ai18n.go` facade kept compatible;
+  `internal/cli/cli.go` is split into `cli_{commands,catalog_ops,help}.go`.
+  JS/TS/JSX/TSX/Vue scanning is now a parser-backed AST engine over the
+  vendored official esbuild v0.28.2 parser (`internal/thirdparty/esbuild`, MIT;
+  provenance in `UPSTREAM.md`, regeneration/verification via
+  `scripts/update_esbuild_parser.sh`) with the rule registry in
+  `internal/scan/rules.go` and fixture corpora under `internal/scan/testdata/`;
+  unparseable JS/TS/Vue units emit a suppressible `js_parse_error` warning,
+  while Go/Python/Swift rules remain lightweight heuristics. Code generation now
+  uses a 23-target registry (`internal/codegen/registry.go`, canonical targets,
+  aliases, and categories) with embedded templates and golden tests.
+
 ## [1.2.0] - 2027-01-01
 
 ### Added

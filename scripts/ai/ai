@@ -1,0 +1,129 @@
+#!/usr/bin/env bash
+# AI automation helper: fast, repeatable repository maintenance commands.
+# Run from anywhere: scripts/ai/ai <command> [args...]
+set -euo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$ROOT"
+
+cmd="${1:-help}"
+if [[ $# -gt 0 ]]; then shift; fi
+
+case "$cmd" in
+  help|--help|-h)
+    cat <<'EOF'
+Usage: scripts/ai/ai <command> [args...]
+
+Commands:
+  status               Show working tree status and recent commits
+  test [go args...]    Run all Go tests (default: ./... -count=1)
+  fmt                  Format all Go files with gofmt
+  fmt-check            Fail if any Go file is not gofmt-formatted
+  vet                  Run go vet ./...
+  build                Build CLI binary into tmp/bin/ain
+  install-local        Install CLI into tmp/bin (GOBIN) for local testing
+  example-check        Run examples generation/checks and backend tests
+  verify               Run gofmt check, Go tests, vet, and example-check
+  clean                Remove tmp/, bin/, dist/, npm wasm/tgz outputs, example generated outputs, and examples' locations.sqlite files
+  clean-examples       Remove installed example dependencies/build outputs
+  bump <version>       Bump current version refs (old read from npm/package.json)
+                       and regenerate README example outputs
+  docs-check           Scan tracked files for stale identifiers/forbidden wording
+  external-test <dir> [dir...]
+                       Run temporary validation against sibling project dirs
+                       (restores/cleans project-local test artifacts)
+  help                 Show this message
+EOF
+    ;;
+  status)
+    git status --short
+    git log --oneline -5
+    ;;
+  test)
+    if [[ $# -eq 0 ]]; then
+      go test ./... -count=1
+    else
+      go test "$@"
+    fi
+    ;;
+  fmt)
+    gofmt -w .
+    ;;
+  fmt-check)
+    files="$(gofmt -l .)"
+    if [[ -n "$files" ]]; then
+      echo "not gofmt-formatted:" >&2
+      echo "$files" >&2
+      exit 1
+    fi
+    ;;
+  vet)
+    go vet ./...
+    ;;
+  build|install-local)
+    mkdir -p tmp/bin
+    CGO_ENABLED=0 go build -trimpath -o tmp/bin/ain ./cmd/ain
+    echo "built: $ROOT/tmp/bin/ain"
+    ;;
+  example-check|example)
+    make --no-print-directory example-check
+    ;;
+  verify)
+    files="$(gofmt -l .)"
+    if [[ -n "$files" ]]; then
+      echo "not gofmt-formatted:" >&2
+      echo "$files" >&2
+      exit 1
+    fi
+    go test ./... -count=1
+    go vet ./...
+    make --no-print-directory example-check
+    ;;
+  clean)
+    rm -rf tmp bin dist npm/wasm/ai18n.wasm npm/wasm/wasm_exec.js npm/*.tgz
+    rm -rf examples/vue/backend/i18n/generated examples/react/backend/i18n/generated examples/angular/backend/i18n/generated
+    rm -rf examples/vue/frontend/src/i18n examples/react/frontend/src/i18n examples/angular/frontend/src/i18n
+    rm -f examples/vue/backend/i18n/messages_gen.go examples/react/backend/app/i18n/messages.py examples/angular/backend/server/messages.mjs
+    find examples -type f -name locations.sqlite -delete 2>/dev/null || true
+    ;;
+  clean-examples)
+    find examples -type d \( -name node_modules -o -name .venv -o -name .angular -o -name .vite -o -name __pycache__ -o -name dist \) -prune -exec rm -rf {} + 2>/dev/null || true
+    find examples -type f -name package-lock.json -delete 2>/dev/null || true
+    ;;
+  bump)
+    if [[ $# -ne 1 ]]; then
+      echo "usage: scripts/ai/ai bump <version>" >&2
+      exit 2
+    fi
+    new="${1#v}"
+    old="$(python3 -c 'import json; print(json.load(open("npm/package.json"))["version"])')"
+    python3 scripts/ai/bump_version.py "$old" "$new"
+    go run ./cmd/ain --root examples/readme generate >/dev/null
+    echo "bumped $old -> $new and regenerated README outputs"
+    ;;
+  docs-check)
+    status=0
+    if git grep -n -I -E '\bM_EN_|\bm_EN_|\bM_<PRIMARY>|\bM_\*|generated M_\*|M_\* variables' -- . ':!docs/CHANGELOG.md' ':!suggestions-from-other-agents' ':!plans' ':!scripts/ai'; then
+      echo "stale identifier references found" >&2
+      status=1
+    fi
+    if git grep -n -I -i -E "$(printf '%s%s|%s%s' ai For 'led' 'ger')" -- . ':!suggestions-from-other-agents' ':!plans' ':!tmp' ':!scripts/ai'; then
+      echo "forbidden project wording found" >&2
+      status=1
+    fi
+    if [[ $status -eq 0 ]]; then
+      echo "docs-check: ok"
+    fi
+    exit "$status"
+    ;;
+  external-test)
+    if [[ $# -lt 1 ]]; then
+      echo "usage: scripts/ai/ai external-test <project-dir> [project-dir...]" >&2
+      exit 2
+    fi
+    exec "$ROOT/scripts/ai/external_test.sh" "$@"
+    ;;
+  *)
+    echo "unknown command: $cmd (try scripts/ai/ai help)" >&2
+    exit 2
+    ;;
+esac

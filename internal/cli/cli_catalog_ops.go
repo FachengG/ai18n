@@ -81,7 +81,7 @@ func handleMigrate(g globals, args []string, stdout, stderr io.Writer) int {
 	if !ok {
 		return 1
 	}
-	report, err := m.AddBatch(inputs, ai18n.AddOptions{DryRun: dryRun, NoGenerate: noGenerate})
+	report, err := m.AddBatch(inputs, ai18n.AddOptions{DryRun: dryRun, NoGenerate: noGenerate, AllowLegacyKey: true})
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
 		return 1
@@ -865,7 +865,7 @@ func handleStatus(g globals, args []string, stdout, stderr io.Writer) int {
 const bashCompletionScript = `# bash completion for ain
 _ain_completions() {
   local cur="${COMP_WORDS[COMP_CWORD]}"
-  local commands="init new-locale add set search update check generate missing scan locations watch status doctor migrate convert set-source-locale remove edit-source merge export import completion version help"
+  local commands="init new-locale add set search update check generate missing scan locations watch status doctor migrate convert set-source-locale remove edit-source merge export import agent-read completion version help"
   local global_flags="--root --config --help"
   if [[ ${COMP_CWORD} -eq 1 ]]; then
     COMPREPLY=( $(compgen -W "${commands}" -- "${cur}") )
@@ -904,6 +904,7 @@ _ain() {
     'merge:Merge another catalog preserving tags where possible'
     'export:Export a CSV/TSV translation table'
     'import:Import a CSV/TSV translation table'
+    'agent-read:Print embedded offline i18n docs for agents'
     'completion:Print shell completion'
     'version:Print the version'
     'help:Show help'
@@ -918,7 +919,7 @@ _ain "$@"
 `
 
 const fishCompletionScript = `# fish completion for ain
-complete -c ain -f -n '__fish_use_subcommand' -a 'init new-locale add set search update check generate missing scan locations watch status doctor migrate convert set-source-locale remove edit-source merge export import completion version help'
+complete -c ain -f -n '__fish_use_subcommand' -a 'init new-locale add set search update check generate missing scan locations watch status doctor migrate convert set-source-locale remove edit-source merge export import agent-read completion version help'
 complete -c ain -l root -r -d 'Project root directory'
 complete -c ain -l config -r -d 'Project config file'
 complete -c ain -l help -s h -d 'Show help'
@@ -928,7 +929,7 @@ complete -c ain -n '__fish_seen_subcommand_from completion' -a 'bash zsh fish po
 const powershellCompletionScript = `# PowerShell completion for ain
 Register-ArgumentCompleter -Native -CommandName ain -ScriptBlock {
     param($wordToComplete, $commandAst, $cursorPosition)
-    $commands = @('init', 'new-locale', 'add', 'set', 'search', 'update', 'check', 'generate', 'missing', 'scan', 'locations', 'watch', 'status', 'doctor', 'migrate', 'convert', 'set-source-locale', 'remove', 'edit-source', 'merge', 'export', 'import', 'completion', 'version', 'help')
+    $commands = @('init', 'new-locale', 'add', 'set', 'search', 'update', 'check', 'generate', 'missing', 'scan', 'locations', 'watch', 'status', 'doctor', 'migrate', 'convert', 'set-source-locale', 'remove', 'edit-source', 'merge', 'export', 'import', 'agent-read', 'completion', 'version', 'help')
     $commands | Where-Object { $_ -like "$wordToComplete*" } | ForEach-Object {
         [System.Management.Automation.CompletionResult]::new($_, $_, 'ParameterValue', $_)
     }

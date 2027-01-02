@@ -93,7 +93,7 @@ func TestCompactMetadataIncludesContextDescription(t *testing.T) {
   {"source":"Status","key":"b.status","context":"rule status","description":"Shown in the rule list","namespace":"common","scope":"frontend","translations":{"zh-CN":"规则状态"}},
   {"source":"Unique","key":"c.unique","description":"Only once","namespace":"common","scope":"frontend","translations":{"zh-CN":"唯一"}}
 ]`)
-			cliRunOK(t, work, "", "--root", root, "add", "--batch-file", batch, "--no-prompt", "--no-generate")
+			cliRunOK(t, work, "", "--root", root, "add", "--batch-file", batch, "--allow-legacy-key", "--no-prompt", "--no-generate")
 			bundle := libReadFile(t, filepath.Join(root, "backend", "i18n", "locales", "all.i18n"))
 			lines := strings.Split(bundle, "\n")
 			want := map[string][]string{
@@ -399,7 +399,7 @@ func TestGoSemanticKeyUsageLocations(t *testing.T) {
   {"source":"Welcome back","key":"login.ok","translations":{"zh-CN":"欢迎回来"}},
   {"source":"Never used","key":"never.used","translations":{"zh-CN":"未使用"}}
 ]`)
-			cliRunOK(t, work, "", "--root", root, "add", "--batch-file", batch, "--no-prompt", "--no-generate")
+			cliRunOK(t, work, "", "--root", root, "add", "--batch-file", batch, "--allow-legacy-key", "--no-prompt", "--no-generate")
 			cliWriteFile(t, filepath.Join(root, "backend", "service.go"), `package backend
 
 import "example.com/i18n"
@@ -473,7 +473,7 @@ func TestGoSemanticKeyLiteralContext(t *testing.T) {
   {"source":"Something failed","key":"error","translations":{"zh-CN":"出错了"}},
   {"source":"Scope ready","key":"yes","translations":{"zh-CN":"范围就绪"}}
 ]`)
-	cliRunOK(t, work, "", "--root", root, "add", "--batch-file", batch, "--no-prompt", "--no-generate")
+	cliRunOK(t, work, "", "--root", root, "add", "--batch-file", batch, "--allow-legacy-key", "--no-prompt", "--no-generate")
 	cliWriteFile(t, filepath.Join(root, "backend", "service.go"), `package backend
 
 import "example.com/i18n"
@@ -541,7 +541,7 @@ func TestSemanticKeyCacheInvalidation(t *testing.T) {
   {"source":"Service ready","key":"health.ok","translations":{"zh-CN":"服务运行中"}},
   {"source":"Unused","key":"never.used","translations":{"zh-CN":"未使用"}}
 ]`)
-	cliRunOK(t, work, "", "--root", root, "add", "--batch-file", batch, "--no-prompt", "--no-generate")
+	cliRunOK(t, work, "", "--root", root, "add", "--batch-file", batch, "--allow-legacy-key", "--no-prompt", "--no-generate")
 	cliWriteFile(t, filepath.Join(root, "backend", "service.go"), `package backend
 
 import "example.com/i18n"
@@ -612,7 +612,7 @@ func TestGoUnknownTranslateKeyLiteral(t *testing.T) {
 	cliInitProject(t, root, "--locations-db", "none")
 	batch := filepath.Join(work, "batch.json")
 	cliWriteFile(t, batch, `[{"source":"All good","key":"health.ok","translations":{"zh-CN":"良好"}}]`)
-	cliRunOK(t, work, "", "--root", root, "add", "--batch-file", batch, "--no-prompt", "--no-generate")
+	cliRunOK(t, work, "", "--root", root, "add", "--batch-file", batch, "--allow-legacy-key", "--no-prompt", "--no-generate")
 	cliWriteFile(t, filepath.Join(root, "backend", "service.go"), `package backend
 
 import "example.com/i18n"

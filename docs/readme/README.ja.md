@@ -35,7 +35,7 @@
 - **検証可能** — フェイルクローズドな ain check、残ったハードコードを探す ain scan。
 - **人間がレビューできる設計** — 原文、翻訳、生成インターフェース、使用行を 1 か所で確認できます。
 - **すべての言語を平等に** — 任意の BCP-47 ロケール、既定のターゲット言語なし。Unicode／ピンインの可読識別子と locale_codes による上書き。
-- **14 のコード生成ターゲット** — Go、Python、JavaScript、TypeScript、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin、Swift の 14 言語 — さらに `go_runtime`、`vue_runtime`、`namespace_manifest`、`key_map`、`locale_json`/`locale_json_keyed`、`markdown`/`template` 出力、CSV/TSV テーブル、エージェントテンプレート。
+- **14 の言語ターゲット + 9 のランタイム／リソースターゲット** — Go、Python、JavaScript、TypeScript、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin、Swift — さらに `apple_strings`、`go_runtime`、`vue_runtime`、`namespace_manifest`、`key_map`、`locale_json`/`locale_json_keyed`、`markdown`/`template` 出力、CSV/TSV テーブル、エージェントテンプレート。
 - **実ワークフローに適合** — YAML/JSON 設定、増分 SQLite 位置インデックス、可搬なメタデータポーリング watch、gitignore 風無視ルール、単体静的 CLI。
 
 設計と技術の詳細： [`docs/design.md`](../design.md) ([English](../design.md) · [简体中文](../design.zh-CN.md) · [日本語](../design.ja.md) · [한국어](../design.ko.md) · [Español](../design.es.md)) · [`docs/technical.md`](../technical.md)。
@@ -56,7 +56,7 @@ Linux と macOS は検証済みです。Windows バイナリは公開されて�
 ```bash
 # ain は ai18n の略称で、すばやく入力するためのものです。
 ain init --source-locale en-US
-ain add "Hello World" --translation zh-CN="你好世界"
+ain add "Hello World" --key common.hello_world --translation zh-CN="你好世界"
 ain check
 ain update      # 参照位置、SQLite インデックス、生成ファイルを更新
 ain locations   # 正確な file:line とバイトオフセット
@@ -67,7 +67,7 @@ ain export translations.csv   # 任意：テーブル往復
 
 関連ドキュメント： [`docs/TUTORIAL.md`](../TUTORIAL.md) · [`docs/cli.md`](../cli.md) · [`docs/configuration.md`](../configuration.md) · [`docs/codegen.md`](../codegen.md)
 
-- **大規模化と既存カタログ移行に対応** — 任意の意味論的 key/context/namespace/scope メタデータ、アトミックな一括追加、レガシー JSON の migrate、doctor 診断、空白を正確に保つ原文。
+- **大規模化と既存カタログ移行に対応** — 階層的なドット区切りセマンティック key（`ain add` は新しい明示 key と tag 指定リネームを厳格に検証し、`--allow-legacy-key`/`strict_keys: false` はレガシー移行専用。`--key` 省略時は `default.<source_slug>` を自動生成し、既存の旧 key は読み取り可能なまま `ain doctor`/`check --json` が `nonconforming_key_count`/`nonconforming_keys` を報告）、任意の context/namespace/scope メタデータ、アトミックな一括追加（ファイル・インライン JSON・`-` 標準入力）、レガシー JSON の migrate、doctor 診断、空白を正確に保つ原文。
 
 - **本番利用向けの生成ランタイム** — カタログ埋め込みと scope 絞り込みを備えた go_runtime、macOS/AppKit アプリ向けの自己完結 Swift runtime（Swift コードの文字列リテラルと、組み込み `apple_strings` ターゲットによる `Localizable.strings`/`InfoPlist.strings` に対応）、リアクティブ Vue runtime + I18nT、namespace_manifest、フロントエンド使用スキャン、設定可能なプレースホルダー順序、生成物の来歴ヘッダ。
 
@@ -80,7 +80,7 @@ ain export translations.csv   # 任意：テーブル往復
 | **Vue 3 + Go** | `vue`, `go` | [`examples/vue/`](../../examples/vue/README.md) (CI) | **2 件の Vue 3 + Go プロジェクトで本番利用中**：カタログ全体の移行を効率的に完了し、Vue + Go ランタイム/コード生成と `ain check`/`scan`/`update` ゲートを実運用しています。 |
 | **React + Python** (Flask / FastAPI / Django アダプター) | `react`, `python` | [`examples/react/`](../../examples/react/README.md) (CI) | 外部プロジェクトでの検証は未実施。 |
 | **Angular + JavaScript/Node.js** | `angular`, `javascript`, `typescript` | [`examples/angular/`](../../examples/angular/README.md) (CI) | 外部プロジェクトでの検証は未実施。 |
-| **その他の対応組み合わせ** (Go バックエンド + React/Vue/Angular、Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin/Swift コード生成 + 任意の対応フロントエンド) | 全 23 ターゲット | ユニット / コード生成テスト | 実プロジェクトでの検証は未実施 — 報告歓迎。 |
+| **その他の対応組み合わせ** (Go バックエンド + React/Vue/Angular、Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin/Swift コード生成 + 任意の対応フロントエンド) | 全 23 ターゲット | ユニット / コード生成テスト | 実プロジェクトでの検証は未実施（実プロジェクトの Swift 6 macOS/AppKit アプリの一時コピーでの検証のみ：生成した `I18n.swift` がコンパイル成功し、言語切替・補間・`ain scan`・`frontend_source_dirs` が動作）— 報告歓迎。 |
 
 レガシーカタログの移行は AI エージェント支援と相性が良く、ai18n の決定的なカタログ・検証・fail-closed チェックにより、エージェント主導の移行を迅速かつ確実に進められます。Vue 3 + Go は効率よくエンドツーエンドで移行済みです（実プロジェクト 2 件）。その他のスタック組み合わせは、検証済みとしてマークする前に、より多くの実プロジェクトのデータポイントが必要です。
 

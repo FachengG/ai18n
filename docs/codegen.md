@@ -37,7 +37,7 @@ for complete runtime examples per stack.
 | `typescript` | `ts` | — | — | — | `export const EN_DrFj_hello_world = "DrFj";` |
 | `react` | — | — | — | — | Lowercase constants + `I18nProvider`, `useI18n`, `LocaleCatalogs` |
 | `vue` | — | — | — | — | Lowercase constants + `createI18n`, `provideI18n`, `useI18n`, `I18nInjectionKey` |
-| `vue_runtime` | — | — | — | — | Vue runtime helpers only (no constants/messageKeys), for shared per-namespace runtime modules |
+| `vue_runtime` | `vue-runtime` | — | — | — | Vue runtime helpers only (no constants/messageKeys), for shared per-namespace runtime modules |
 | `angular` | — | — | — | — | Lowercase constants + `@Injectable` `I18nService` (`configure` + `t`), `LocaleCatalogs` |
 | `rust` | — | — | — | — | `pub const EN_DrFj_hello_world: &str = "DrFj";` |
 | `php` | — | — | Yes | Yes (default `Messages`) | `public const EN_DrFj_hello_world = "DrFj";` in a final class |
@@ -46,12 +46,12 @@ for complete runtime examples per stack.
 | `ruby` | `rb` | — | — | — | `EN_DrFj_hello_world = "DrFj"` (top-level) |
 | `kotlin` | `kt` | Yes | — | Yes (default `Messages`) | `const val EN_DrFj_hello_world = "DrFj"` in `object` |
 | `swift` | — | — | — | Yes (default `Messages`) | `public static let <PRIMARY>_DrFj_hello_world = "DrFj"` (e.g. `EN_...` for en-US, `CN_...` for zh-CN) in `enum` + self-contained Foundation-only `I18n` runtime with embedded catalog (`I18n.t`, locale switching, interpolation) for macOS/AppKit/SwiftUI apps |
-| `apple_strings` | — | — | — | Yes (strings table, default `Localizable`; use `InfoPlist` for `InfoPlist.strings`) | Apple `.strings` files for all locales (or one with `--locale`): `<out>/<locale-dir>.lproj/<Class>.strings` (Apple directory aliases by default, e.g. `en.lproj`/`zh-Hans.lproj`) or a `{locale}`/`{locale_dir}` output pattern |
-| `go_runtime` | — | Yes (default `i18n`) | — | — | Self-contained Go runtime with inline manifest/locale data (`Translate`, `TranslateForScope`, `Catalog`, `CatalogForScope`, `CatalogKeyed`, `CatalogSHA256`, `ServerContractVersion`, `MessageKey`) |
-| `namespace_manifest` | — | — | — | — | JSON `{schema_version, source_locale, namespaces: [{name, messages, locales, locale_hashes}]}` grouped by namespace |
-| `key_map` | — | — | — | — | TS `export const messageKeys` (semantic key -> tag) plus `resolveMessageKey` for shared lazy chunks |
-| `locale_json` | — | — | — | — | Comment-free JSON map for one locale (`--locale`, default primary), tag -> translation |
-| `locale_json_keyed` | — | — | — | — | Comment-free JSON map for one locale keyed by semantic key (fallback tag); supports `message_keys` subset filtering |
+| `apple_strings` | `apple-strings` | — | — | Yes (strings table, default `Localizable`; use `InfoPlist` for `InfoPlist.strings`) | Apple `.strings` files for all locales (or one with `--locale`): `<out>/<locale-dir>.lproj/<Class>.strings` (Apple directory aliases by default, e.g. `en.lproj`/`zh-Hans.lproj`) or a `{locale}`/`{locale_dir}` output pattern |
+| `go_runtime` | `go-runtime` | Yes (default `i18n`) | — | — | Self-contained Go runtime with inline manifest/locale data (`Translate`, `TranslateForScope`, `Catalog`, `CatalogForScope`, `CatalogKeyed`, `CatalogSHA256`, `ServerContractVersion`, `MessageKey`) |
+| `namespace_manifest` | `namespace-manifest` | — | — | — | JSON `{schema_version, source_locale, namespaces: [{name, messages, locales, locale_hashes}]}` grouped by namespace |
+| `key_map` | `key-map` | — | — | — | TS `export const messageKeys` (semantic key -> tag) plus `resolveMessageKey` for shared lazy chunks |
+| `locale_json` | `locale-json` | — | — | — | Comment-free JSON map for one locale (`--locale`, default primary), tag -> translation |
+| `locale_json_keyed` | `locale-json-keyed` | — | — | — | Comment-free JSON map for one locale keyed by semantic key (fallback tag); supports `message_keys` subset filtering |
 | `markdown` / `template` | — | — | — | — | Per-locale rendered template with recursive `{{key}}` / `{{UNID}}` placeholders |
 
 Every target accepts optional `message_namespace` (comma-separated names/globs;
@@ -115,11 +115,15 @@ All targets use `<PRIMARY>_<UNID>_<slug>` with a lowercase slug, including
 constant-style targets such as `rust`, `php`, `java`, `csharp`, `ruby`, and
 `kotlin`, `swift`. The default Go `go_output` uses the same naming with `MessageKey`
 variables carrying `{source, tag}`. Slugs derived from message keys or source
-text are capped at 8 words / 64 runes; auto-derived semantic key slugs are
-bounded separately by config `key_max_length` (`8..64` when set; `0`/omitted selects the default 64), while
-explicit `--key` values are never truncated. Prefer explicit semantic keys
-(short, stable identifiers) — or lower `key_max_length` — to avoid very long
-auto-derived keys and generated identifiers. See
+text are capped at 8 words / 64 runes. Auto-derived semantic keys use the
+conforming dotted `default.<source_slug>` form (sanitized so segments satisfy
+`[a-z][a-z0-9_]*` and are not glued word+digit suffixes); only the slug portion
+is bounded by config `key_max_length` (`8..64` when set; `0`/omitted selects
+the default 64), while explicit `--key` values are never truncated and are
+validated by CLI strict key mode (use `--allow-legacy-key` only for legacy
+migration). Prefer explicit semantic keys (short, stable identifiers) — or
+lower `key_max_length` — to avoid very long auto-derived keys and generated
+identifiers. See
 [`technical.md`](technical.md#variable-name-derivation) for naming rules.
 
 Generated outputs use a deterministic pseudo-random display order instead of
@@ -391,7 +395,7 @@ Vue-only dashboard strings) and unused-message diagnostics stay quiet:
 ```yaml
 generate:
   - language: swift
-    output: macapp/Sources/Nova/I18n.swift
+    output: macapp/Sources/MyApp/I18n.swift
     class: Messages
     message_namespace: "macapp,common"
     message_scope: shared
@@ -401,7 +405,7 @@ Filters combine with AND. `message_scope: shared` keeps only `shared`-scoped
 messages, while `message_scope: backend` keeps `backend` and `shared` messages;
 use `shared` only when messages that native code needs are actually scoped
 `shared` in the manifest. If an existing catalog stores all UI copy as
-`frontend`-scoped (for example Nova v0.2 before splitting native messages),
+`frontend`-scoped (for example MyApp v0.2 before splitting native messages),
 either omit `message_scope` and select native messages with `message_namespace`
 / `message_keys` / `message_keys_file`, or move the native messages to `shared`
 scope first — otherwise generation fails with `target swift (...) filter
@@ -550,8 +554,8 @@ Per-message Apple keys use optional manifest metadata `strings_key` (set with
 edit-source --key ... --strings-key ...`):
 
 ```bash
-ain add "Nova" --key app.display_name --strings-key CFBundleDisplayName \
-  --translation zh-CN="诺娃"
+ain add "MyApp" --key app.display_name --strings-key CFBundleDisplayName \
+  --translation zh-CN="我的应用"
 ain add "Used to scan QR codes" --key camera.usage_description \
   --strings-key NSCameraUsageDescription \
   --translation zh-CN="用于扫描二维码"
@@ -1226,7 +1230,7 @@ canonical string escaping above (or an equivalent helper in your language) when 
 - **Semantic key maps** are emitted for every message now that all messages carry a semantic key: Go `MessageKeys`, Python `MESSAGE_KEYS`, JS/TS/React/Vue/Angular `messageKeys`; generated frontend runtimes resolve either a tag or a semantic key. Messages added without `--key` (and existing unkeyed messages on `ain add`/`ain update`/`ain convert`) receive a deterministic derived key automatically — see [`configuration.md`](configuration.md#message-metadata-and-automatic-keys).
 - **Frontend runtime parity**: Vue includes `resolveLocale`/`normalizeLocale`, `setLocale`, `te`, Intl `formatDate`/`formatNumber`/`formatRelativeTime`, reactive `createReactiveI18n`/`provideReactiveI18n`/`useReactiveI18n`, `I18nT` with `keypath` alias, `createVueI18nCompat`, global fallback `setGlobalI18n`/`clearGlobalI18n`, `createI18nPlugin`, and optional `I18nOptions.resolveKey`. All frontend runtimes accept both tag-keyed and key-keyed catalogs (fallback to the raw key).
 - **Provenance header**: generated code files (all targets carrying a `Code generated` header) include a second header line `ai18n schema=1 seed=<seed> version=<version>` (CLI injects its version; library default is `dev`, configurable via `Manager.GeneratorVersion`). Freshness checks ignore only that version token so dev/tagged binaries accept the same generated files while body changes are still caught; set config `generated_version` (a single non-empty token) to pin the header version and keep local/private rebuilds from dirtying generated files. `ain check --json` reports the effective version as `generator_version`; `doctor --json` reports it as `version` (plus `generator_version`, `generator_version_source`, `cli_version`, `generated_version_pinned`) and `status --json` reports the same provenance fields. When every file changed by `update` differs only in its provenance version token, the human summary appends `(provenance version header only)` and JSON reports `provenance_only: true`.
-- **Output coverage warnings:** `ain doctor` reports non-fatal `warnings` when a codegen target's output directory falls outside `scan_dirs`, when frontend-language targets (`swift`, `ts`/`typescript`, `js`/`javascript`, `react`, `vue`, `vue_runtime` (alias `vue-runtime`), `angular`) are not covered by `frontend_source_dirs`, or when Go/`go_runtime` targets are not covered by `go_source_dirs` (default `backend`, `cmd`). `apple_strings` targets are excluded from both `scan_dirs` and `frontend_source_dirs` coverage warnings: generated `.strings` outputs are resources, not scan roots with code references, and freshness is checked by `ain check`; do not add `macapp/Resources` to those lists for them. Warnings do not affect `doctor` `ok` or exit code. `scan_dirs` defaults to the project root (so omitting it yields no scan warnings); `frontend_source_dirs` scans TS/TSX/JS/JSX/MJS/CJS/Vue/Swift only, and Go usage requires `go_source_dirs`. Doctor also warns when configured `frontend_skip_dirs` hide subdirectories containing frontend sources, when a runtime codegen target (`go`, `go_runtime` (alias `go-runtime`), `python`, `javascript`/`js`, `typescript`/`ts`, `react`, `vue`, `vue_runtime` (alias `vue-runtime`), `angular`, `rust`, `php`, `java`, `csharp`/`cs`/`c#`, `ruby`/`rb`, `kotlin`/`kt`, `swift`) or built-in `go_output` includes `usage=resource` messages (`generate target <lang> (<output>) includes N usage=resource message(s) (<tags>); resource-only messages usually belong in resource targets such as apple_strings — use a dedicated namespace or message_namespace/message_scope/message_keys filters to keep them out of runtime output`; resource/data targets `apple_strings`, `markdown`, `template`, `locale_json`, `locale_json_keyed`, `namespace_manifest`, and `key_map` do not trigger it), when the manifest has `removed_slots` tombstones and a pinned `generated_version` base semver is older than `1.2.0`, or when unused messages exist (with `ain remove --prune-unused --dry-run` guidance; messages with `usage: resource` and messages selected by `apple_strings` targets are excluded from that count).
+- **Output coverage warnings:** `ain doctor` reports non-fatal `warnings` when a codegen target's output directory falls outside `scan_dirs`, when frontend-language targets (`swift`, `ts`/`typescript`, `js`/`javascript`, `react`, `vue`, `vue_runtime` (alias `vue-runtime`), `angular`) are not covered by `frontend_source_dirs`, or when Go/`go_runtime` targets are not covered by `go_source_dirs` (default `backend`, `cmd`). `apple_strings` targets are excluded from both `scan_dirs` and `frontend_source_dirs` coverage warnings: generated `.strings` outputs are resources, not scan roots with code references, and freshness is checked by `ain check`; do not add `macapp/Resources` to those lists for them. Warnings do not affect `doctor` `ok` or exit code. `scan_dirs` defaults to the project root (so omitting it yields no scan warnings); `frontend_source_dirs` scans TS/TSX/JS/JSX/MJS/CJS/Vue/Swift only, and Go usage requires `go_source_dirs`. Doctor also warns when configured `frontend_skip_dirs` hide subdirectories containing frontend sources, when a runtime codegen target (`go`, `go_runtime` (alias `go-runtime`), `python`, `javascript`/`js`, `typescript`/`ts`, `react`, `vue`, `vue_runtime` (alias `vue-runtime`), `angular`, `rust`, `php`, `java`, `csharp`/`cs`/`c#`, `ruby`/`rb`, `kotlin`/`kt`, `swift`) or built-in `go_output` includes `usage=resource` messages (`generate target <lang> (<output>) includes N usage=resource message(s) (<tags>); resource-only messages usually belong in resource targets such as apple_strings — use a dedicated namespace or message_namespace/message_scope/message_keys filters to keep them out of runtime output`; resource/data targets `apple_strings`, `markdown`, `template`, `locale_json`, `locale_json_keyed`, `namespace_manifest`, and `key_map` do not trigger it), when the manifest has `removed_slots` tombstones with a pinned `generated_version` base semver older than `1.2.0`, or `identifier_slug`/schema 3 with one at or before `1.2.0` (published `1.2.0` predates schema 3), or when unused messages exist (with `ain remove --prune-unused --dry-run` guidance; messages with `usage: resource` and messages selected by `apple_strings` targets are excluded from that count).
 - **Frontend scanning and target filters:** `frontend_source_dirs` built-in skips are only test/build/vendor/output directories (`tests`, `test`, `Tests`, `__tests__`, `e2e`, `dist`, `build`, `node_modules`, `vendor`, `coverage`, `testdata`, `__pycache__`) and dot directories; application folders such as `web/src/rpc` and `web/src/db` are scanned. `frontend_skip_dirs` adds base names, and doctor warns when a configured skip hides frontend source files. Generated `_pb.ts`/`_pb.js` and `*_connect.ts`/`.js`/`.mjs`/`.cjs` files are skipped (`_grpc_web_pb` already ends `_pb`); exclude other generated trees (for example `web/src/grpc/gen/**`) with `ignore` (shared by frontend scanning and `ain scan`) or `scan_ignore` (`ain scan` only), which support trailing `/**`; `generated_file_patterns` accepts base-name/root-relative `path.Match` globs (`*` does not cross `/`). When web targets are configured, static web references are validated against the union of messages included by those targets' filters (and Swift references against configured `swift` targets); a visible message excluded by every relevant target fails Check, while excluded dynamic-key literals do not violate and do not mark messages used.
 - **Stale generated identifiers:** when a manifest tag changes (for example after changing the seed), `ain check` and `ain update` stay fail-closed on stale Go `EN_<old-tag>_<slug>` variables and `frontend_source_dirs` unknown `EN_...` identifiers, and append a candidate hint `(did you mean EN_<new-tag>_<slug>? the catalog seed changed; generated variable names use the new tag)` when the manifest contains a message with the same locale-code prefix and slug. Multiple candidates are listed in sorted order (up to three; extra matches are
 shown as `...`); unrelated unknown identifiers get no hint.

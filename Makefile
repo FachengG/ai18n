@@ -152,7 +152,7 @@ dist-one:
 		pkg="$(DIST_DIR)/.pkg-$${base}"; \
 		rm -rf "$$pkg" && mkdir -p "$$pkg"; \
 		cp "$(DIST_DIR)/$${out}" "$$pkg/$${bin}"; \
-		cp LICENSE "$$pkg/"; \
+		cp LICENSE THIRD_PARTY_NOTICES.md "$$pkg/"; \
 		cp docs/install/github-releases.md "$$pkg/README.md"; \
 		if [ "$$os" = "windows" ]; then \
 			python3 -c 'import shutil,sys; shutil.make_archive(sys.argv[1], "zip", sys.argv[2])' "$(DIST_DIR)/$${base}" "$$pkg"; \

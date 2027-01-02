@@ -1,0 +1,5 @@
+{
+  "actions.delete": "Delete item",
+  "actions.save": "Save changes",
+  "app.hello": "Hello world"
+}

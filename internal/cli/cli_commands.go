@@ -383,8 +383,31 @@ func decodeStrictJSON(raw []byte, dst any) error {
 	return nil
 }
 
-func readAddBatchFile(path string) ([]ai18n.MessageInput, error) {
-	raw, err := os.ReadFile(path)
+func addBatchInputIsInline(input string) bool {
+	trimmed := strings.TrimSpace(input)
+	if trimmed == "-" || !(strings.HasPrefix(trimmed, "[") || strings.HasPrefix(trimmed, "{")) {
+		return false
+	}
+	// Existing paths (for example "[batch].json") are read as files; only
+	// arguments starting with [ or { with no existing path are inline JSON.
+	if _, err := os.Stat(input); err == nil {
+		return false
+	}
+	return true
+}
+
+func readAddBatchFile(input string, stdin io.Reader) ([]ai18n.MessageInput, error) {
+	var raw []byte
+	var err error
+	trimmedInput := strings.TrimSpace(input)
+	switch {
+	case trimmedInput == "-":
+		raw, err = io.ReadAll(stdin)
+	case addBatchInputIsInline(input):
+		raw = []byte(trimmedInput)
+	default:
+		raw, err = os.ReadFile(input)
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -398,9 +421,16 @@ func readAddBatchFile(path string) ([]ai18n.MessageInput, error) {
 			return nil, fmt.Errorf("parse JSON array: %w", err)
 		}
 	} else if trimmed[0] == '{' {
-		// Accept a single object as a one-item batch for convenience, while
-		// also supporting NDJSON with one object per line.
-		if bytes.Contains(trimmed, []byte("\n")) {
+		// Accept a single object (including pretty-printed multi-line JSON) as
+		// a one-item batch, while also supporting NDJSON with one object per
+		// line. Try the whole-object decode first so multi-line JSON objects are
+		// not mistaken for malformed NDJSON.
+		var single addBatchItem
+		if err := decodeStrictJSON(trimmed, &single); err == nil {
+			items = append(items, single)
+		} else if bytes.Contains(trimmed, []byte("\n")) {
+			var ndItems []addBatchItem
+			var ndErr error
 			for lineNo, line := range strings.Split(string(trimmed), "\n") {
 				line = strings.TrimSpace(line)
 				if line == "" {
@@ -408,16 +438,20 @@ func readAddBatchFile(path string) ([]ai18n.MessageInput, error) {
 				}
 				var item addBatchItem
 				if err := decodeStrictJSON([]byte(line), &item); err != nil {
-					return nil, fmt.Errorf("line %d: %w", lineNo+1, err)
+					ndErr = fmt.Errorf("line %d: %w", lineNo+1, err)
+					break
 				}
-				items = append(items, item)
+				ndItems = append(ndItems, item)
 			}
-		} else {
-			var item addBatchItem
-			if err := decodeStrictJSON(trimmed, &item); err != nil {
+			if ndErr != nil {
+				return nil, ndErr
+			}
+			if len(ndItems) == 0 {
 				return nil, fmt.Errorf("parse JSON object: %w", err)
 			}
-			items = append(items, item)
+			items = ndItems
+		} else {
+			return nil, fmt.Errorf("parse JSON object: %w", err)
 		}
 	} else {
 		return nil, fmt.Errorf("batch file must contain a JSON array, JSON object, or NDJSON objects")
@@ -468,7 +502,7 @@ func printAddMetadata(stdout io.Writer, info ai18n.MessageInfo) {
 
 func handleAdd(g globals, args []string, stdinIsTerminal bool, stdin io.Reader, stdout, stderr io.Writer) int {
 	var filePath, key, stringsKey, usage, context, description, namespace, scope, batchFile string
-	var stdinFlag, interactive, exact, dryRun, noGenerate, noPrompt, jsonOut bool
+	var stdinFlag, interactive, exact, dryRun, noGenerate, noPrompt, jsonOut, allowLegacyKey bool
 	var translations translationList
 	c := newCommand("add", g, func(fs *flag.FlagSet) {
 		fs.Var(&translations, "translation", "translation for a locale as locale=text (repeatable)")
@@ -483,7 +517,8 @@ func handleAdd(g globals, args []string, stdinIsTerminal bool, stdin io.Reader, 
 		fs.StringVar(&description, "description", "", "reviewer/translator note")
 		fs.StringVar(&namespace, "namespace", "", "message namespace grouping")
 		fs.StringVar(&scope, "scope", "", "message scope: frontend, backend, or shared")
-		fs.StringVar(&batchFile, "batch-file", "", "add many messages from a JSON array or NDJSON file")
+		fs.StringVar(&batchFile, "batch-file", "", "add many messages from a JSON array/object/NDJSON file, inline JSON argument, or - for stdin (existing paths win over inline detection)")
+		fs.BoolVar(&allowLegacyKey, "allow-legacy-key", false, "bypass strict semantic-key validation for legacy adds and batch renames")
 		fs.BoolVar(&dryRun, "dry-run", false, "preview additions/reuse without writing files")
 		fs.BoolVar(&noGenerate, "no-generate", false, "skip refreshing configured codegen targets")
 		fs.BoolVar(&noPrompt, "no-prompt", false, "never prompt for missing translations after adding")
@@ -511,12 +546,18 @@ func handleAdd(g globals, args []string, stdinIsTerminal bool, stdin io.Reader, 
 			key != "" || stringsKey != "" || usage != "" || context != "" || description != "" || namespace != "" || scope != "" {
 			return usageError("add", "--batch-file cannot be combined with source inputs, metadata flags, or --translation", stderr)
 		}
-		inputs, err := readAddBatchFile(batchFile)
+		inputs, err := readAddBatchFile(batchFile, stdin)
 		if err != nil {
-			_, _ = fmt.Fprintf(stderr, "ai18n: %s: %v\n", batchFile, err)
+			label := batchFile
+			if strings.TrimSpace(batchFile) == "-" {
+				label = "stdin"
+			} else if addBatchInputIsInline(batchFile) {
+				label = "inline --batch-file"
+			}
+			_, _ = fmt.Fprintf(stderr, "ai18n: %s: %v\n", label, err)
 			return 1
 		}
-		report, err := m.AddBatch(inputs, ai18n.AddOptions{DryRun: dryRun, NoGenerate: noGenerate})
+		report, err := m.AddBatch(inputs, ai18n.AddOptions{DryRun: dryRun, NoGenerate: noGenerate, AllowLegacyKey: allowLegacyKey})
 		if err != nil {
 			_, _ = fmt.Fprintln(stderr, "ai18n:", err)
 			return 1
@@ -635,7 +676,7 @@ func handleAdd(g globals, args []string, stdinIsTerminal bool, stdin io.Reader, 
 	info, err := m.AddMessageWithOptions(ai18n.MessageInput{
 		Source: source, Key: key, StringsKey: stringsKey, Usage: usage, Context: context, Description: description,
 		Namespace: namespace, Scope: scope, Translations: translations.values,
-	}, ai18n.AddOptions{DryRun: dryRun, NoGenerate: noGenerate})
+	}, ai18n.AddOptions{DryRun: dryRun, NoGenerate: noGenerate, AllowLegacyKey: allowLegacyKey})
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "ai18n:", err)
 		return 1

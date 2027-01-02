@@ -1,0 +1,18 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\I18n;
+
+final class Messages
+{
+    // Delete item. Translations: en-US="Delete item"; ja-JP="項目を削除"; zh-CN="删除项目".
+    public const EN_JehP_actions_delete = "JehP";
+
+    // Save changes. Translations: en-US="Save changes"; ja-JP="変更を保存"; zh-CN="保存更改".
+    public const EN_JF34_actions_save = "JF34";
+
+    // Hello world. Translations: en-US="Hello world"; ja-JP="こんにちは世界"; zh-CN="你好世界".
+    public const EN_DrFj_app_hello = "DrFj";
+
+}

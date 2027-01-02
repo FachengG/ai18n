@@ -288,8 +288,8 @@ func TestAppleStringsLocaleDirsAndStringsKey(t *testing.T) {
 	m := ai18n.New(root)
 	m.GoOutput = "none"
 	appName, err := m.AddMessage(ai18n.MessageInput{
-		Source: "Nova", Key: "app.display_name", StringsKey: "CFBundleDisplayName",
-		Translations: map[string]string{"zh-CN": "诺娃"},
+		Source: "MyApp", Key: "app.display_name", StringsKey: "CFBundleDisplayName",
+		Translations: map[string]string{"zh-CN": "我的应用"},
 	})
 	if err != nil {
 		t.Fatalf("AddMessage strings_key: %v", err)
@@ -321,18 +321,18 @@ func TestAppleStringsLocaleDirsAndStringsKey(t *testing.T) {
 		t.Fatalf("GenerateAll apple_strings: %v", err)
 	}
 	infoEN := libReadFile(t, filepath.Join(root, "Resources", "en.lproj", "InfoPlist.strings"))
-	if !strings.Contains(infoEN, `"CFBundleDisplayName" = "Nova";`) || !strings.Contains(infoEN, `"NSFaceIDUsageDescription" = "Face ID reason";`) {
+	if !strings.Contains(infoEN, `"CFBundleDisplayName" = "MyApp";`) || !strings.Contains(infoEN, `"NSFaceIDUsageDescription" = "Face ID reason";`) {
 		t.Fatalf("InfoPlist strings_key override missing:\n%s", infoEN)
 	}
 	if strings.Contains(infoEN, `"app.display_name"`) {
 		t.Fatalf("semantic key leaked instead of strings_key:\n%s", infoEN)
 	}
 	infoZH := libReadFile(t, filepath.Join(root, "Resources", "zh-Hans.lproj", "InfoPlist.strings"))
-	if !strings.Contains(infoZH, `"CFBundleDisplayName" = "诺娃";`) {
+	if !strings.Contains(infoZH, `"CFBundleDisplayName" = "我的应用";`) {
 		t.Fatalf("zh-Hans InfoPlist content:\n%s", infoZH)
 	}
 	localZH := libReadFile(t, filepath.Join(root, "Resources", "zh-Hans.lproj", "Localizable.strings"))
-	if !strings.Contains(localZH, `"CFBundleDisplayName" = "诺娃";`) || strings.Contains(localZH, `"app.display_name"`) {
+	if !strings.Contains(localZH, `"CFBundleDisplayName" = "我的应用";`) || strings.Contains(localZH, `"app.display_name"`) {
 		t.Fatalf("unexpected Localizable strings content:\n%s", localZH)
 	}
 	libCheckClean(t, m, "after apple_strings locale dirs")
@@ -416,8 +416,8 @@ func TestAppleStringsLocaleDirsAndStringsKey(t *testing.T) {
 func TestCLIRemoveKeepSlotsPruneAndStringsKey(t *testing.T) {
 	root := libNewRoot(t)
 	work := t.TempDir()
-	cliRunOK(t, work, "", "--root", root, "add", "One", "--key", "one", "--translation", "zh-CN=一", "--json")
-	cliRunOK(t, work, "", "--root", root, "add", "Two", "--key", "two", "--translation", "zh-CN=二", "--json")
+	cliRunOK(t, work, "", "--root", root, "add", "One", "--key", "one", "--allow-legacy-key", "--translation", "zh-CN=一", "--json")
+	cliRunOK(t, work, "", "--root", root, "add", "Two", "--key", "two", "--allow-legacy-key", "--translation", "zh-CN=二", "--json")
 	cliRunOK(t, work, "", "--root", root, "add", "App Name", "--key", "app.name", "--strings-key", "CFBundleDisplayName", "--translation", "zh-CN=应用名", "--json")
 	manifestPath := filepath.Join(root, "backend", "i18n", "manifest.json")
 	before := cliReadManifest(t, manifestPath)
@@ -542,8 +542,8 @@ func TestStringsKeyMetadataComment(t *testing.T) {
 	m := ai18n.New(root)
 	m.GoOutput = "none"
 	if _, err := m.AddMessage(ai18n.MessageInput{
-		Source: "Nova", Key: "app.display_name", StringsKey: "CFBundleDisplayName", Usage: "resource",
-		Translations: map[string]string{"zh-CN": "诺娃"},
+		Source: "MyApp", Key: "app.display_name", StringsKey: "CFBundleDisplayName", Usage: "resource",
+		Translations: map[string]string{"zh-CN": "我的应用"},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -778,8 +778,8 @@ func TestResourceUsageAndAppleStringsUsed(t *testing.T) {
 	m := ai18n.New(root)
 	m.GoOutput = "none"
 	infoPlist, err := m.AddMessage(ai18n.MessageInput{
-		Source: "Nova", Key: "app.display_name", StringsKey: "CFBundleDisplayName",
-		Translations: map[string]string{"zh-CN": "诺娃"},
+		Source: "MyApp", Key: "app.display_name", StringsKey: "CFBundleDisplayName",
+		Translations: map[string]string{"zh-CN": "我的应用"},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -904,9 +904,9 @@ func TestSchemaVersion2TombstonesAndDoctor(t *testing.T) {
 	if doc2 := libReadManifest(t, manifestPath); doc2.SchemaVersion != 2 || doc2.Messages[0].Tag != one.Tag || next.Tag == "" {
 		t.Fatalf("schema upgrade/manifest state wrong: %+v", doc2)
 	}
-	// Unsupported schema 3 still fails.
+	// Unsupported schema 4 still fails.
 	doc3 := libReadManifest(t, manifestPath)
-	doc3.SchemaVersion = 3
+	doc3.SchemaVersion = 4
 	libWriteManifest(t, manifestPath, doc3)
 	if _, err := m.AddMessage(ai18n.MessageInput{Source: "Four", Key: "four"}); err == nil || !strings.Contains(err.Error(), "unsupported manifest header") {
 		t.Fatalf("expected unsupported schema error, got %v", err)

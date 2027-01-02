@@ -85,7 +85,7 @@ func TestSetSourceLocaleRejections(t *testing.T) {
 	}}
 	libWriteManifest(t, filepath.Join(root, "backend", "i18n", "manifest.json"), doc)
 	libWriteLocale(t, filepath.Join(localesDir, "zh-CN.json"), map[string]string{tag: "你好 {name}"})
-	libWriteLocale(t, filepath.Join(localesDir, "en-US.json"), map[string]string{tag: "Nova（诺娃） {other}"})
+	libWriteLocale(t, filepath.Join(localesDir, "en-US.json"), map[string]string{tag: "MyApp（我的应用） {other}"})
 	m := ai18n.New(root)
 	m.GoOutput = "none"
 	report, err := m.SetSourceLocale("en-US", true)
@@ -439,21 +439,22 @@ func TestKeyMaxLengthOption(t *testing.T) {
 	if err != nil {
 		t.Fatalf("AddMessage: %v", err)
 	}
-	if runes := []rune(info.Key); len(runes) > 12 {
-		t.Fatalf("derived key %q exceeds key_max_length 12", info.Key)
+	if info.Key != "default.this_is_a_ve" {
+		t.Fatalf("derived key = %q, want %q", info.Key, "default.this_is_a_ve")
 	}
-	if info.Key != "this_is_a_ve" {
-		t.Fatalf("derived key = %q, want %q", info.Key, "this_is_a_ve")
+	if runes := []rune(strings.TrimPrefix(info.Key, "default.")); len(runes) > 12 {
+		t.Fatalf("derived key slug in %q exceeds key_max_length 12", info.Key)
 	}
 	// Collision suffix must also stay within key_max_length.
 	collision, err := m.AddMessage(ai18n.MessageInput{Source: "This is a very long different automatically derived semantic key source"})
 	if err != nil {
 		t.Fatalf("AddMessage collision: %v", err)
 	}
-	if runes := []rune(collision.Key); len(runes) > 12 {
-		t.Fatalf("collision derived key %q exceeds key_max_length 12", collision.Key)
+	collisionSlug := strings.TrimPrefix(collision.Key, "default.")
+	if runes := []rune(collisionSlug); len(runes) > 12 {
+		t.Fatalf("collision derived key %q slug exceeds key_max_length 12", collision.Key)
 	}
-	if collision.Key == info.Key || !strings.HasPrefix(collision.Key, "thi_") {
+	if collision.Key == info.Key || !strings.HasPrefix(collisionSlug, "thi_") {
 		t.Fatalf("unexpected collision derived key %q (base %q)", collision.Key, info.Key)
 	}
 }
@@ -649,8 +650,8 @@ func TestEditSourceAutoKeyVariableStable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if info.Key != "hello" {
-		t.Fatalf("auto key = %q, want hello", info.Key)
+	if info.Key != "default.hello" {
+		t.Fatalf("auto key = %q, want default.hello", info.Key)
 	}
 	report, err := m.EditSource(ai18n.MessageSelector{Tag: info.Tag}, "Goodbye", false)
 	if err != nil {

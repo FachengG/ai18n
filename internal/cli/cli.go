@@ -89,6 +89,7 @@ Commands:
   merge        Merge another catalog with the same seed, preserving tags where possible
   export       Export a complete CSV/TSV translation table
   import       Import a CSV/TSV translation table
+  agent-read   Print embedded offline i18n standards/reference docs for agents (alias: agent_read)
   completion   Print shell completion for bash, zsh, fish or powershell
   version      Print the version
   help         Show help (optionally for one command)
@@ -106,7 +107,7 @@ Commands:
 
 func printShortUsage(w io.Writer) {
 	_, _ = fmt.Fprintln(w, "usage: ai18n <command> [flags] [args]")
-	_, _ = fmt.Fprintln(w, "commands: init, new-locale, add, set, search, update, check, generate, missing, scan, locations, watch, status, doctor, migrate, convert, set-source-locale, remove, edit-source, merge, export, import, completion, version, help")
+	_, _ = fmt.Fprintln(w, "commands: init, new-locale, add, set, search, update, check, generate, missing, scan, locations, watch, status, doctor, migrate, convert, set-source-locale, remove, edit-source, merge, export, import, agent-read, completion, version, help")
 }
 
 func commandHelp(name string) (string, bool) {
@@ -170,8 +171,16 @@ Add a canonical source message and print its generated tag and variable.
 Adding an existing message is idempotent and prints the existing tag.
 Source text is preserved exactly, including leading/trailing whitespace.
 Use --key for a stable semantic identifier and --context to disambiguate
-identical source text with different translations or tone.
-A source argument of "-" reads the source message from standard input.
+identical source text with different translations or tone. The ai18n
+conventions require every new copy key to be a hierarchical dotted path with
+at least two lowercase snake_case segments (for example default_language.yes
+or common.save_changes); bare keys like yes/save are forbidden. CLI adds enforce
+this by default: invalid explicit --key values and tag-targeted batch renames
+are rejected unless --allow-legacy-key is passed (or strict_keys: false is set
+in config), while omitting --key auto-derives a conforming dotted
+default.<source_slug> key and keeps the source-slug variable name. Existing
+legacy keys stay readable. A source argument of "-" reads the source message
+from standard input.
 
 Flags:
   --translation <locale>=<text>  Set a translation for any locale (repeatable, for example ja-JP=...)
@@ -179,22 +188,25 @@ Flags:
   --stdin                        Read the source message from standard input
   --exact                        Keep trailing newline from --file/--stdin/- input
   --interactive                  Prompt for the source message
-  --key <key>                    Stable semantic key (letters, digits, _ . : / -; unique)
+  --key <key>                    Stable hierarchical dotted key ([a-z][a-z0-9_]* segments, >=2 segments, no glued word+digits final segment; unique; invalid values rejected unless --allow-legacy-key)
+  --allow-legacy-key             Bypass strict key validation for migration/legacy adds (existing legacy keys stay readable)
   --strings-key <key>            Explicit Apple .strings key override (for example CFBundleDisplayName)
   --usage <usage>                Usage metadata: resource (kept without static references; excluded from unused/prune; doctor warns if included by runtime codegen targets)
   --context <text>               Disambiguate identical source text
   --description <text>           Reviewer/translator note stored in the manifest
   --namespace <name>             Group messages (for example for lazy frontend chunks)
   --scope <scope>                Message scope: frontend, backend, or shared
-  --batch-file <path>            Add many messages from a JSON array or NDJSON file (select existing messages by tag/unid, or key with matching source/context)
+  --batch-file <path|json|->     Add many messages from a JSON array/object/NDJSON file, inline JSON argument, or "-" stdin; existing paths win over inline [/{ detection (select existing messages by tag/unid, or key with matching source/context)
   --dry-run                      Preview additions/reuse without writing files
   --no-generate                  Skip refreshing configured codegen targets after updating manifest, locales and Go output
   --no-prompt                    Never prompt for missing translations after adding
   --json                         Print the result (or batch report) as JSON
 
 Examples:
-  ain add "Save changes" --key save_changes --namespace common --json
-  printf 'Save changes\n' | ain add - --no-prompt --json
+  ain add "Save changes" --key common.save_changes --namespace common --json
+  printf 'Save changes\n' | ain add - --key common.save_changes --no-prompt --json
+  ain add --batch-file '[{"tag":"DrFj","key":"common.hello"}]' --no-generate --json
+  ain add "Legacy string" --key legacy_string --allow-legacy-key --dry-run --json
 ` + globalFlagsHelp, true
 	case "set":
 		return `Usage: ai18n set <locale> --source <text> --text <text> [flags]
@@ -216,7 +228,7 @@ Flags:
 
 Examples:
   ain set ja-JP --source "Save changes" --text "変更を保存"
-  ain set ja-JP --key save_changes --text "変更を保存" --json
+  ain set ja-JP --key common.save_changes --text "変更を保存" --json
 ` + globalFlagsHelp, true
 	case "search":
 		return `Usage: ai18n search <query> [flags]
@@ -276,8 +288,8 @@ Without --language, regenerate the Go MessageKey file and all targets
 configured in the project config. With --language, generate one interface.
 
 Flags:
-  --language <lang>   Target language: go, go_runtime, namespace_manifest, key_map, locale_json, locale_json_keyed, markdown, template, python, javascript, typescript, react, vue, vue_runtime, angular, rust, php, java, csharp, ruby, kotlin, swift, apple_strings
-                      Aliases: js, ts, cs, c#, rb, kt
+  --language <lang>   Target language: ` + ai18n.SupportedCodegenLanguages() + `
+                      Aliases: ` + ai18n.SupportedCodegenLanguageAliases() + `
   --out <path>        Output path relative to root (required with --language)
   --output <path>     Alias for --out
   --package <name>    Package name for go/java/kotlin
@@ -318,8 +330,10 @@ freshness, SQLite location-index status, and non-fatal warnings (codegen
 target output directories outside scan_dirs/frontend_source_dirs/
 go_source_dirs, configured frontend_skip_dirs hiding frontend sources, unused
 messages with pruning guidance, usage=resource messages included by runtime
-codegen targets (including go_output), and removed_slots tombstones with a pinned generated_version
-older than 1.2.0; apple_strings resource outputs are excluded from coverage
+codegen targets (including go_output), removed_slots tombstones with a pinned generated_version
+older than 1.2.0, and identifier_slug/schema 3 with a pinned generated_version at or before 1.2.0
+(compatibility warnings require a fully valid manifest header and conservatively treat 1.2.0 dev pins as <=1.2.0);
+apple_strings resource outputs are excluded from coverage
 warnings), plus actionable workflow hints.
 Exits 0 when healthy and 1 when issues are found (2 for usage errors).
 
@@ -579,6 +593,46 @@ Flags:
 Examples:
   ain status --json
 ` + globalFlagsHelp, true
+	case "agent-read", "agent_read":
+		return `Usage: ai18n agent-read [--list] [--json] [topic]
+       ai18n agent_read [--list] [--json] [topic]
+
+Print embedded, offline i18n standards and reference docs for coding agents.
+No project config or network access is required. With no topic, prints the
+topic index and quick CLI workflow; with a topic, prints Markdown to stdout.
+Topics are case-insensitive; '_' matches '-', relative paths clean leading
+'./', interior './'/'..' segments, trailing '/' or '.md', and a leading 'docs/',
+with embedded doc paths such as docs/agents/README.md,
+docs/agents/templates/AGENTS.md, and docs/agents/workflows/add-message.md mapped
+to their topics (including underscore variants such as
+docs/agents/workflows/scan_hardcoded.md).
+
+Topics:
+  standards: python-standard, js-standard, go-standard, react-standard,
+    vue-standard, angular-standard, swift-standard, rust-standard,
+    php-standard, java-standard, csharp-standard, ruby-standard,
+    kotlin-standard, resource-standard (aliases: python, js, ts, vue,
+    react, go, swift, flask, fastapi, django, express, fastify, nestjs,
+    nextjs, nuxt, apple-strings, ...)
+  overview/guides: quickstart, coding-i18n, conventions, frameworks,
+    integration, agents, agent-template
+  reference: config, configuration, codegen, cli, technical, faq,
+    translation-tables
+  workflows: add-message, batch-translate, scan-hardcoded
+
+Flags:
+  --list  List available topics and exit
+  --json  Print {topic,title,kind,source,content,...} or the topic catalog
+
+Examples:
+  ain agent-read python-standard
+  ain agent-read ./docs/coding-i18n.md
+  ain agent-read js-standard --json
+  ain agent-read quickstart
+  ain agent-read config
+  ain agent-read --list --json
+  ain agent-read index                 # no topic or pseudo topics index/list/help/agent-docs print the index
+` + globalFlagsHelp, true
 	case "completion":
 		return `Usage: ai18n completion <bash|zsh|fish|powershell> [flags]
 
@@ -818,6 +872,9 @@ func resolveConfigPath(root, config string, configExplicit bool) (path string, e
 func loadManager(root, config string, configExplicit, allowMissing bool, stderr io.Writer) (m *ai18n.Manager, configPath string, ok bool) {
 	configPath, exists := resolveConfigPath(root, config, configExplicit)
 	m = ai18n.New(root)
+	// CLI runs default to strict semantic-key enforcement; an explicit
+	// config strict_keys: false overrides this in ApplyConfig.
+	m.StrictKeys = true
 	m.GeneratorVersion = effectiveVersion()
 	m.CLIVersion = effectiveVersion()
 	if exists {

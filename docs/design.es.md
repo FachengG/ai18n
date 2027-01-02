@@ -64,21 +64,26 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON o fu
   Java/C#/Ruby/Kotlin/Swift)
 ```
 
-- **`internal/core/catalog.go`**: gestor de manifiesto/locales, códec de etiquetas
+- **`internal/catalog/catalog.go`**: gestor de manifiesto/locales, códec de etiquetas
   deterministas, nombres de variables, validación y escaneo AST de usos Go.
-- **`internal/core/tools.go`**: configuración estricta JSON/YAML (diseño predeterminado
-  `backend/i18n`), recorrido CSV/TSV y generación de código para 14 destinos de lenguaje más destinos de runtime/plantilla.
-- **`internal/core/scan.go`**: escáner de texto hardcodeado (errores y advertencias).
-- **`internal/core/frontend.go`**: escáner de usos/referencias desconocidas de frontend para `frontend_source_dirs`.
-- **`internal/core/backfill.go`**: relleno automático determinista de claves semánticas.
-- **`internal/core/comments.go`**: formato de comentarios generados `Translations:` para todos los locales.
-- **`internal/core/order.go`**: orden de salida barajado determinista con SHA-256.
-- **`internal/core/retag_hint.go`**: sugerencias de recandidato para variables generadas obsoletas.
-- **`internal/core/doctor.go`**: diagnósticos de solo lectura de `ain doctor`.
-- **`internal/core/ignore.go`**: comparador compartido de exclusiones estilo gitignore.
-- **`internal/core/locations.go` / `internal/core/locations_db.go`**: índice SQLite incremental de
+- **`internal/catalog/tools.go`**: recorrido CSV/TSV y generación de código para 23 destinos (14 destinos de lenguaje más Apple strings y destinos de runtime/plantilla).
+- **`internal/catalog/scan.go`**: orquestación del escáner de texto hardcodeado (errores y advertencias).
+- **`internal/scan/`**: motor JS/TS/JSX/TSX/Vue basado en analizador (esbuild vendorizado en `internal/thirdparty/esbuild/` mediante el adaptador `jsparse`, divisor SFC de Vue, registro de reglas `rules.go`, corpus de fixtures y metadatos de reglas deterministas).
+- **`internal/codegen/`**: registro de destinos de código y plantillas de runtime embebidas (`templates/*.tmpl`); los metadatos de destinos y las plantillas viven aquí mientras la renderización permanece en `internal/catalog`.
+- **`internal/naming/`**: códec de etiquetas, identificador de locale y nombres de variables compartidos con el puente WASM.
+- **`internal/config/`**: modelo de configuración estricto, validación y lectura/escritura JSON/YAML.
+- **`internal/index/`**: tipos del índice de ubicaciones, consultas SQLite y validación de intervalos de watch.
+- **`internal/doctor/`**: tipo de informe doctor y ayudas puras de seed/versión/destinos.
+- **`internal/catalog/frontend.go`**: escáner de usos/referencias desconocidas de frontend para `frontend_source_dirs`.
+- **`internal/catalog/backfill.go`**: relleno automático determinista de claves semánticas.
+- **`internal/catalog/comments.go`**: formato de comentarios generados `Translations:` para todos los locales.
+- **`internal/catalog/order.go`**: orden de salida barajado determinista con SHA-256.
+- **`internal/catalog/retag_hint.go`**: sugerencias de recandidato para variables generadas obsoletas.
+- **`internal/catalog/doctor.go`**: diagnósticos de solo lectura de `ain doctor`.
+- **`internal/catalog/ignore.go`**: comparador compartido de exclusiones estilo gitignore.
+- **`internal/catalog/locations.go` / `internal/catalog/locations_db.go`**: índice SQLite incremental de
   ubicaciones.
-- **`internal/core/watch.go`**: vigilante por sondeo de metadatos.
+- **`internal/catalog/watch.go`**: vigilante por sondeo de metadatos.
 - **`cmd/ain`**: CLI; **`cmd/ai18n-wasm/` + `npm/`**: puente WebAssembly y canal npm;
 - **`internal/localeid`**: tabla integrada de subetiquetas de idioma → códigos.
 
@@ -147,16 +152,17 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON o fu
 ## Escáner y generación de código
 
 - **Escáner:** `ain scan` reporta `i18n.M("literal")` directo como error y
-  texto hardcodeado de UI/errores detectado heurísticamente como advertencia;
-  admite `ai18n-ignore` / `ai18n-ignore-file`, reglas de exclusión compartidas
+  texto hardcodeado de UI/errores detectado mediante reglas como advertencia
+  (reglas AST basadas en analizador para JS/TS/JSX/TSX/Vue; reglas heurísticas
+  de regex/lexer para Go/Python/Swift); admite `ai18n-ignore` / `ai18n-ignore-file`, reglas de exclusión compartidas
   y `--strict`. Se enmascara el texto interior de `<code>`/`<pre>` en HTML/JSX,
   se omiten archivos Go con la cabecera estándar `// Code generated ... DO NOT
   EDIT.` antes de la cláusula `package`, y no se reportan tokens de
   fecha/hora de marcador en texto o atributos de cadena de JSX/Vue.
 - **Generación de código:** 14 destinos de lenguaje (`go`, `python`,
   `javascript`/`js`, `typescript`/`ts`, `react`, `vue`, `angular`, `rust`, `php`,
-  `java`, `csharp`, `ruby`, `kotlin`, `swift`) más destinos de runtime/plantilla
-  (`go_runtime`, `namespace_manifest`, `key_map`, `locale_json`,
+  `java`, `csharp`, `ruby`, `kotlin`, `swift`) más destinos de runtime/recursos
+  (`apple_strings`, `go_runtime`, `namespace_manifest`, `key_map`, `locale_json`,
   `locale_json_keyed`, `vue_runtime`, `markdown`/`template`) generan
   constantes nativas y ayudantes de runtime (`MessageKey` en Go,
   `I18nProvider`/`useI18n` en React, `createI18n`/`createReactiveI18n`/`provideI18n`/`useI18n` en Vue,

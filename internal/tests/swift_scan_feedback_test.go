@@ -60,7 +60,7 @@ enum KeychainStore {
         let context = LAContext()
         context.localizedCancelTitle = "取消"
         context.localizedFallbackTitle = ""
-        context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: "验证身份以打开 Nova") { ok, err in
+        context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, localizedReason: "验证身份以打开 MyApp") { ok, err in
             if ok { return }
             _ = err
         }
@@ -121,7 +121,7 @@ let loadingHTML = """
 <div>加载中，请稍候</div>
 """
 `
-	sourcePath := filepath.Join(root, "macapp", "Sources", "Nova", "Feedback.swift")
+	sourcePath := filepath.Join(root, "macapp", "Sources", "MyApp", "Feedback.swift")
 	libWriteFile(t, sourcePath, source)
 	m.ScanDirs = []string{"macapp"}
 
@@ -147,7 +147,7 @@ let loadingHTML = """
 		"\\(message)（\\(status)）": "swift_localized_error_text",
 		"未知错误（\\(status)）":        "swift_localized_error_text",
 		"取消":                      "swift_ui_property",
-		"验证身份以打开 Nova":            "swift_ui_string",
+		"验证身份以打开 MyApp":           "swift_ui_string",
 	}
 	got := map[string]ai18n.ScanFinding{}
 	for _, warning := range report.Warnings {
@@ -234,7 +234,7 @@ let loadingHTML = """
 	for _, warning := range ignoredReport.Warnings {
 		remaining[warning.Text] = true
 	}
-	if !remaining["取消"] || !remaining["验证身份以打开 Nova"] {
+	if !remaining["取消"] || !remaining["验证身份以打开 MyApp"] {
 		t.Fatalf("UI warnings disappeared after suppressing error/interpolation kinds: %+v", ignoredReport.Warnings)
 	}
 }
@@ -420,7 +420,7 @@ func run() {
     _ = ignored
 }
 `
-	libWriteFile(t, filepath.Join(root, "macapp", "Sources", "Nova", "Patterns.swift"), source)
+	libWriteFile(t, filepath.Join(root, "macapp", "Sources", "MyApp", "Patterns.swift"), source)
 	m.ScanDirs = []string{"macapp"}
 	report, err := m.Scan()
 	if err != nil {

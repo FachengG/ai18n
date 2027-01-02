@@ -5,14 +5,33 @@ alwaysApply: true
 
 # ai18n rules
 
+- Read offline guidance from the CLI without a config or network requirement:
+  `ain agent-read quickstart`, `ain agent-read coding-i18n`, or a stack
+  standard such as `ain agent-read python-standard` / `js-standard`
+  (`ain agent-read --list --json`).
+- Follow the ai18n conventions
+  (https://github.com/FachengG/ai18n/blob/main/docs/conventions.md): the catalog
+  is the single source of truth; call generated constants/semantic keys through
+  the stack runtime with `{placeholders}`; never write locale-conditioned
+  branches/maps, string concatenation, or a parallel native i18n catalog. If
+  `ain scan` misses an exotic hardcoded shape, refactor it to the canonical
+  catalog call rather than expanding the scanner or suppressing real UI copy.
 - Never hardcode user-facing copy (buttons, labels, placeholders, errors,
   notices, empty states). Use the ai18n catalog.
+- Every catalog key must be a hierarchical dotted path with at least two
+  lowercase snake_case segments (`domain.purpose`; prefer
+  `domain.feature.purpose[.variant]`): `default_language.yes`, not `yes`;
+  `common.save`, not `save`. Always pass an explicit dotted `--key` to
+  `ain add`; bare/single-segment keys are forbidden for new copy.
 - Never hand-edit `manifest.json`, `locales/*.json`, `messages_gen.go`, the
   SQLite location index, or generated interfaces. Use `ain add`, `ain set`,
   `ain update`, `ain generate`, `ain export`/`import`.
-- `ain add "<primary text>" --translation <locale>="<text>" ...` creates the
-  tag, variable, locale entries, and refreshes generated files. Use the printed
-  variable in code.
+- `ain add "<primary text>" --key <domain>.<purpose> --translation
+  <locale>="<text>" ...` creates the tag, variable, locale entries, and
+  refreshes generated files. Use the printed variable in code; prefer an explicit
+  dotted `--key` for new copy (invalid explicit keys are rejected by default;
+  use `--allow-legacy-key` only for migration; omitting `--key` auto-derives a
+  conforming `default.<source_slug>` key; existing legacy keys stay readable).
 - Preserve `{placeholders}` and `%s`/`%d` format verbs exactly: same count and
   order as the source (`ain check` validates both).
 - Before finishing run: `ain update && ain check && ain scan --strict`.

@@ -100,8 +100,8 @@ framework such as `vue-i18n`/`react-intl`/`i18next`). Two supported patterns:
 **A. One catalog message per plural form (simple, fully validated):**
 
 ```bash
-ain add "One item" --translation ja-JP="1 件"
-ain add "{count} items" --translation ja-JP="{count} 件"
+ain add "One item" --key items.one --translation ja-JP="1 件"
+ain add "{count} items" --key items.other --translation ja-JP="{count} 件"
 ```
 
 ```ts
@@ -286,12 +286,44 @@ translations. Because comments embed locale values, `ain set`, `ain import`,
 and `ain new-locale` refresh `go_output` and configured targets; `ain check`
 otherwise reports them stale.
 
-Messages with no semantic key get deterministic derived keys automatically on
-`ain add`/batch, `ain update`, and `ain convert`: the romanized source slug
-(for example `delivery_confirmation_time`), or the slug plus `_<8hex>` from
-`SHA-256(source + "\x00" + context)` when a different message identity already
-uses it. Auto-derived keys keep source-based generated variable slugs, so
-existing variable names stay stable.
+Auto-derived keys: messages with no semantic key get deterministic conforming
+keys automatically on `ain add`/batch, `ain update`, and `ain convert`:
+`default.<romanized source slug>` (for example `default.delivery_confirmation_time`),
+or the slug plus a suffix from `SHA-256(source + "\x00" + context)` when a
+different message identity already uses it: 8 lowercase hex chars (for
+`key_max_length` 8/9 shortened to 6/7 hex with a one-rune base so the key
+fits), rehashed with `#n` until the suffix mixes digits and lowercase `a`–`f`
+letters and the key is unused. Reserved `default.*` messages persist an
+optional manifest `identifier_slug` (1–64 lowercase Unicode letters/digits/underscore runes,
+≤8 non-empty underscore-separated words, no leading/trailing/double
+underscores, reserved `default.*` keys only) capturing the generated identifier
+slug; manifests containing `identifier_slug` use `schema_version: 3` so older
+binaries reject them instead of silently dropping the field (the `ain doctor`
+schema-3 compatibility warning fires when `generated_version` is pinned at or
+before `1.2.0`, including `1.2.0-<dev>` pins because base-semver comparison
+strips `-`/`+`; pin a post-1.2.0 release version or omit the pin during
+schema-3 development); generated identifiers use it directly
+for targets accepting original Unicode (all built-in identifier-generating targets), so variable
+names stay stable across `ain edit-source`, `key_max_length` changes, collision
+hash transitions, and original Unicode source slugs (for example
+`CN_<tag>_保存更改`). `ain add`/`update`/`convert`/`merge` backfill
+`identifier_slug`; `ain edit-source` and `ain set-source-locale` capture it
+before source changes; key renames clear/recompute it. Legacy manifests without
+`identifier_slug` use the documented structural fallback on non-source-matching
+`default.*` remainders (mixed digit/letter collision hash suffix stripped—8-hex
+at any limit, 6-hex only at configured limit 8, 7-hex only at 9—leading
+`item_` sanitization prefix stripped—`item_dat` at limit 8 becomes `dat`—and
+non-sanitized source-matching truncated keys or date/pure-letter endings kept); those structural edge cases disappear once
+`ain update` or `ain edit-source` backfills `identifier_slug`. Prefer explicit
+semantic keys outside `default.` and migrate explicit legacy `default.*` keys.
+Legacy bare source-slug keys remain readable. The CLI enforces the strict key
+grammar by default for explicit `--key` values and tag-targeted renames (use
+`--allow-legacy-key` or config `strict_keys: false` for compatibility),
+`ain check --json`/`ain doctor --json` always expose
+`nonconforming_key_count`/`nonconforming_keys` (`0`/`[]` when clean; read-only
+diagnostics validate grammar only, while the reserved `default.` namespace is
+enforced at write time for new/renamed explicit keys), and `ain doctor` warns
+with migration guidance.
 
 ### How do I ship only some namespaces or keep frontend copy out of the Go binary?
 
@@ -334,10 +366,56 @@ file. Per-namespace Vue modules can share one runtime via `vue_runtime` +
 Static scanning sees `t("key")` / `messageKeys["key"]`, generated identifiers,
 and exact known frontend-visible semantic keys (`frontend`, `shared`, or
 unset scope; backend-only keys are excluded) appearing as ordinary string
-literals (view/prop metadata, ternary branches, and Vue bound-attribute
-expressions). Keys built at runtime by concatenation cannot be known
-statically; list them explicitly in metadata string literals or use
-`ai18n-ignore` for special cases. Resource-only messages with no static code
+literals (view/prop metadata, ternary branches, template interpolation
+expressions, and Vue template expression ranges `{{ ... }}`/bound attributes). It also recognizes bounded
+dynamic key prefixes via template literals and simple string concatenation
+(`` t(`sync.lifecycle.${state}`) ``, `t("views.report." + period)`, including
+parenthesized operands/groups `t(("views.report.") + period)` and
+single-character static prefixes `` t(`x.${v}`) ``), including
+helpers returning those shapes, plus Vue template expressions; escaped static
+template segments (`\xHH`, `\uHHHH`, `\u{...}`, line continuations) decode
+before matching. Inline literal-union parameter/variable annotations,
+unannotated `const` literal/ternary initializers (`const period = "week"`,
+`const period = flag ? "week" : "month"`, including multiple declarators,
+static no-substitution template literals, and escaped string literals), and
+literal-only ternaries narrow the match to those literal keys, while
+`let`/`var` initializers, non-literal typed initializers
+(`const period: string = "week"`), `defineProps`/`ref` generic calls, type
+aliases, cross-file/optional or complex/destructured annotations, ambiguous
+arrow/type positions, and mixed ternaries fall back to the full static-segment
+wildcard (which protects every matching key, including dead keys under that
+prefix); shadowing declarations (including decorated/destructured parameters,
+catch/`using`/loop bindings) block outer narrowing, Vue normal `<script>`
+top-level bindings do not narrow template uses, generic type-parameter defaults
+are type-only, and `undefined`/`null` union members are ignored. Template-local
+bindings (`v-for` aliases, slot props, arrow/local declarations inside a
+template expression) shadow `<script setup>` declarations: annotated/literal
+template-expression locals narrow locally, while `v-for`/slot names fall back to
+the wildcard only inside their element subtree (sibling nodes after the element
+keep setup/script narrowing) and destructuring defaults are evaluated in the
+outer scope without shadowing sibling setup variables. Project-specific vocabulary can be extended in config with
+`scan_mixed_units_add`/`scan_mixed_units_remove`,
+`scan_copy_attributes_add`/`scan_copy_attributes_remove`, and
+`frontend_key_callers_add` (see [`coding-i18n.md`](coding-i18n.md#8-project-vocabulary-extensions-when-built-ins-do-not-fit));
+these vocabulary extensions do not allow unbounded dynamic helpers or parallel
+catalogs. Runtime-prefix
+helpers such as `knownKey(prefix, value)` are opaque and protect no keys even
+when call sites pass literal prefixes—refactor them to inline bounded templates
+or an explicit key map. Vue template
+prose, HTML comments, static text/attributes inside `<pre>`/`<code>` samples,
+and `v-pre` subtrees are not executable key usage; executable `{{ ... }}`/
+bound expressions inside `<pre>`/`<code>` still count as usage (copy findings
+there remain suppressed as code samples), and scripts/template expression
+ranges supply calls and dynamic patterns. Static template attributes contribute
+only exact known semantic-key literals as metadata usage (for example generated
+`I18nT keypath="..."` or `data-key="..."`). Frontend `*.test.*`/`*.spec.*` files are skipped, so keys
+referenced only from tests are unused—reference them in production or list
+them in a target's `message_keys`/`message_keys_file`. Matching catalog keys
+are protected from unused/prune. Opaque dynamic keys (built from arbitrary
+variables or without a visible template/concatenation shape) cannot be known
+statically; use generated constants, exact key metadata literals, or a target
+`message_keys` / `message_keys_file` list, and verify
+`remove --prune-unused --dry-run` first. Resource-only messages with no static code
 references (for example InfoPlist strings, markdown/template keys, or manual
 `.strings` entries) should be selected by an `apple_strings` target or marked
 with `usage: resource` (`ain add --usage resource` / `ain edit-source --usage
@@ -368,9 +446,25 @@ key/tag/source/translation, and `set --key`/`--tag` edits one exact message.
 
 ### Why does `ain scan` warn on Go error strings, and how do I suppress that noise?
 
-Inner text of HTML/JSX `<code>` and `<pre>` elements is skipped by default
+Inner text of HTML/JSX `<code>` and `<pre>` elements and Vue `v-pre`
+subtrees (including `v-pre` on HTML void elements such as `<img v-pre>`, which
+skips only that tag) are skipped by default
 (for example `<code>POST</code>` or date/time placeholders), so code samples
-are not reported as hardcoded copy, and Go files with the standard
+are not reported as hardcoded copy. Vue copy-like bound attributes
+(`:text`, `:title`, `:aria-label`, ...) and `{{ ... }}` interpolations report
+literal-only rendered copy (including literal-only ternaries) as
+`jsx_attribute`/`jsx_text` (including interpolation-only template wrappers
+such as `` `${cond ? 'Yes' : 'No'}` `` descending into nested literal-only
+ternary branches), while `:id`/`:class`/`:key`, `t(...)` calls, generated
+constants, and concatenated lowercase hyphen/underscore identifier fragments
+(`'row-'`, `'-suffix'`) stay silent; technical mixed-text fragments include common
+health/fitness units (`min`, `hr`, `bpm`, `kcal`, `mi`, `ft`, `ml`, `spm`,
+`mg`, `yd`, `lb`, `oz`, `mmHg`, `rpm`, `spO2`, `mmol`, `reps`, `sets`, ...) and
+compound ratio units (`min/km`, `mL/kg/min`, `mmol/L`); unambiguous mixed-case
+spellings starting lowercase (`mL`, `dL`, `mmHg`) are filtered while ambiguous
+uppercase/title-case short variants (`HR`, `Mi`, `ML`) stay copy, and projects can add/remove unit tokens with
+`scan_mixed_units_add`/`scan_mixed_units_remove` (as well as extend copy-like
+attributes with `scan_copy_attributes_add`/`remove`). Go files with the standard
 `// Code generated ... DO NOT EDIT.` header before the package clause (such as
 protobuf/Connect/sqlc outputs) are skipped automatically. Status enum labels, brand names, and
 similar app-specific literals can be listed in `scan_allowlist` (exact text),
@@ -429,7 +523,7 @@ interpolated template branches are reported with JavaScript guidance: derived
 placeholders (`${count}` -> `{count}`; simple identifiers reserve names so
 `${value}` stays `{value}`; complex expressions use `value`/`value2` skipping
 reserved names; duplicates share one placeholder; `${...}` with `}` inside
-strings/objects/nested templates is scanned; escapes are unescaped,
+strings/objects/nested templates is scanned; escapes are decoded in finding text and suggestions,
 `\${literal}` -> `${literal}`, with escaped-only `\${...}` text treated as
 literal copy), `ain add` for the catalog source sample, and
 `t("<tag-or-key>", { name: expr })` (interpolation-only templates like
@@ -554,7 +648,10 @@ as `changed=N (provenance version header only)` / `provenance_only: true`.
 `generator_version_source`, `cli_version`, and `generated_version_pinned` so a
 pinned version can be distinguished from the running binary version (doctor
 adds a hint when their base semver before `-`/`+`/leading `v` differs, so
-same-release pseudo-versions or `+dirty` builds do not warn).
+same-release pseudo-versions or `+dirty` builds do not emit the bump hint;
+schema-3 manifest compatibility warnings are separate and conservatively
+treat any pinned base semver at or before `1.2.0`, including `1.2.0` dev
+builds, as pre-schema-3).
 
 ### Why does check/update still fail after a seed or tag change, and what is the `did you mean` hint?
 

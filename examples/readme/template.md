@@ -56,7 +56,7 @@
 ```bash
 # {{readme.ain_note}}
 ain init --source-locale en-US
-ain add "Hello World" --translation zh-CN="你好世界"
+ain add "Hello World" --key common.hello_world --translation zh-CN="你好世界"
 ain check
 ain update      # {{readme.cmd_update}}
 ain locations   # {{readme.cmd_locations}}

@@ -13,8 +13,8 @@ import (
 func TestCLISetSourceLocaleRemoveEditMerge(t *testing.T) {
 	root := libNewRoot(t)
 	work := t.TempDir()
-	cliRunOK(t, work, "", "--root", root, "add", "Save", "--key", "save", "--translation", "zh-CN=保存", "--json")
-	cliRunOK(t, work, "", "--root", root, "add", "Open", "--key", "open", "--translation", "zh-CN=打开", "--json")
+	cliRunOK(t, work, "", "--root", root, "add", "Save", "--key", "save", "--allow-legacy-key", "--translation", "zh-CN=保存", "--json")
+	cliRunOK(t, work, "", "--root", root, "add", "Open", "--key", "open", "--allow-legacy-key", "--translation", "zh-CN=打开", "--json")
 	manifestPath := filepath.Join(root, "backend", "i18n", "manifest.json")
 
 	res := cliRunOK(t, work, "", "--root", root, "set-source-locale", "zh-CN", "--dry-run", "--json")
@@ -93,7 +93,7 @@ func TestCLISetSourceLocaleRemoveEditMerge(t *testing.T) {
 func TestCLIAppleStringsGenerate(t *testing.T) {
 	root := libNewRoot(t)
 	work := t.TempDir()
-	cliRunOK(t, work, "", "--root", root, "add", "Camera access", "--key", "NSCameraUsageDescription", "--translation", "zh-CN=相机权限", "--json")
+	cliRunOK(t, work, "", "--root", root, "add", "Camera access", "--key", "NSCameraUsageDescription", "--allow-legacy-key", "--translation", "zh-CN=相机权限", "--json")
 	res := cliRunOK(t, work, "", "--root", root, "generate", "--language", "apple_strings",
 		"--out", "macapp/Resources", "--class", "InfoPlist", "--message-keys", "NSCameraUsageDescription", "--json")
 	var report struct {

@@ -40,7 +40,7 @@ generated outputs and the location index.
 
 ```bash
 ./bin/ain init --source-locale en-US
-./bin/ain add "Hello World" --translation zh-CN="你好世界"
+./bin/ain add "Hello World" --key common.hello_world --translation zh-CN="你好世界"
 ./bin/ain update
 ./bin/ain check
 ```
@@ -72,9 +72,9 @@ Raw binaries are named `ain-<goos>-<goarch>` (Windows raw binaries add `.exe`,
 for example `ain-windows-amd64.exe`), except `linux/arm` which keeps the
 historical name `ain-linux-armv7`; `freebsd/arm` is named `ain-freebsd-arm`.
 Archives use the same base name with `.tar.gz` (`.zip` for Windows) and
-contain the binary plus `LICENSE` and `README.md` (the GitHub Releases channel
-guide from `docs/install/github-releases.md`); `checksums.txt` covers every
-raw binary and archive.
+contain the binary plus `LICENSE`, `THIRD_PARTY_NOTICES.md`, and `README.md`
+(the GitHub Releases channel guide from `docs/install/github-releases.md`);
+`checksums.txt` covers every raw binary and archive.
 
 Pure-Go SQLite (`modernc.org/sqlite`) means `CGO_ENABLED=0` works for all 21
 release targets. Targets rejected by `modernc.org/sqlite` (including `aix`,
@@ -94,8 +94,12 @@ make npm-pack   # stage + pack into dist/npm/
 
 - Go 1.27+ (the `go.mod` version).
 - Dependencies: `github.com/FachengG/handyid v1.0.9`,
-  `github.com/mozillazg/go-unidecode v0.2.0`, `gopkg.in/yaml.v3 v3.0.1`, and
-  `modernc.org/sqlite v1.64.0`.
+  `github.com/mozillazg/go-unidecode v0.2.0`, `golang.org/x/sys v0.51.0`
+  (required only by the vendored esbuild parser files), `gopkg.in/yaml.v3 v3.0.1`, and
+  `modernc.org/sqlite v1.64.0`. The official esbuild v0.28.2 parser (MIT) is
+  vendored under `internal/thirdparty/esbuild` (not a `go.mod` dependency;
+  regeneration/verification script: `scripts/update_esbuild_parser.sh`, which
+  requires `perl`).
 - Windows builds compile, but Windows runtime behavior (including `watch`) is
   **not yet tested**; see
   [`../configuration.md#watch-platform-behavior`](../configuration.md#watch-platform-behavior).

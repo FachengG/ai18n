@@ -60,20 +60,30 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON or .
   Java/C#/Ruby/Kotlin/Swift)
 ```
 
-- **`internal/core/catalog.go`**: manifest/locale manager, deterministic tag codec, variable
+- **`internal/catalog/catalog.go`**: manifest/locale manager, deterministic tag codec, variable
   naming, validation, Go AST usage scanning.
-- **`internal/core/tools.go`**: strict JSON/YAML config (`backend/i18n` default layout),
-  CSV/TSV table round-trip, 13-target and runtime/template code generation.
-- **`internal/core/scan.go`**: hardcoded-copy scanner (errors vs warnings).
-- **`internal/core/frontend.go`**: frontend usage/unknown-reference scanner for `frontend_source_dirs`.
-- **`internal/core/backfill.go`**: deterministic automatic semantic-key backfill.
-- **`internal/core/comments.go`**: all-locale `Translations:` generated-comment formatting.
-- **`internal/core/order.go`**: deterministic SHA-256 shuffled output ordering.
-- **`internal/core/retag_hint.go`**: stale generated-variable retag candidate hints.
-- **`internal/core/doctor.go`**: read-only `ain doctor` diagnostics.
-- **`internal/core/ignore.go`**: shared gitignore-like ignore matcher.
-- **`internal/core/locations.go` / `internal/core/locations_db.go`**: incremental SQLite location index.
-- **`internal/core/watch.go`**: metadata-polling watcher.
+- **`internal/catalog/tools.go`**: CSV/TSV table round-trip and 23-target code generation
+  (14 language targets plus Apple strings and runtime/template targets).
+- **`internal/catalog/scan.go`**: hardcoded-copy scanner orchestration (errors vs warnings).
+- **`internal/scan/`**: parser-backed JS/TS/JSX/TSX/Vue engine: vendored esbuild parser
+  (`internal/thirdparty/esbuild/`, via `jsparse` adapter), Vue SFC splitter, rule registry
+  (`rules.go`), fixture corpora, and deterministic rule metadata.
+- **`internal/codegen/`**: codegen target registry and embedded runtime templates (`templates/*.tmpl`);
+  target metadata and templates live here while rendering stays in `internal/catalog`.
+- **`internal/naming/`**: lightweight tag codec, locale identifier and generated-variable naming
+  helpers shared with the WASM bridge.
+- **`internal/config/`**: strict project configuration model, validation and JSON/YAML load/save.
+- **`internal/index/`**: location-index types, SQLite query helpers and watch interval validation.
+- **`internal/doctor/`**: doctor report type and pure seed/version/target diagnostics helpers.
+- **`internal/catalog/frontend.go`**: frontend usage/unknown-reference scanner for `frontend_source_dirs`.
+- **`internal/catalog/backfill.go`**: deterministic automatic semantic-key backfill.
+- **`internal/catalog/comments.go`**: all-locale `Translations:` generated-comment formatting.
+- **`internal/catalog/order.go`**: deterministic SHA-256 shuffled output ordering.
+- **`internal/catalog/retag_hint.go`**: stale generated-variable retag candidate hints.
+- **`internal/catalog/doctor.go`**: read-only `ain doctor` diagnostics.
+- **`internal/catalog/ignore.go`**: shared gitignore-like ignore matcher.
+- **`internal/catalog/locations.go` / `internal/catalog/locations_db.go`**: incremental SQLite location index.
+- **`internal/catalog/watch.go`**: metadata-polling watcher.
 - **`cmd/ain`**: CLI; **`cmd/ai18n-wasm/` + `npm/`**: WebAssembly bridge and npm
   channel.
 - **`internal/localeid`**: built-in language-subtag → identifier-code table.
@@ -140,7 +150,8 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON or .
 ## Scanner and code generation
 
 - **Scanner:** `ain scan` reports raw `i18n.M("literal")` as an error and
-  heuristic hardcoded UI/error strings as warnings; supports `ai18n-ignore` /
+  rule-based hardcoded UI/error strings as warnings (parser-backed AST rules for
+  JS/TS/JSX/TSX/Vue; heuristic regex/lexer rules for Go/Python/Swift); supports `ai18n-ignore` /
   `ai18n-ignore-file`, shared ignore rules, and `--strict`. HTML/JSX inner text
   of `<code>`/`<pre>` is masked, Go files with the standard
   `// Code generated ... DO NOT EDIT.` header before the package clause are
@@ -148,9 +159,10 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON or .
   attributes are not reported.
 - **Codegen:** 14 language targets (`go`, `python`, `javascript`/`js`,
   `typescript`/`ts`, `react`, `vue`, `angular`, `rust`, `php`, `java`, `csharp`,
-  `ruby`, `kotlin`, `swift`) plus runtime/template targets (`go_runtime`,
-  `namespace_manifest`, `key_map`, `locale_json`, `locale_json_keyed`,
-  `vue_runtime`, `markdown`/`template`) generate native constants and
+  `ruby`, `kotlin`, `swift`) plus runtime/resource targets (`apple_strings`,
+  `go_runtime`, `namespace_manifest`, `key_map`, `locale_json`,
+  `locale_json_keyed`, `vue_runtime`, `markdown`/`template`) generate native
+  constants and
   runtime helpers (`MessageKey` for Go, `I18nProvider`/`useI18n` for React,
   `createI18n`/`createReactiveI18n`/`provideI18n`/`useI18n` for Vue,
   `@Injectable` `I18nService` for Angular, etc.). `message_namespace`/

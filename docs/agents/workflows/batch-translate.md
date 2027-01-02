@@ -1,5 +1,8 @@
 # Workflow: AI batch translation and missing-translation repair
 
+Follow [the i18n conventions](../../conventions.md) (one catalog, full-sentence
+messages, placeholders/plurals, no parallel native catalogs).
+
 1. See what is missing:
    ```bash
    ain missing

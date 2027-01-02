@@ -6,12 +6,28 @@ rules and workflows for **Claude Code**, **Cursor**, and **Codex** (or any agent
 that reads a Markdown rule file), plus the scanner/translation loops that keep
 agents inside the catalog instead of scattering hardcoded strings.
 
+Before using the loop, follow [`../conventions.md`](../conventions.md) and
+the practical [`../coding-i18n.md`](../coding-i18n.md) quick guide; offline from
+the CLI use `ain agent-read quickstart`, `ain agent-read coding-i18n`, or a
+per-stack standard such as `ain agent-read python-standard` (`ain agent-read --list --json` for all topics): catalog
+copy, canonical `t(...)`/runtime calls, and no locale branching or string
+concatenation. `ain scan` is best-effort for those canonical shapes; refactor
+exotic hardcoded-copy shapes to the conventions instead of teaching the
+scanner new special cases. Follow-up scanner rules include Vue executable
+`<pre>`/`<code>` expressions counting for key usage (copy remains skipped),
+subtree-scoped `v-for`/slot locals with outer-scope destructuring defaults,
+escaped template static segments, multi-declarator/static-template/escaped
+string `const` initializers, health/fitness and compound units (with
+`mL`/`dL`/`mmHg` filtered and `HR`/`Mi`/`ML` preserved), interpolation-only Vue
+template wrapper descent, and concatenated lowercase identifier fragment
+filtering.
+
 ## The core loop
 
 ```text
 # ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 agent edits code
-  ├─ needs new copy  -> ain add "Source" --translation xx-YY="..."
+  ├─ needs new copy  -> ain add "Source" --key domain.purpose --translation xx-YY="..."  (omitted --key auto-derives default.<source_slug>)
   ├─ changes copy    -> ain set <locale> --source "Source" --text "..."
   ├─ finds hardcoded -> ain scan          (errors + warnings, triage with ai18n-ignore)
   ├─ stale copy      -> ain check --json  (unused_tags/unused_keys -> ain remove --prune-unused --dry-run)
@@ -53,15 +69,28 @@ examples.
 | [`templates/AGENTS.md`](templates/AGENTS.md) | `CLAUDE.md` or `.claude/CLAUDE.md` (Claude Code) |
 | [`templates/cursor-ai18n.mdc`](templates/cursor-ai18n.mdc) | `.cursor/rules/ai18n.mdc` (Cursor rules, always applied) |
 
+The generic agent rules are embedded for offline agents:
+`ain agent-read agent-template` prints the `AGENTS.md` template (usable for any
+coding agent), and its repository path `docs/agents/templates/AGENTS.md`
+resolves through `ain agent-read` too. For example,
+`ain agent-read docs/agents/workflows/scan_hardcoded.md` works the same as
+`scan-hardcoded`. Only the generic `AGENTS.md` template is embedded; other
+agent-vendor rule files in this folder are repository-only. Use
+`ain agent-read agent-template` for offline generic guidance.
+
 Keep the rule file committed with your project (do not confuse it with this
 repository's own gitignored local `CLAUDE.md`/`AGENTS.md`).
 
 ## Claude Code guide
 
-1. Copy the rules into your project root. There is no template in the npm
-   package; use a repository checkout (or download the file from GitHub):
+1. Copy the rules into your project root. There is no template file in the npm
+   package; print it offline from the CLI or use a repository checkout /
+   download:
 
    ```bash
+   # Offline from the installed CLI (no repository checkout needed):
+   ain agent-read agent-template > CLAUDE.md
+
    # From an ai18n repository checkout (substitute its path):
    cp /path/to/ai18n/docs/agents/templates/AGENTS.md CLAUDE.md
 
@@ -79,8 +108,11 @@ repository's own gitignored local `CLAUDE.md`/`AGENTS.md`).
    ```markdown
    Add a message to the ai18n catalog and regenerate everything.
    Arguments: $ARGUMENTS (source text and optionally `--translation locale=text`).
-   Run: `ain add $ARGUMENTS`, then `ain update && ain check`.
-   Use the generated variable name in the calling code.
+   Always pass an explicit hierarchical dotted `--key` with at least two
+   lowercase snake_case segments (for example `default_language.yes`, never
+   bare `yes`; `common.save`), because bare keys are forbidden for new copy.
+   Run: `ain add $ARGUMENTS --key <domain>.<purpose>`, then
+   `ain update && ain check`. Use the generated variable name in the calling code.
    ```
 3. Ask Claude Code to run `ain scan` before finishing UI work, and
    `ain scan --strict` in CI-sensitive tasks. Use `ain locations --source
@@ -99,8 +131,11 @@ repository's own gitignored local `CLAUDE.md`/`AGENTS.md`).
    `.cursor/rules/ai18n.mdc` in your project (Project Rules, `alwaysApply: true`).
    Older Cursor setups can paste the same content into `.cursorrules`.
 2. In Cursor Agent mode, prompt for behavior changes explicitly:
-   "Add all new user-facing copy through `ain add` with translations for every
-   configured locale; do not hardcode strings; run `ain update`, `ain check`,
+   "Add all new user-facing copy through `ain add` with an explicit dotted
+   lowercase snake_case `--key` (`domain.feature.purpose`; `default_language.yes`,
+   never bare `yes`) and translations for every configured locale; do not
+   hardcode strings; invalid explicit keys are rejected by default
+   (`--allow-legacy-key` only for migration); run `ain update`, `ain check`,
    and `ain scan --strict` before finishing."
 3. Cursor's Agent can read the scan output and `ain locations` rows (with
    byte offsets) directly to fix hardcoded strings and update references, and
@@ -111,8 +146,9 @@ repository's own gitignored local `CLAUDE.md`/`AGENTS.md`).
 1. Copy [`templates/AGENTS.md`](templates/AGENTS.md) to `AGENTS.md` at your
    repository root. Codex reads `AGENTS.md` automatically for instructions.
 2. Give Codex concrete tasks:
-   - "Run `ain scan --json`, add each real user-facing warning with
-     `ain add` and translations, then `ain update && ain check`."
+   - "Read `ain agent-read quickstart`/`coding-i18n`; run `ain scan --json`,
+     add each real user-facing warning with `ain add --key <domain>.<purpose>`
+     and translations, then `ain update && ain check`."
    - "Translate all missing entries: `ain missing`, `ain export translations.csv`,
      fill the locale columns preserving tags/source/placeholders, then
      `ain import translations.csv && ain check`."
@@ -175,8 +211,8 @@ repository's own gitignored local `CLAUDE.md`/`AGENTS.md`).
   `(lang || 'en').toLocaleLowerCase() === 'zh'`; interpolated template branches
   report JavaScript guidance with derived `{placeholder}` tokens (simple
   identifiers reserve names, complex expressions use `value`/`value2` skipping
-  reserved names, duplicates share one placeholder, escapes are unescaped and
-  escaped-only `\${...}` text is literal copy; `ain add` +
+  reserved names, duplicates share one placeholder, escapes are decoded in finding text and
+  suggestions and escaped-only `\${...}` text is literal copy; `ain add` +
   `t("<tag-or-key>", { name: expr })`, interpolation-only templates are
   skipped), `${...}` interpolations are recursively scanned, and CSS
   declarations/CSS-like class tokens (including BEM `__`/`--` and
@@ -292,15 +328,19 @@ repository's own gitignored local `CLAUDE.md`/`AGENTS.md`).
   compacts slots and reports retag mappings. For one message,
   `ain remove <tag|key> --keep-slots` tombstones its slot (default `ain remove`
   compacts and reports retagged variables with a `--keep-slots` tip). Tombstones
-  make the manifest `schema_version: 2`; without tombstones it stays/normalizes
-  to `schema_version: 1`. Older ai18n binaries (before `1.2.0`) reject
-  `schema_version: 2` at the header with `unsupported manifest header`, so bump
-  `generated_version` and upgrade before editing with older binaries/pruning.
+  make the manifest `schema_version: 2` (or `3` when `identifier_slug` fields
+  are present); without newer fields it stays/normalizes to lower versions.
+  Older ai18n binaries reject schema versions they do not know at the header
+  with `unsupported manifest header`, so bump `generated_version` and upgrade
+  before editing with older binaries/pruning.
   `ain doctor` warns on non-zero unused counts with this workflow (excluding
   `usage: resource` and `apple_strings`-selected messages), warns when a
   tombstoned manifest's pinned `generated_version` base semver is older than
-  `1.2.0`, and compares `generated_version` by base semver so same-release
-  pseudo-versions do not trigger bump hints. It also warns when a runtime
+  `1.2.0` or a schema-3/`identifier_slug` manifest's is at or before `1.2.0`
+  (published `1.2.0` predates schema 3; compatibility warnings require a
+  fully valid manifest header), and compares `generated_version` by base semver
+  so same-release pseudo-versions do not trigger bump hints (schema-3
+  compatibility warnings still treat 1.2.0 dev pins conservatively as <=1.2.0). It also warns when a runtime
   codegen target (`go`, `go_runtime` (alias `go-runtime`), `python`, `javascript`/`js`,
   `typescript`/`ts`, `react`, `vue`, `vue_runtime` (alias `vue-runtime`), `angular`, `rust`, `php`,
   `java`, `csharp`/`cs`/`c#`, `ruby`/`rb`, `kotlin`/`kt`, `swift`, and built-in `go_output`) includes
@@ -358,7 +398,7 @@ than weakening the rule globally.
 # ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 You are working in an ai18n project.
 - Never hardcode user-facing text. Find it with `ain scan`.
-- Add new copy with `ain add "<primary text>" --translation <locale>="<text>" ...`.
+- Add new copy with `ain add "<primary text>" --key <domain>.<purpose> --translation <locale>="<text>" ...`; every key must be a dotted hierarchical lowercase snake_case path (`default_language.yes`, not bare `yes`). Invalid explicit keys and tag-targeted batch renames are rejected by default (`--allow-legacy-key` or config `strict_keys: false` is for legacy migration/compatibility); omitting `--key` auto-derives `default.<source_slug>`; existing legacy keys stay readable and `ain doctor`/`ain check --json` report `nonconforming_key_count`/`nonconforming_keys`. Batch JSON may be an inline argument or `-` stdin as well as a file.
 - Keep all locales complete; edit translations with `ain set` or
   `ain export`/`ain import` tables. Never hand-edit manifest.json, locale
   JSON, messages_gen.go, or generated interfaces.

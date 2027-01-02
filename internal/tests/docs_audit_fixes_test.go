@@ -20,8 +20,8 @@ func TestLocationsFingerprintInvalidatesOldSnakeCaseRows(t *testing.T) {
 		"--no-prompt", "--no-generate")
 	manifestPath := filepath.Join(root, "backend", "i18n", "manifest.json")
 	msg := cliManifestMessageFor(t, manifestPath, "Currency Market")
-	if msg.Key != "currency_market" {
-		t.Fatalf("auto-derived key = %q, want currency_market", msg.Key)
+	if msg.Key != "default.currency_market" {
+		t.Fatalf("auto-derived key = %q, want default.currency_market", msg.Key)
 	}
 	cliWriteFile(t, filepath.Join(root, "backend", "fields.go"), "package backend\n\nvar fieldName = \"currency_market\"\n")
 	cliRunOK(t, work, "", "--root", root, "update")

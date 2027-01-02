@@ -14,15 +14,15 @@
 # ai18n key="readme.other_validation" namespace="readme" scope="shared" description="README template phrase: readme.other_validation"
 "3rPj":
   en-US:
-    "Not yet validated on real projects — reports welcome."
+    "Not yet validated on real projects except a scratch-copy Swift 6 macOS/AppKit validation from a real project: generated `I18n.swift` compiled and locale switching, interpolation, `ain scan`, and `frontend_source_dirs` worked; reports welcome."
   zh-CN:
-    "尚未在真实项目上{{term.validation}}——欢迎提交报告。"
+    "尚未在真实项目上{{term.validation}}，仅有针对真实项目中 Swift 6 macOS/AppKit 应用的临时副本验证：生成的 `I18n.swift` 编译通过，语言切换、插值、`ain scan` 与 `frontend_source_dirs` 均正常工作；欢迎提交报告。"
   ja-JP:
-    "実プロジェクトでの{{term.validation}}は未実施 — 報告歓迎。"
+    "実プロジェクトでの{{term.validation}}は未実施（実プロジェクトの Swift 6 macOS/AppKit アプリの一時コピーでの検証のみ：生成した `I18n.swift` がコンパイル成功し、言語切替・補間・`ain scan`・`frontend_source_dirs` が動作）— 報告歓迎。"
   ko-KR:
-    "실제 프로젝트 {{term.validation}} 전 — 제보 환영."
+    "실제 프로젝트 {{term.validation}} 전(실제 프로젝트의 Swift 6 macOS/AppKit 앱 스크래치 복사본 검증만 수행: 생성된 `I18n.swift` 컴파일 성공, 언어 전환·보간·`ain scan`·`frontend_source_dirs` 동작) — 제보 환영."
   es-ES:
-    "Aún sin validar en proyectos reales; se agradecen informes."
+    "Aún sin validar en proyectos reales, salvo una validación en copia temporal de una app Swift 6 macOS/AppKit de un proyecto real: `I18n.swift` generado compiló y funcionaron el cambio de idioma, la interpolación, `ain scan` y `frontend_source_dirs`; se agradecen informes."
 
 # ai18n key="readme.feature_verifiable_title" namespace="readme" scope="shared" description="README template phrase: readme.feature_verifiable_title"
 "a5Tj":
@@ -521,15 +521,15 @@
 # ai18n key="readme.feature_codegen_title" namespace="readme" scope="shared" description="README template phrase: readme.feature_codegen_title"
 "aFe4":
   en-US:
-    "14 codegen targets"
+    "14 language targets + 9 runtime/resource targets"
   zh-CN:
-    "14 个代码生成目标"
+    "14 个语言目标 + 9 个运行时/资源目标"
   ja-JP:
-    "14 のコード生成ターゲット"
+    "14 の言語ターゲット + 9 のランタイム／リソースターゲット"
   ko-KR:
-    "14개 코드 생성 대상"
+    "14개 언어 대상 + 9개 런타임/리소스 대상"
   es-ES:
-    "14 destinos de generación"
+    "14 destinos de lenguaje + 9 destinos de runtime/recursos"
 
 # ai18n key="readme.table_examples" namespace="readme" scope="shared" description="README template phrase: readme.table_examples"
 "Pe3j":
@@ -664,15 +664,15 @@
 # ai18n key="readme.extra_scale_body" namespace="readme" scope="shared" description="README template phrase: readme.extra_scale_body"
 "PH7P":
   en-US:
-    "optional semantic key/context/namespace/scope metadata, atomic batch add, legacy JSON migrate, doctor diagnostics, and whitespace-exact sources."
+    "hierarchical dotted semantic keys (strictly enforced by `ain add` for new explicit keys and tag-targeted renames; `--allow-legacy-key`/`strict_keys: false` is for legacy migration; omitted `--key` auto-derives `default.<source_slug>`; legacy keys stay readable and `ain doctor`/`check --json` report `nonconforming_key_count`/`nonconforming_keys`), plus optional context/namespace/scope metadata, atomic batch add (file, inline JSON, or `-` stdin), legacy JSON migrate, doctor diagnostics, and whitespace-exact sources."
   zh-CN:
-    "可选语义 key/context/namespace/scope 元数据、原子批量添加、遗留 JSON migrate、doctor 诊断，以及精确保留空白的原文。"
+    "层级点分语义 key（`ain add` 对新的显式 key 和 tag 定向重命名严格校验；`--allow-legacy-key`/`strict_keys: false` 仅用于遗留迁移；省略 `--key` 自动派生 `default.<source_slug>`；既有旧 key 保持可读，并由 `ain doctor`/`check --json` 报告 `nonconforming_key_count`/`nonconforming_keys`），以及可选 context/namespace/scope 元数据、原子批量添加（文件、内联 JSON 或 `-` 标准输入）、遗留 JSON migrate、doctor 诊断和精确保留空白的原文。"
   ja-JP:
-    "任意の意味論的 key/context/namespace/scope メタデータ、アトミックな一括追加、レガシー JSON の migrate、doctor 診断、空白を正確に保つ原文。"
+    "階層的なドット区切りセマンティック key（`ain add` は新しい明示 key と tag 指定リネームを厳格に検証し、`--allow-legacy-key`/`strict_keys: false` はレガシー移行専用。`--key` 省略時は `default.<source_slug>` を自動生成し、既存の旧 key は読み取り可能なまま `ain doctor`/`check --json` が `nonconforming_key_count`/`nonconforming_keys` を報告）、任意の context/namespace/scope メタデータ、アトミックな一括追加（ファイル・インライン JSON・`-` 標準入力）、レガシー JSON の migrate、doctor 診断、空白を正確に保つ原文。"
   ko-KR:
-    "선택적 의미 키 key/context/namespace/scope 메타데이터, 원자적 배치 추가, 레거시 JSON migrate, doctor 진단, 공백을 그대로 보존하는 원문."
+    "계층형 점 표기 시맨틱 key(`ain add`는 새 명시적 key와 tag 대상 이름 변경을 엄격히 검증하며 `--allow-legacy-key`/`strict_keys: false`는 레거시 마이그레이션 전용; `--key` 생략 시 `default.<source_slug>` 자동 생성, 기존 레거시 key는 읽을 수 있고 `ain doctor`/`check --json`이 `nonconforming_key_count`/`nonconforming_keys` 보고), 선택적 context/namespace/scope 메타데이터, 원자적 배치 추가(파일·인라인 JSON·`-` 표준 입력), 레거시 JSON migrate, doctor 진단, 공백을 그대로 보존하는 원문."
   es-ES:
-    "metadatos semánticos opcionales key/context/namespace/scope, alta por lotes atómica, migrate de JSON heredado, diagnóstico doctor y textos originales con espacios exactos."
+    "claves semánticas jerárquicas con puntos (`ain add` valida estrictamente las nuevas claves explícitas y renombrados dirigidos por tag; `--allow-legacy-key`/`strict_keys: false` es solo para migración heredada; omitir `--key` genera `default.<source_slug>`; las claves heredadas siguen legibles y `ain doctor`/`check --json` informan `nonconforming_key_count`/`nonconforming_keys`), además de metadatos opcionales context/namespace/scope, alta por lotes atómica (archivo, JSON en línea o `-` por stdin), migrate de JSON heredado, diagnóstico doctor y textos originales con espacios exactos."
 
 # ai18n key="term.contact" namespace="glossary" scope="shared" description="README terminology: contact"
 "3re4":
@@ -729,15 +729,15 @@
 # ai18n key="readme.feature_codegen_body" namespace="readme" scope="shared" description="README template phrase: readme.feature_codegen_body"
 "aeyP":
   en-US:
-    "Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift — plus `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` outputs, CSV/TSV tables, and agent templates."
+    "Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift — plus `apple_strings`, `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` outputs, CSV/TSV tables, and agent templates."
   zh-CN:
-    "Go、Python、JavaScript、TypeScript、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin、Swift——另有 `go_runtime`、`vue_runtime`、`namespace_manifest`、`key_map`、`locale_json`/`locale_json_keyed`、`markdown`/`template` 输出，以及 CSV/TSV 表格和智能体模板。"
+    "Go、Python、JavaScript、TypeScript、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin、Swift——另有 `apple_strings`、`go_runtime`、`vue_runtime`、`namespace_manifest`、`key_map`、`locale_json`/`locale_json_keyed`、`markdown`/`template` 输出，以及 CSV/TSV 表格和智能体模板。"
   ja-JP:
-    "Go、Python、JavaScript、TypeScript、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin、Swift の 14 言語 — さらに `go_runtime`、`vue_runtime`、`namespace_manifest`、`key_map`、`locale_json`/`locale_json_keyed`、`markdown`/`template` 出力、CSV/TSV テーブル、エージェントテンプレート。"
+    "Go、Python、JavaScript、TypeScript、React、Vue、Angular、Rust、PHP、Java、C#、Ruby、Kotlin、Swift — さらに `apple_strings`、`go_runtime`、`vue_runtime`、`namespace_manifest`、`key_map`、`locale_json`/`locale_json_keyed`、`markdown`/`template` 出力、CSV/TSV テーブル、エージェントテンプレート。"
   ko-KR:
-    "Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift 14개 언어 — 그리고 `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` 출력, CSV/TSV 테이블, 에이전트 템플릿."
+    "Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift — 그리고 `apple_strings`, `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` 출력, CSV/TSV 테이블, 에이전트 템플릿."
   es-ES:
-    "Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift y además salidas `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template`, tablas CSV/TSV y plantillas para agentes."
+    "Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift y además `apple_strings`, `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template`, tablas CSV/TSV y plantillas para agentes."
 
 # ai18n key="readme.feature_verifiable_body" namespace="readme" scope="shared" description="README template phrase: readme.feature_verifiable_body"
 "Rry4":

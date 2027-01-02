@@ -156,10 +156,12 @@ limited and documented.
   `.ai18nignore`/`ai18nIgnore` files.
 - The hardcoded-copy scanner (`ain scan`) reads files under `scan_dirs`
   (respecting built-in skips, `ignore`, directory `.ai18nignore`/`ai18nIgnore`
-  files, and scanner-only `scan_ignore`) and applies regular-expression
-  heuristics. It is best-effort (false positives and false negatives are
-  expected) and is not a security boundary; `ain check` remains the
-  fail-closed catalog gate.
+  files, and scanner-only `scan_ignore`). JS/TS/JSX/TSX/Vue files are parsed
+  with the vendored official esbuild v0.28.2 parser (`internal/thirdparty/esbuild`)
+  and evaluated as parser-backed AST rules; Go, Python, and Swift use
+  lightweight regex/lexer heuristics. It is best-effort (false positives and
+  false negatives are expected) and is not a security boundary; `ain check`
+  remains the fail-closed catalog gate.
 - The SQLite location index (`locations_db`; default `locations.sqlite` next
   to the manifest, e.g. `backend/i18n/locations.sqlite` or
   `i18n/locations.sqlite`) is a derived local artifact maintained
@@ -180,9 +182,21 @@ limited and documented.
 ### Dependencies
 
 - Direct Go dependencies are `github.com/FachengG/handyid v1.0.9`,
-  `github.com/mozillazg/go-unidecode v0.2.0`, `gopkg.in/yaml.v3 v3.0.1`, and
-  `modernc.org/sqlite v1.64.0` (`go 1.27+` in `go.mod`); there are no runtime
-  services or plugins.
+  `github.com/mozillazg/go-unidecode v0.2.0`, `golang.org/x/sys v0.51.0`
+  (required only by the vendored esbuild parser files), `gopkg.in/yaml.v3
+  v3.0.1`, and `modernc.org/sqlite v1.64.0` (`go 1.27+` in `go.mod`); there
+  are no runtime services or plugins.
+- The repository vendors a subset of the official esbuild v0.28.2 Go parser
+  under `internal/thirdparty/esbuild` (MIT; see `LICENSE.md` and provenance in
+  `UPSTREAM.md`); it is not a `go.mod` module dependency. It is regenerated and
+  verified by `scripts/update_esbuild_parser.sh` (which uses `perl` when
+  regenerating) and is excluded from the WASM build via build tags.
+- License texts and notices for every third-party component compiled into the
+  CLI binaries or npm package (including handyid, go-unidecode, yaml.v3,
+  golang.org/x/sys, modernc.org/sqlite/libc/mathutil/memory and their
+  dependencies, the vendored esbuild parser, SQLite, and the Go runtime) are
+  collected in [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) and shipped
+  in GitHub Release archives and the npm package.
 - `ai18n` wraps handyid's deterministic identifier format; security properties
   and tradeoffs of that format (wrong-seed/cross-seed decoding, no integrity
   checksum in format v1, etc.) are documented in the handyid project. Treat

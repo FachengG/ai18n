@@ -35,18 +35,24 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON ま�
   Java/C#/Ruby/Kotlin/Swift)
 ```
 
-- **`internal/core/catalog.go`**：manifest／ロケール管理、決定的タグコーデック、変数命名、検証、Go AST 使用箇所スキャン。
-- **`internal/core/tools.go`**：厳格な JSON/YAML 設定（既定レイアウトは `backend/i18n`）、CSV/TSV テーブル往復、14 ターゲットとランタイム/テンプレートのコード生成。
-- **`internal/core/scan.go`**：ハードコード文言スキャナー（エラー／警告の階層化）。
-- **`internal/core/frontend.go`**：`frontend_source_dirs` のフロントエンド使用箇所／未知参照スキャナー。
-- **`internal/core/backfill.go`**：決定的な意味キー自動バックフィル。
-- **`internal/core/comments.go`**：全言語 `Translations:` 生成コメント整形。
-- **`internal/core/order.go`**：決定的 SHA-256 シャッフル出力順。
-- **`internal/core/retag_hint.go`**：古い生成変数の再タグ候補ヒント。
-- **`internal/core/doctor.go`**：読み取り専用の `ain doctor` 診断。
-- **`internal/core/ignore.go`**：gitignore 風の共有無視マッチャー。
-- **`internal/core/locations.go` / `internal/core/locations_db.go`**：増分 SQLite 位置インデックス。
-- **`internal/core/watch.go`**：メタデータポーリング watcher。
+- **`internal/catalog/catalog.go`**：manifest／ロケール管理、決定的タグコーデック、変数命名、検証、Go AST 使用箇所スキャン。
+- **`internal/catalog/tools.go`**：CSV/TSV テーブル往復、および 23 コード生成ターゲット（14 言語ターゲット + Apple strings とランタイム/テンプレート対象）。
+- **`internal/catalog/scan.go`**：ハードコード文言スキャナーのオーケストレーション（エラー／警告の階層化）。
+- **`internal/scan/`**：パーサー駆動の JS/TS/JSX/TSX/Vue エンジン（ベンダー同梱の esbuild パーサー、`internal/thirdparty/esbuild/`、`jsparse` アダプター経由、Vue SFC 分割、ルールレジストリ `rules.go`、フィクスチャコーパス、決定的なルールメタデータ）。
+- **`internal/codegen/`**：コード生成ターゲットレジストリと埋め込みランタイムテンプレート（`templates/*.tmpl`）。ターゲットメタデータとテンプレートはここにあり、レンダリングは `internal/catalog` に残ります。
+- **`internal/naming/`**：タグコーデック、ロケール識別子、生成変数命名の軽量ヘルパー（WASM ブリッジ共用）。
+- **`internal/config/`**：厳格なプロジェクト設定モデル、検証、JSON/YAML 読み書き。
+- **`internal/index/`**：位置インデックス型、SQLite クエリ補助、watch 間隔検証。
+- **`internal/doctor/`**：doctor レポート型とシード／バージョン／ターゲット診断ヘルパー。
+- **`internal/catalog/frontend.go`**：`frontend_source_dirs` のフロントエンド使用箇所／未知参照スキャナー。
+- **`internal/catalog/backfill.go`**：決定的な意味キー自動バックフィル。
+- **`internal/catalog/comments.go`**：全言語 `Translations:` 生成コメント整形。
+- **`internal/catalog/order.go`**：決定的 SHA-256 シャッフル出力順。
+- **`internal/catalog/retag_hint.go`**：古い生成変数の再タグ候補ヒント。
+- **`internal/catalog/doctor.go`**：読み取り専用の `ain doctor` 診断。
+- **`internal/catalog/ignore.go`**：gitignore 風の共有無視マッチャー。
+- **`internal/catalog/locations.go` / `internal/catalog/locations_db.go`**：増分 SQLite 位置インデックス。
+- **`internal/catalog/watch.go`**：メタデータポーリング watcher。
 - **`cmd/ain`**：CLI；**`cmd/ai18n-wasm/` + `npm/`**：WebAssembly ブリッジと npm チャネル.
 - **`internal/localeid`**：言語サブタグ → 識別子コードの内蔵テーブル。
 
@@ -66,8 +72,8 @@ config (.ai18n.json / YAML) → backend/i18n/manifest.json + locales/ (JSON ま�
 
 ## スキャナとコード生成
 
-- **スキャナ：** `ain scan` は生の `i18n.M("literal")` をエラー、ヒューリスティックに検出したハードコード UI／エラー文言を警告として報告します。`ai18n-ignore`／`ai18n-ignore-file`、共有無視ルール、`--strict` に対応します。HTML/JSX の `<code>`/`<pre>` 内部テキストはマスクし、`package` 節より前に標準の `// Code generated ... DO NOT EDIT.` ヘッダを持つ Go ファイルはスキップし、JSX/Vue テキストや文字列属性の日時プレースホルダートークンは報告しません。
-- **コード生成：** 14 の言語ターゲット（`go`、`python`、`javascript`/`js`、`typescript`/`ts`、`react`、`vue`、`angular`、`rust`、`php`、`java`、`csharp`、`ruby`、`kotlin`、`swift`）とランタイム/テンプレート対象（`go_runtime`、`namespace_manifest`、`key_map`、`locale_json`、`locale_json_keyed`、`vue_runtime`、`markdown`/`template`）がネイティブ定数とランタイムヘルパー（Go の `MessageKey`、React の `I18nProvider`/`useI18n`、Vue の `createI18n`/`provideI18n`/`useI18n`/`createReactiveI18n`、Angular の `@Injectable` `I18nService` など）を生成します。`message_namespace`/`message_scope`/`message_keys`/`message_keys_file` でフィルタでき、設定済みターゲットは `add`/`set`/`update`/`generate` で更新され、check で鮮度を検証します。生成メッセージコメントには全言語の `Translations:` リストが付き、`.i18n` メタデータコメントは既定で `compact`（メタデータを持つ全項目に 1 行、`duplicates` は `compact` の旧エイリアス）、カタログ由来の出力はロケール/ターゲット間で同一の決定的 SHA-256 シャッフル順を使用します。
+- **スキャナ：** `ain scan` は生の `i18n.M("literal")` をエラー、ルールベースで検出したハードコード UI／エラー文言を警告として報告します（JS/TS/JSX/TSX/Vue はパーサー駆動の AST ルール、Go/Python/Swift はヒューリスティックな正規表現／字句ルール）。`ai18n-ignore`／`ai18n-ignore-file`、共有無視ルール、`--strict` に対応します。HTML/JSX の `<code>`/`<pre>` 内部テキストはマスクし、`package` 節より前に標準の `// Code generated ... DO NOT EDIT.` ヘッダを持つ Go ファイルはスキップし、JSX/Vue テキストや文字列属性の日時プレースホルダートークンは報告しません。
+- **コード生成：** 14 の言語ターゲット（`go`、`python`、`javascript`/`js`、`typescript`/`ts`、`react`、`vue`、`angular`、`rust`、`php`、`java`、`csharp`、`ruby`、`kotlin`、`swift`）とランタイム/リソース対象（`apple_strings`、`go_runtime`、`namespace_manifest`、`key_map`、`locale_json`、`locale_json_keyed`、`vue_runtime`、`markdown`/`template`）がネイティブ定数とランタイムヘルパー（Go の `MessageKey`、React の `I18nProvider`/`useI18n`、Vue の `createI18n`/`provideI18n`/`useI18n`/`createReactiveI18n`、Angular の `@Injectable` `I18nService` など）を生成します。`message_namespace`/`message_scope`/`message_keys`/`message_keys_file` でフィルタでき、設定済みターゲットは `add`/`set`/`update`/`generate` で更新され、check で鮮度を検証します。生成メッセージコメントには全言語の `Translations:` リストが付き、`.i18n` メタデータコメントは既定で `compact`（メタデータを持つ全項目に 1 行、`duplicates` は `compact` の旧エイリアス）、カタログ由来の出力はロケール/ターゲット間で同一の決定的 SHA-256 シャッフル順を使用します。
 - **翻訳テーブル：** `export`/`import` による CSV/TSV の往復、原子的検証、タグとプレースホルダーの保持。表計算ソフトや AI エージェントのワークフローに利用できます。
 
 ## 意味論的メタデータ、一括移行、診断

@@ -121,7 +121,7 @@ Windows binaries are built and published, but Windows runtime behavior
 # ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 ain --help
 ain init --source-locale en-US
-ain add "Hello World" \
+ain add "Hello World" --key common.hello_world \
   --translation zh-CN="你好世界" \
   --translation ja-JP="こんにちは世界" \
   --translation fr-FR="Bonjour le monde"
@@ -130,9 +130,10 @@ ain check
 
 The launcher forwards arguments, stdio, and the CLI exit code, so every
 command works normally (`init`, `new-locale`, `add`, `set`, `search`, `update`,
-`check`, `generate`, `missing`, `doctor`, `migrate`, `convert`, `scan`,
-`locations`, `watch`, `status`, `export`, `import`, `completion`, `version`,
-`help`). Every subcommand except `completion` accepts `--json` (JSON on
+`check`, `generate`, `missing`, `doctor`, `migrate`, `convert`,
+`set-source-locale`, `remove`, `edit-source`, `merge`, `scan`, `locations`,
+`watch`, `status`, `export`, `import`, `agent-read`, `completion`, `version`, `help`).
+Every subcommand except `completion` accepts `--json` (JSON on
 stdout, diagnostics on stderr, never prompts); run `ain help --json` for
 machine-readable command metadata. Continuing the example above:
 
@@ -272,4 +273,4 @@ git clone https://github.com/FachengG/ai18n.git && cd ai18n && make build
 
 ## License
 
-MIT © Facheng Guo.
+MIT © Facheng Guo. The published npm package includes `LICENSE` and `THIRD_PARTY_NOTICES.md` with the license texts and notices for the bundled Go, WebAssembly, and third-party components.

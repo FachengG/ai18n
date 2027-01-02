@@ -159,6 +159,7 @@ func rootHelpCLIReport() helpCLIReport {
 			{Name: "merge", Summary: "Merge another catalog with the same seed, preserving tags where possible"},
 			{Name: "export", Summary: "Export a complete CSV/TSV translation table"},
 			{Name: "import", Summary: "Import a CSV/TSV translation table"},
+			{Name: "agent-read", Summary: "Print embedded offline i18n standards/reference docs for agents (alias: agent_read)"},
 			{Name: "completion", Summary: "Print shell completion for bash, zsh, fish or powershell"},
 			{Name: "version", Summary: "Print the version"},
 			{Name: "help", Summary: "Show help (optionally for one command)"},
@@ -176,10 +177,11 @@ func rootHelpCLIReport() helpCLIReport {
 func rootHelpExamples() []string {
 	return []string{
 		"ain init --source-locale en-US --locale-format i18n --locale-layout bundle",
-		"ain add \"Save changes\" --key save_changes --namespace common --json",
+		"ain add \"Save changes\" --key common.save_changes --namespace common --json",
 		"ain update --json",
 		"ain check --json",
 		"ain scan --strict --json",
+		"ain agent-read python-standard",
 		"ain help --json",
 		"ain version --json",
 	}
@@ -260,6 +262,8 @@ func run(args []string, stdinIsTerminal bool, stdin io.Reader, stdout, stderr io
 		return handleExport(g, cmdArgs, stdout, stderr)
 	case "import":
 		return handleImport(g, cmdArgs, stdout, stderr)
+	case "agent-read", "agent_read":
+		return handleAgentRead(g, cmdArgs, stdout, stderr)
 	case "completion":
 		return handleCompletion(g, cmdArgs, stdout, stderr)
 	case "version":

@@ -66,15 +66,15 @@ are `.tar.gz`, or `.zip` on Windows), with one historical exception:
 `linux/arm` and `freebsd/arm` are both built with `GOARM=7`; `freebsd/arm`
 keeps the name `ain-freebsd-arm` without a `v7` suffix.
 
-The archives contain `ain`/`ain.exe`, `LICENSE`, and `README.md` (this GitHub
-Releases channel guide, with absolute documentation links so it reads
-standalone).
+The archives contain `ain`/`ain.exe`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and
+`README.md` (this GitHub Releases channel guide, with absolute documentation
+links so it reads standalone).
 
 ## Quick CLI usage
 
 ```bash
 ain init --source-locale en-US
-ain add "Hello World" --translation zh-CN="你好世界"
+ain add "Hello World" --key common.hello_world --translation zh-CN="你好世界"
 ain update
 ain check
 ain export translations.csv

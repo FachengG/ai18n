@@ -35,7 +35,7 @@
 - **Verificable** — ain check falla cerrado; ain scan encuentra el texto hardcodeado restante.
 - **Revisable por humanos** — texto original, traducciones, interfaces generadas y líneas de uso visibles juntos en una revisión.
 - **Todos los idiomas por igual** — cualquier locale BCP-47, sin idioma destino por defecto; identificadores legibles Unicode/pinyin con sobrescritura locale_codes.
-- **14 destinos de generación** — Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift y además salidas `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template`, tablas CSV/TSV y plantillas para agentes.
+- **14 destinos de lenguaje + 9 destinos de runtime/recursos** — Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift y además `apple_strings`, `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template`, tablas CSV/TSV y plantillas para agentes.
 - **Encaja en flujos reales** — config YAML/JSON, índice SQLite incremental de ubicaciones, watch portátil por sondeo de metadatos, exclusiones estilo gitignore y un único CLI estático.
 
 Diseño y detalles técnicos: [`docs/design.md`](../design.md) ([English](../design.md) · [简体中文](../design.zh-CN.md) · [日本語](../design.ja.md) · [한국어](../design.ko.md) · [Español](../design.es.md)) · [`docs/technical.md`](../technical.md).
@@ -56,7 +56,7 @@ Linux y macOS están verificados; los binarios de Windows se publican, pero el c
 ```bash
 # ain es la abreviatura de ai18n para escribir el comando de forma rápida y sencilla.
 ain init --source-locale en-US
-ain add "Hello World" --translation zh-CN="你好世界"
+ain add "Hello World" --key common.hello_world --translation zh-CN="你好世界"
 ain check
 ain update      # actualizar ubicaciones, índice SQLite y archivos generados
 ain locations   # file:line exacto + desplazamientos de byte
@@ -67,7 +67,7 @@ ain export translations.csv   # opcional: ida y vuelta de tabla
 
 Consulta estas guías: [`docs/TUTORIAL.md`](../TUTORIAL.md) · [`docs/cli.md`](../cli.md) · [`docs/configuration.md`](../configuration.md) · [`docs/codegen.md`](../codegen.md)
 
-- **Preparado para escala y migración heredada** — metadatos semánticos opcionales key/context/namespace/scope, alta por lotes atómica, migrate de JSON heredado, diagnóstico doctor y textos originales con espacios exactos.
+- **Preparado para escala y migración heredada** — claves semánticas jerárquicas con puntos (`ain add` valida estrictamente las nuevas claves explícitas y renombrados dirigidos por tag; `--allow-legacy-key`/`strict_keys: false` es solo para migración heredada; omitir `--key` genera `default.<source_slug>`; las claves heredadas siguen legibles y `ain doctor`/`check --json` informan `nonconforming_key_count`/`nonconforming_keys`), además de metadatos opcionales context/namespace/scope, alta por lotes atómica (archivo, JSON en línea o `-` por stdin), migrate de JSON heredado, diagnóstico doctor y textos originales con espacios exactos.
 
 - **Runtimes generados listos para producción** — go_runtime con catálogo embebido y vistas filtradas por scope, runtime Swift autocontenido para apps macOS/AppKit (literales de código Swift y un destino `apple_strings` integrado para `Localizable.strings`/`InfoPlist.strings`), runtime Vue reactivo + I18nT, namespace_manifest, escaneo de uso frontend, orden de marcadores configurable y cabeceras de procedencia.
 
@@ -80,7 +80,7 @@ Solo marcamos una pila como validada en un proyecto real después de ejecutar ai
 | **Vue 3 + Go** | `vue`, `go` | [`examples/vue/`](../../examples/vue/README.md) (CI) | **En uso en producción por dos proyectos Vue 3 + Go**: migración completa del catálogo completada con eficiencia, con runtime/codegen Vue + Go y controles `ain check`/`scan`/`update` sobre catálogos reales. |
 | **React + Python** (adaptadores Flask / FastAPI / Django) | `react`, `python` | [`examples/react/`](../../examples/react/README.md) (CI) | Aún sin validar en un proyecto externo. |
 | **Angular + JavaScript/Node.js** | `angular`, `javascript`, `typescript` | [`examples/angular/`](../../examples/angular/README.md) (CI) | Aún sin validar en un proyecto externo. |
-| **Otras combinaciones compatibles** (backend Go + React/Vue/Angular; generación Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin/Swift + cualquier frontend compatible) | Los 23 destinos | Pruebas unitarias / de generación | Aún sin validar en proyectos reales; se agradecen informes. |
+| **Otras combinaciones compatibles** (backend Go + React/Vue/Angular; generación Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin/Swift + cualquier frontend compatible) | Los 23 destinos | Pruebas unitarias / de generación | Aún sin validar en proyectos reales, salvo una validación en copia temporal de una app Swift 6 macOS/AppKit de un proyecto real: `I18n.swift` generado compiló y funcionaron el cambio de idioma, la interpolación, `ain scan` y `frontend_source_dirs`; se agradecen informes. |
 
 La migración de catálogos heredados encaja bien con flujos asistidos por agentes de IA: el catálogo determinista, la validación y las comprobaciones fail-closed de ai18n hacen que la migración dirigida por agentes sea rápida y fiable. Vue 3 + Go se ha migrado de extremo a extremo con buena eficiencia (dos proyectos reales); otras combinaciones de pilas aún necesitan más datos de proyectos reales antes de marcarse como validadas.
 

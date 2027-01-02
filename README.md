@@ -35,7 +35,7 @@
 - **Verifiable** — fail-closed ain check; ain scan finds remaining hardcoded copy.
 - **Human-reviewable by design** — source, translations, generated interfaces, and usage lines visible together in one review.
 - **Any language, equally** — any BCP-47 locale, no default target language; readable Unicode/pinyin identifiers with locale_codes overrides.
-- **14 codegen targets** — Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift — plus `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` outputs, CSV/TSV tables, and agent templates.
+- **14 language targets + 9 runtime/resource targets** — Go, Python, JavaScript, TypeScript, React, Vue, Angular, Rust, PHP, Java, C#, Ruby, Kotlin, Swift — plus `apple_strings`, `go_runtime`, `vue_runtime`, `namespace_manifest`, `key_map`, `locale_json`/`locale_json_keyed`, `markdown`/`template` outputs, CSV/TSV tables, and agent templates.
 - **Fits real workflows** — YAML/JSON config, incremental SQLite location index, portable metadata-polling watch, gitignore-like ignores, single static CLI.
 
 Design and technical details: [`docs/design.md`](docs/design.md) ([English](docs/design.md) · [简体中文](docs/design.zh-CN.md) · [日本語](docs/design.ja.md) · [한국어](docs/design.ko.md) · [Español](docs/design.es.md)) · [`docs/technical.md`](docs/technical.md).
@@ -56,7 +56,7 @@ Linux and macOS are verified; Windows binaries are published but Windows runtime
 ```bash
 # ain is the abbreviated CLI name for ai18n, for convenient and fast input.
 ain init --source-locale en-US
-ain add "Hello World" --translation zh-CN="你好世界"
+ain add "Hello World" --key common.hello_world --translation zh-CN="你好世界"
 ain check
 ain update      # refresh locations, SQLite index, generated files
 ain locations   # exact file:line + byte offsets
@@ -67,7 +67,7 @@ ain export translations.csv   # optional table round-trip
 
 See these guides: [`docs/TUTORIAL.md`](docs/TUTORIAL.md) · [`docs/cli.md`](docs/cli.md) · [`docs/configuration.md`](docs/configuration.md) · [`docs/codegen.md`](docs/codegen.md)
 
-- **Built for scale and legacy migration** — optional semantic key/context/namespace/scope metadata, atomic batch add, legacy JSON migrate, doctor diagnostics, and whitespace-exact sources.
+- **Built for scale and legacy migration** — hierarchical dotted semantic keys (strictly enforced by `ain add` for new explicit keys and tag-targeted renames; `--allow-legacy-key`/`strict_keys: false` is for legacy migration; omitted `--key` auto-derives `default.<source_slug>`; legacy keys stay readable and `ain doctor`/`check --json` report `nonconforming_key_count`/`nonconforming_keys`), plus optional context/namespace/scope metadata, atomic batch add (file, inline JSON, or `-` stdin), legacy JSON migrate, doctor diagnostics, and whitespace-exact sources.
 
 - **Production-ready generated runtimes** — go_runtime with embedded catalog and scope-filtered views, self-contained Swift runtime for macOS/AppKit apps (Swift code literals plus a built-in `apple_strings` target for `Localizable.strings`/`InfoPlist.strings`), reactive Vue runtime + I18nT, namespace_manifest, frontend usage scanning, configurable placeholder order, and provenance headers.
 
@@ -80,7 +80,7 @@ We only mark a stack as real-world validated after actually running ai18n agains
 | **Vue 3 + Go** | `vue`, `go` | [`examples/vue/`](examples/vue/README.md) (CI) | **In production use by two Vue 3 + Go projects**: full catalog migration completed efficiently, with Vue + Go runtime/codegen and `ain check`/`scan`/`update` gates running on real catalogs. |
 | **React + Python** (Flask / FastAPI / Django adapters) | `react`, `python` | [`examples/react/`](examples/react/README.md) (CI) | Not yet validated on an external project. |
 | **Angular + JavaScript/Node.js** | `angular`, `javascript`, `typescript` | [`examples/angular/`](examples/angular/README.md) (CI) | Not yet validated on an external project. |
-| **Other supported combinations** (Go backend + React/Vue/Angular; Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin/Swift codegen + any supported frontend) | All 23 targets | Unit/codegen tests | Not yet validated on real projects — reports welcome. |
+| **Other supported combinations** (Go backend + React/Vue/Angular; Python/JS/TS/Rust/PHP/Java/C#/Ruby/Kotlin/Swift codegen + any supported frontend) | All 23 targets | Unit/codegen tests | Not yet validated on real projects except a scratch-copy Swift 6 macOS/AppKit validation from a real project: generated `I18n.swift` compiled and locale switching, interpolation, `ain scan`, and `frontend_source_dirs` worked; reports welcome. |
 
 Legacy catalog migration is well suited to AI-agent-assisted workflows: ai18n's deterministic catalog, validation, and fail-closed checks make agent-driven migration fast and reliable. Vue 3 + Go has been migrated end to end with good efficiency (two real projects); other stack combinations still need more real-world data points before being marked validated.
 
