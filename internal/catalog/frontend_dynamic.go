@@ -759,7 +759,7 @@ func frontendReturnTypeBodyOpen(toks []frontendTok, openMap map[int]int, colonId
 	for j := colonIdx + 1; j < n; {
 		tt := toks[j]
 		if j > colonIdx+1 && tt.line > toks[j-1].line && !frontendTokensContinueExpr(toks[j-1], tt) &&
-			!(tt.kind == frontendTokPunct && tt.text == "{") {
+			(tt.kind != frontendTokPunct || tt.text != "{") {
 			return 0, false
 		}
 		if tt.kind == frontendTokPunct {
@@ -957,7 +957,7 @@ func frontendMarkVariableAnnotationTypes(mark []bool, toks []frontendTok, openMa
 						break
 					}
 					if k > start && tt.line > toks[k-1].line && !frontendTokensContinueExpr(toks[k-1], tt) &&
-						!(tt.kind == frontendTokPunct && (tt.text == "{" || tt.text == "|" || tt.text == "&")) {
+						(tt.kind != frontendTokPunct || (tt.text != "{" && tt.text != "|" && tt.text != "&")) {
 						break
 					}
 					if c, ok := openMap[k]; ok {
@@ -1067,7 +1067,7 @@ func frontendTypeOnlyTokens(toks []frontendTok, openMap map[int]int) []bool {
 			for j < n {
 				tt := toks[j]
 				if j > k+1 && tt.line > toks[j-1].line && !frontendTokensContinueExpr(toks[j-1], tt) &&
-					!(tt.kind == frontendTokPunct && (tt.text == "{" || tt.text == "|" || tt.text == "&")) {
+					(tt.kind != frontendTokPunct || (tt.text != "{" && tt.text != "|" && tt.text != "&")) {
 					break
 				}
 				if tt.kind == frontendTokPunct && tt.text == ";" {
@@ -1957,7 +1957,7 @@ func (a *frontendDynamicAnalyzer) ensureDecls() {
 						}
 						if j > annStart && tt.line > toks[j-1].line {
 							prev := toks[j-1]
-							if !(prev.kind == frontendTokPunct && prev.text == "|") && !(tt.kind == frontendTokPunct && tt.text == "|") {
+							if (prev.kind != frontendTokPunct || prev.text != "|") && (tt.kind != frontendTokPunct || tt.text != "|") {
 								break
 							}
 						}

@@ -96,11 +96,11 @@ func (a *analyzer) literalClassifies(l litInfo, form string) bool {
 	case formTernary:
 		return text.LooksLikeUserText(check) && !text.LooksLikeCode(check) &&
 			!text.LooksLikeTechnicalLiteral(check) && !text.LooksLikeCSSStyling(check) &&
-			!(l.interpolated && text.LooksLikeInterpolatedCSSClassTemplate(l.value))
+			(!l.interpolated || !text.LooksLikeInterpolatedCSSClassTemplate(l.value))
 	case formBranch:
 		return text.LooksLikeUserText(check) && !text.LooksLikeCodeForBranchCopy(check) &&
 			!text.LooksLikeTechnicalLiteral(check) && !text.LooksLikeCSSStyling(check) &&
-			!(l.interpolated && text.LooksLikeInterpolatedCSSClassTemplate(l.value))
+			(!l.interpolated || !text.LooksLikeInterpolatedCSSClassTemplate(l.value))
 	case formMapBranch, formMapLocale:
 		if l.interpolated && text.LooksLikeInterpolatedCSSClassTemplate(l.value) {
 			return false

@@ -97,7 +97,7 @@ func TestFollowup16MixedTextTechnicalFragments(t *testing.T) {
 	}
 	if got := byLine[9]; len(got) != 2 || !containsAll(got, "Welcome", "!") {
 		// "!" is not copy-like; expect only Welcome.
-		if !(len(got) == 1 && got[0] == "Welcome") {
+		if len(got) != 1 || got[0] != "Welcome" {
 			t.Errorf("line 9 texts = %v, want [Welcome]", got)
 		}
 	}

@@ -1228,7 +1228,7 @@ func (a *frontendDynamicAnalyzer) frontendParsePlusChain(scan string, base, star
 		end = nextEnd
 	}
 	if next := frontendSkipPlusTrivia(scan, end, limit); next < limit && scan[next] == '?' &&
-		!(next+1 < limit && (scan[next+1] == '.' || scan[next+1] == '?')) {
+		(next+1 >= limit || (scan[next+1] != '.' && scan[next+1] != '?')) {
 		// `"prefix." + value ? "a" : "b"` is a conditional whose branches
 		// are the call result; the concatenation only builds the condition.
 		return frontendPlusParseResult{}
@@ -1296,7 +1296,7 @@ func frontendVueStartsWithBlockTag(text string) bool {
 		return false
 	}
 	c := s[i+1]
-	if !((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')) {
+	if (c < 'a' || c > 'z') && (c < 'A' || c > 'Z') {
 		return false
 	}
 	j := i + 2
