@@ -5,16 +5,15 @@ BUILD_LDFLAGS ?= -s -w -X main.Version=$(VERSION)
 DIST_DIR ?= dist
 DIST_JOBS ?= 4
 
-# Cross-compilation targets for standalone release binaries. These are all
-# targets for which cmd/ain compiles with CGO_ENABLED=0; platforms rejected by
-# modernc.org/sqlite (aix, dragonfly, mips*, ppc64, netbsd/386, netbsd/arm,
-# netbsd/arm64, openbsd/386, openbsd/arm, openbsd/ppc64, openbsd/riscv64,
-# plan9 and solaris) are intentionally excluded.
-# Asset naming: ain-<goos>-<goarch> (raw windows binary gets .exe), except
-# linux/arm which keeps the historical ain-linux-armv7 name. Both linux/arm
-# and freebsd/arm are built with GOARM=7; freebsd/arm is named
-# ain-freebsd-arm (no -armv7 suffix). Adjust npm/bin/ain.cjs when changing this.
-PLATFORMS ?= darwin/amd64 darwin/arm64 freebsd/386 freebsd/amd64 freebsd/arm freebsd/arm64 illumos/amd64 linux/386 linux/amd64 linux/arm linux/arm64 linux/loong64 linux/ppc64le linux/riscv64 linux/s390x netbsd/amd64 openbsd/amd64 openbsd/arm64 windows/386 windows/amd64 windows/arm64
+# Cross-compilation targets for standalone release binaries: modern 64-bit
+# targets for which cmd/ain compiles with CGO_ENABLED=0. Legacy 32-bit x86/ARM
+# targets (386, arm/armv7) and platforms rejected by modernc.org/sqlite (aix,
+# dragonfly, mips*, ppc64, netbsd/386, netbsd/arm, netbsd/arm64, openbsd/386,
+# openbsd/arm, openbsd/ppc64, openbsd/riscv64, plan9 and solaris) are
+# intentionally excluded.
+# Asset naming: ain-<goos>-<goarch> (raw windows binary gets .exe).
+# Adjust npm/bin/ain.cjs when changing this.
+PLATFORMS ?= darwin/amd64 darwin/arm64 freebsd/amd64 freebsd/arm64 illumos/amd64 linux/amd64 linux/arm64 linux/loong64 linux/ppc64le linux/riscv64 linux/s390x netbsd/amd64 openbsd/amd64 openbsd/arm64 windows/amd64 windows/arm64
 
 .PHONY: build install install-legacy test race vet fmt fmt-check lint release-matrix-check example-check example-matrix example-matrix-full example-matrix-upgrade example-backend-test wasm npm-test npm-pack dist dist-one clean help
 
@@ -116,8 +115,6 @@ npm-pack: wasm
 # target machine (CGO_ENABLED=0). For each target in PLATFORMS this produces:
 #   dist/ain-<goos>-<goarch>[.exe]        raw binary (used by the npm launcher)
 #   dist/ain-<goos>-<goarch>.tar.gz       archive (or .zip for windows)
-# The linux/arm pair is named ain-linux-armv7{.tar.gz} for compatibility;
-# freebsd/arm keeps ain-freebsd-arm* and both arm builds use GOARM=7.
 # Every ain-* artifact is hashed into dist/checksums.txt.
 dist:
 	@rm -rf "$(DIST_DIR)" && mkdir -p "$(DIST_DIR)"
@@ -136,19 +133,12 @@ dist-one:
 		os="$${platform%/*}"; \
 		arch="$${platform#*/}"; \
 		base="$(BINARY)-$${os}-$${arch}"; \
-		if [ "$$os/$$arch" = "linux/arm" ]; then base="$(BINARY)-linux-armv7"; fi; \
 		out="$${base}"; \
 		bin="$(BINARY)"; \
 		if [ "$$os" = "windows" ]; then out="$${out}.exe"; bin="$(BINARY).exe"; fi; \
-		if [ "$$arch" = "arm" ]; then \
-			CGO_ENABLED=0 GOOS="$$os" GOARCH="$$arch" GOARM=7 \
-				$(GO) build -trimpath -ldflags "$(BUILD_LDFLAGS)" \
-				-o "$(DIST_DIR)/$${out}" ./cmd/ain; \
-		else \
-			CGO_ENABLED=0 GOOS="$$os" GOARCH="$${arch}" \
-				$(GO) build -trimpath -ldflags "$(BUILD_LDFLAGS)" \
-				-o "$(DIST_DIR)/$${out}" ./cmd/ain; \
-		fi; \
+		CGO_ENABLED=0 GOOS="$$os" GOARCH="$${arch}" \
+			$(GO) build -trimpath -ldflags "$(BUILD_LDFLAGS)" \
+			-o "$(DIST_DIR)/$${out}" ./cmd/ain; \
 		pkg="$(DIST_DIR)/.pkg-$${base}"; \
 		rm -rf "$$pkg" && mkdir -p "$$pkg"; \
 		cp "$(DIST_DIR)/$${out}" "$$pkg/$${bin}"; \

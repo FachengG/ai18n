@@ -30,8 +30,6 @@ const PLATFORM_MAP = {
 // Node process.arch values -> Go GOARCH values.
 const ARCH_MAP = {
   x64: 'amd64',
-  ia32: '386',
-  arm: 'arm',
   arm64: 'arm64',
   loong64: 'loong64',
   ppc64: 'ppc64le',
@@ -41,14 +39,12 @@ const ARCH_MAP = {
 };
 
 // Must match PLATFORMS in the Makefile and the release workflow matrix.
-// Release asset naming is ain-<goos>-<goarch>[.exe], except linux/arm which
-// keeps the historical ain-linux-armv7 name (freebsd/arm is ain-freebsd-arm;
-// both arm builds use GOARM=7).
+// Release asset naming is ain-<goos>-<goarch>[.exe] for modern 64-bit targets.
 const SUPPORTED = {
-  linux: ['386', 'amd64', 'arm', 'arm64', 'loong64', 'ppc64le', 'riscv64', 's390x'],
+  linux: ['amd64', 'arm64', 'loong64', 'ppc64le', 'riscv64', 's390x'],
   darwin: ['amd64', 'arm64'],
-  windows: ['386', 'amd64', 'arm64'],
-  freebsd: ['386', 'amd64', 'arm', 'arm64'],
+  windows: ['amd64', 'arm64'],
+  freebsd: ['amd64', 'arm64'],
   illumos: ['amd64'],
   netbsd: ['amd64'],
   openbsd: ['amd64', 'arm64'],
@@ -76,9 +72,7 @@ function assetInfo(platform = process.platform, arch = process.arch) {
     unsupported(`unsupported platform/CPU "${platform}/${arch}"`);
   }
 
-  const base = goos === 'linux' && goarch === 'arm'
-    ? 'ain-linux-armv7'
-    : `ain-${goos}-${goarch}`;
+  const base = `ain-${goos}-${goarch}`;
   const filename = goos === 'windows' ? `${base}.exe` : base;
   return { filename, cacheKey: base };
 }

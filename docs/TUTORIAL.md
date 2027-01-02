@@ -25,8 +25,6 @@ run. Pick the asset for your platform:
 | --- | --- |
 | Linux x86-64 | `ain-linux-amd64` |
 | Linux ARM64 | `ain-linux-arm64` |
-| Linux ARMv7 | `ain-linux-armv7` |
-| Linux x86 (32-bit) | `ain-linux-386` |
 | Linux LoongArch64 | `ain-linux-loong64` |
 | Linux ppc64le | `ain-linux-ppc64le` |
 | Linux RISC-V 64 | `ain-linux-riscv64` |
@@ -35,23 +33,20 @@ run. Pick the asset for your platform:
 | macOS Apple Silicon | `ain-darwin-arm64` |
 | Windows x86-64 | `ain-windows-amd64.exe` |
 | Windows ARM64 | `ain-windows-arm64.exe` |
-| Windows x86 (32-bit) | `ain-windows-386.exe` |
 | FreeBSD x86-64 | `ain-freebsd-amd64` |
-| FreeBSD x86 (32-bit) | `ain-freebsd-386` |
 | FreeBSD ARM64 | `ain-freebsd-arm64` |
-| FreeBSD ARMv7 | `ain-freebsd-arm` |
 | illumos x86-64 | `ain-illumos-amd64` |
 | NetBSD x86-64 | `ain-netbsd-amd64` |
 | OpenBSD x86-64 | `ain-openbsd-amd64` |
 | OpenBSD ARM64 | `ain-openbsd-arm64` |
 
-These are the 21 targets built with `CGO_ENABLED=0`. Asset naming is
-`ain-<goos>-<goarch>` (raw Windows binaries add `.exe`), except `linux/arm`,
-which keeps the historical `ain-linux-armv7` name; `freebsd/arm` is
-`ain-freebsd-arm`. Both ARMv7 targets are built with `GOARM=7`. Each
-platform/CPU also has an archive containing `ain`/`ain.exe`, `LICENSE`, and
-`README.md`: for non-Windows targets it is the raw asset name plus `.tar.gz`
-(for example `ain-linux-armv7.tar.gz`), and for Windows the raw asset's `.exe`
+These are the 16 modern 64-bit targets built with `CGO_ENABLED=0`; legacy
+32-bit x86 and ARM targets are not published. Asset naming is
+`ain-<goos>-<goarch>` (raw Windows binaries add `.exe`). Each
+platform/CPU also has an archive containing `ain`/`ain.exe`, `LICENSE`,
+`THIRD_PARTY_NOTICES.md`, and `README.md`: for non-Windows targets it is the
+raw asset name plus `.tar.gz` (for example `ain-linux-amd64.tar.gz`), and for
+Windows the raw asset's `.exe`
 suffix is replaced by `.zip` (for example `ain-windows-amd64.exe` →
 `ain-windows-amd64.zip`). Raw binaries remain available for one-line `curl`,
 and `checksums.txt` covers every raw binary and archive.
@@ -66,8 +61,8 @@ ain version
 
 For other platforms, replace the asset name in the URL and filename using the
 table above. On Windows, save the downloaded `.exe` as `ain.exe` (for example
-from `ain-windows-amd64.exe`, `ain-windows-arm64.exe`, or
-`ain-windows-386.exe`). Other installation options:
+from `ain-windows-amd64.exe` or `ain-windows-arm64.exe`). Other installation
+options:
 
 ```bash
 # Go module proxy (Go 1.27+)
@@ -2075,8 +2070,6 @@ if [[ ! -x "$BIN" ]]; then
   case "$(uname -s)-$(uname -m)" in
     Linux-x86_64)   asset="ain-linux-amd64" ;;
     Linux-aarch64)  asset="ain-linux-arm64" ;;
-    Linux-armv7l|Linux-armv7) asset="ain-linux-armv7" ;;
-    Linux-i386|Linux-i686) asset="ain-linux-386" ;;
     Linux-loongarch64) asset="ain-linux-loong64" ;;
     Linux-ppc64le)  asset="ain-linux-ppc64le" ;;
     Linux-riscv64)  asset="ain-linux-riscv64" ;;
@@ -2085,8 +2078,6 @@ if [[ ! -x "$BIN" ]]; then
     Darwin-x86_64)  asset="ain-darwin-amd64" ;;
     FreeBSD-amd64)  asset="ain-freebsd-amd64" ;;
     FreeBSD-arm64)  asset="ain-freebsd-arm64" ;;
-    FreeBSD-i386)   asset="ain-freebsd-386" ;;
-    FreeBSD-arm|FreeBSD-armv7) asset="ain-freebsd-arm" ;;
     SunOS-i86pc|SunOS-x86_64) asset="ain-illumos-amd64" ;;
     NetBSD-amd64)   asset="ain-netbsd-amd64" ;;
     OpenBSD-amd64)  asset="ain-openbsd-amd64" ;;

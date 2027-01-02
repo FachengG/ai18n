@@ -27,13 +27,13 @@ The channel README bundled in the npm tarball is
 ## Requirements
 
 - Node.js 18 or newer (npm/npx).
-- For the CLI launcher: a supported platform/CPU (21 targets, matching the
-  release binaries):
-  - Linux (`linux`): `x64`, `arm64`, `arm` (ARMv7), `ia32`, `loong64`,
-    `ppc64`/`ppc64le`, `riscv64`, `s390x`
+- For the CLI launcher: a supported platform/CPU (16 modern 64-bit targets,
+  matching the release binaries):
+  - Linux (`linux`): `x64`, `arm64`, `loong64`, `ppc64`/`ppc64le`, `riscv64`,
+    `s390x`
   - macOS (`darwin`): `x64`, `arm64`
-  - Windows (`win32`): `x64`, `arm64`, `ia32`
-  - FreeBSD (`freebsd`): `x64`, `arm64`, `arm` (ARMv7), `ia32`
+  - Windows (`win32`): `x64`, `arm64`
+  - FreeBSD (`freebsd`): `x64`, `arm64`
   - illumos (Node reports `sunos`): `x64`
   - NetBSD (`netbsd`): `x64`
   - OpenBSD (`openbsd`): `x64`, `arm64`

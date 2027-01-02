@@ -56,31 +56,29 @@ CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
   -o ain-linux-amd64 ./cmd/ain
 ```
 
-`make dist` builds the full release matrix (21 `GOOS`/`GOARCH` targets) into
-`dist/`:
+`make dist` builds the full release matrix (16 modern 64-bit `GOOS`/`GOARCH`
+targets) into `dist/`:
 
-- `linux/amd64`, `linux/arm64`, `linux/arm` (`GOARM=7`),
-  `linux/386`, `linux/loong64`, `linux/ppc64le`, `linux/riscv64`,
-  `linux/s390x`
+- `linux/amd64`, `linux/arm64`, `linux/loong64`, `linux/ppc64le`,
+  `linux/riscv64`, `linux/s390x`
 - `darwin/amd64`, `darwin/arm64`
-- `windows/amd64`, `windows/arm64`, `windows/386`
-- `freebsd/amd64`, `freebsd/arm64`, `freebsd/arm` (`GOARM=7`),
-  `freebsd/386`
+- `windows/amd64`, `windows/arm64`
+- `freebsd/amd64`, `freebsd/arm64`
 - `illumos/amd64`, `netbsd/amd64`, `openbsd/amd64`, `openbsd/arm64`
 
 Raw binaries are named `ain-<goos>-<goarch>` (Windows raw binaries add `.exe`,
-for example `ain-windows-amd64.exe`), except `linux/arm` which keeps the
-historical name `ain-linux-armv7`; `freebsd/arm` is named `ain-freebsd-arm`.
-Archives use the same base name with `.tar.gz` (`.zip` for Windows) and
+for example `ain-windows-amd64.exe`). Archives use the same base name with
+`.tar.gz` (`.zip` for Windows) and
 contain the binary plus `LICENSE`, `THIRD_PARTY_NOTICES.md`, and `README.md`
 (the GitHub Releases channel guide from `docs/install/github-releases.md`);
 `checksums.txt` covers every raw binary and archive.
 
-Pure-Go SQLite (`modernc.org/sqlite`) means `CGO_ENABLED=0` works for all 21
-release targets. Targets rejected by `modernc.org/sqlite` (including `aix`,
-`dragonfly`, `mips*`, `ppc64`, `plan9`, `solaris`, `netbsd/386`,
-`netbsd/arm`, `netbsd/arm64`, `openbsd/386`, `openbsd/arm`, `openbsd/ppc64`,
-and `openbsd/riscv64`) are not in the release matrix.
+Pure-Go SQLite (`modernc.org/sqlite`) means `CGO_ENABLED=0` works for all 16
+release targets. Legacy 32-bit x86/ARM targets (`386`, `arm`/ARMv7) and targets
+rejected by `modernc.org/sqlite` (including `aix`, `dragonfly`, `mips*`,
+`ppc64`, `plan9`, `solaris`, `netbsd/386`, `netbsd/arm`, `netbsd/arm64`,
+`openbsd/386`, `openbsd/arm`, `openbsd/ppc64`, and `openbsd/riscv64`) are not
+in the release matrix.
 
 ## Build the JavaScript/TypeScript package locally
 

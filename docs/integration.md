@@ -1497,8 +1497,6 @@ if [[ ! -x "$BIN" ]]; then
   case "$(uname -s)-$(uname -m)" in
     Linux-x86_64)   asset="ain-linux-amd64" ;;
     Linux-aarch64)  asset="ain-linux-arm64" ;;
-    Linux-armv7l|Linux-armv7) asset="ain-linux-armv7" ;;
-    Linux-i386|Linux-i686) asset="ain-linux-386" ;;
     Linux-loongarch64) asset="ain-linux-loong64" ;;
     Linux-ppc64le)  asset="ain-linux-ppc64le" ;;
     Linux-riscv64)  asset="ain-linux-riscv64" ;;
@@ -1507,8 +1505,6 @@ if [[ ! -x "$BIN" ]]; then
     Darwin-x86_64)  asset="ain-darwin-amd64" ;;
     FreeBSD-amd64)  asset="ain-freebsd-amd64" ;;
     FreeBSD-arm64)  asset="ain-freebsd-arm64" ;;
-    FreeBSD-i386)   asset="ain-freebsd-386" ;;
-    FreeBSD-arm|FreeBSD-armv7) asset="ain-freebsd-arm" ;;
     SunOS-i86pc|SunOS-x86_64) asset="ain-illumos-amd64" ;;
     NetBSD-amd64)   asset="ain-netbsd-amd64" ;;
     OpenBSD-amd64)  asset="ain-openbsd-amd64" ;;

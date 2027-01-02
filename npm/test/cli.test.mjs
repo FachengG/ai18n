@@ -44,14 +44,10 @@ test("npm launcher maps every supported Go target to its release asset name", ()
   const cases = [
     ["darwin", "x64", "ain-darwin-amd64"],
     ["darwin", "arm64", "ain-darwin-arm64"],
-    ["freebsd", "ia32", "ain-freebsd-386"],
     ["freebsd", "x64", "ain-freebsd-amd64"],
-    ["freebsd", "arm", "ain-freebsd-arm"],
     ["freebsd", "arm64", "ain-freebsd-arm64"],
     ["sunos", "x64", "ain-illumos-amd64"],
-    ["linux", "ia32", "ain-linux-386"],
     ["linux", "x64", "ain-linux-amd64"],
-    ["linux", "arm", "ain-linux-armv7"],
     ["linux", "arm64", "ain-linux-arm64"],
     ["linux", "loong64", "ain-linux-loong64"],
     ["linux", "ppc64", "ain-linux-ppc64le"],
@@ -60,11 +56,10 @@ test("npm launcher maps every supported Go target to its release asset name", ()
     ["netbsd", "x64", "ain-netbsd-amd64"],
     ["openbsd", "x64", "ain-openbsd-amd64"],
     ["openbsd", "arm64", "ain-openbsd-arm64"],
-    ["win32", "ia32", "ain-windows-386.exe"],
     ["win32", "x64", "ain-windows-amd64.exe"],
     ["win32", "arm64", "ain-windows-arm64.exe"],
   ];
-  assert.equal(cases.length, 21);
+  assert.equal(cases.length, 16);
   for (const [platform, arch, filename] of cases) {
     const info = assetInfo(platform, arch);
     assert.equal(info.filename, filename, `${platform}/${arch}`);
@@ -78,6 +73,11 @@ test("npm launcher rejects unsupported targets and lists supported platforms", (
     ["linux", "mips"],
     ["win32", "arm"],
     ["sunos", "arm64"],
+    ["freebsd", "ia32"],
+    ["freebsd", "arm"],
+    ["linux", "ia32"],
+    ["linux", "arm"],
+    ["win32", "ia32"],
   ]) {
     assert.throws(
       () => assetInfo(platform, arch),
@@ -85,10 +85,12 @@ test("npm launcher rejects unsupported targets and lists supported platforms", (
         assert.match(err.message, /Supported platforms: /);
         const supported = err.message.split("Supported platforms: ")[1].split(".")[0];
         assert.match(supported, /linux\/amd64/);
-        assert.match(supported, /linux\/arm/);
+        assert.match(supported, /linux\/arm64/);
         assert.match(supported, /illumos\/amd64/);
         assert.match(supported, /openbsd\/arm64/);
-        assert.doesNotMatch(supported, /aix|mips|windows\/arm(,|$)/);
+        assert.doesNotMatch(supported, /aix|mips|386|armv7/);
+        assert.doesNotMatch(supported, /(?:^|, )\w+\/arm(?:,|$)/);
+        assert.doesNotMatch(supported, /windows\/arm(?:,|$)/);
         return true;
       },
       `${platform}/${arch}`,

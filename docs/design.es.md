@@ -195,8 +195,9 @@ Cada canal tiene una página propia en [`install/`](install/README.md) y un
 README de canal donde corresponde dentro del repositorio:
 
 - **GitHub Releases** ([guía](install/github-releases.md)): binarios estáticos
-  `CGO_ENABLED=0` para 21 plataformas (todos los objetivos `GOOS`/`GOARCH`
-  compatibles con SQLite en Go puro), archivos `.tar.gz`/`.zip` y
+  `CGO_ENABLED=0` para 16 plataformas modernas de 64 bits (se excluyen los
+  objetivos heredados de 32 bits x86/ARM; todos compatibles con SQLite en Go
+  puro), archivos `.tar.gz`/`.zip` y
   `checksums.txt`; los recursos de Windows se publican pero no se han probado en
   ejecución.
 - **go install** ([guía](install/go-install.md)): Go module proxy con Go 1.27+;

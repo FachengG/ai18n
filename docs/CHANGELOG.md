@@ -341,6 +341,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   uses a 23-target registry (`internal/codegen/registry.go`, canonical targets,
   aliases, and categories) with embedded templates and golden tests.
 
+### Removed
+
+- **Legacy 32-bit x86/ARM release targets:** dropped `freebsd/386`,
+  `freebsd/arm`, `linux/386`, `linux/arm` (ARMv7), and `windows/386` from
+  `make dist`, the CI/release workflows, npm launcher support, and docs. The
+  release matrix now covers 16 modern 64-bit targets (`darwin/amd64`,
+  `darwin/arm64`, `freebsd/amd64`, `freebsd/arm64`, `illumos/amd64`,
+  `linux/amd64`, `linux/arm64`, `linux/loong64`, `linux/ppc64le`,
+  `linux/riscv64`, `linux/s390x`, `netbsd/amd64`, `openbsd/amd64`,
+  `openbsd/arm64`, `windows/amd64`, `windows/arm64`) with 32 checksum
+  entries and uniform `ain-<goos>-<goarch>` asset naming (the historical
+  `ain-linux-armv7` alias and `GOARM=7` handling are removed). `npm` rejects
+  `ia32` and 32-bit `arm` as unsupported platforms.
+
 ## [1.2.0] - 2027-01-01
 
 ### Added

@@ -221,8 +221,9 @@ Each channel has a dedicated page under [`install/`](install/README.md) and a
 channel README where it lives in the repository:
 
 - **GitHub Releases** ([guide](install/github-releases.md)): static
-  `CGO_ENABLED=0` binaries for 21 platforms (all `GOOS`/`GOARCH` targets
-  supported by pure-Go SQLite) plus `.tar.gz`/`.zip` archives and
+  `CGO_ENABLED=0` binaries for 16 modern 64-bit platforms (legacy 32-bit
+  x86/ARM targets excluded; all supported by pure-Go SQLite) plus
+  `.tar.gz`/`.zip` archives and
   `checksums.txt`; Windows assets are published but not runtime-tested.
 - **go install** ([guide](install/go-install.md)): Go module proxy with Go
   1.27+; version is read from Go build info when no ldflag is set.

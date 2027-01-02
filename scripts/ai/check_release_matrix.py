@@ -6,8 +6,9 @@ Checks:
   is used, or release.yml delegates the build to `make dist`.
 - npm/bin/ain.cjs SUPPORTED map == PLATFORMS.
 - Every target maps to the expected release asset name via the npm launcher:
-  ain-<goos>-<goarch>[.exe], except linux/arm -> ain-linux-armv7 (GOARM=7).
-- Packaging uses GOARM=7 for arm targets, `.exe`/`.zip` for Windows, and
+  ain-<goos>-<goarch>[.exe].
+- Only modern 64-bit targets are published; legacy 32-bit x86/ARM targets
+  (`386`, `arm`) are rejected, packaging uses `.exe`/`.zip` for Windows, and
   covers raw binaries plus archives in checksums; archives bundle the GitHub
   Releases channel README and npm bundles npm/README.md.
 - Version lockstep: npm/package.json version == latest docs/CHANGELOG.md
@@ -43,10 +44,13 @@ def parse_makefile_platforms() -> set[str]:
     bad = [p for p in platforms if not re.fullmatch(r"[a-z0-9]+/[a-z0-9]+", p)]
     if bad:
         fail(f"Makefile: invalid PLATFORMS entries: {bad}")
-    if 'if [ "$$os/$$arch" = "linux/arm" ]; then base="$(BINARY)-linux-armv7"' not in text:
-        fail("Makefile: linux/arm -> ain-linux-armv7 naming rule missing")
-    if 'if [ "$$arch" = "arm" ]; then' not in text or "GOARM=7" not in text:
-        fail("Makefile: arm targets must set GOARM=7")
+    legacy = [p for p in platforms if p.split("/")[1] in ("386", "arm")]
+    if legacy:
+        fail(f"Makefile: legacy 32-bit targets are not allowed: {legacy}")
+    if 'base="$(BINARY)-$${os}-$${arch}"' not in text:
+        fail("Makefile: ain-<goos>-<goarch> asset naming rule missing")
+    if "GOARM=" in text:
+        fail("Makefile: legacy GOARM build configuration is not allowed")
     if 'if [ "$$os" = "windows" ]; then out="$${out}.exe"' not in text:
         fail("Makefile: windows .exe naming rule missing")
     if 'sha256sum $(BINARY)-*' not in text or 'shasum -a 256 $(BINARY)-*' not in text:
@@ -64,19 +68,13 @@ def parse_workflow_platforms() -> tuple[set[str], bool]:
     platforms = [f"{goos}/{goarch}" for goos, goarch in entries]
     if len(platforms) != len(set(platforms)):
         fail("release.yml: duplicate matrix entries")
-    for block in re.split(r"(?=\n\s+- goos: )", text):
-        m = re.search(r'- goos: ([a-z0-9]+)\n\s+goarch: "?([a-z0-9]+)"?', block)
-        if not m:
-            continue
-        goos, goarch = m.groups()
-        if goarch == "arm" and 'goarm: "7"' not in block:
-            fail(f"release.yml: {goos}/{goarch} must pin goarm: \"7\"")
-    if 'out="ain-linux-armv7"' not in text:
-        fail("release.yml: linux/arm -> ain-linux-armv7 naming rule missing")
+    legacy = [p for p in platforms if p.split("/")[1] in ("386", "arm")]
+    if legacy:
+        fail(f"release.yml: legacy 32-bit targets are not allowed: {legacy}")
     if 'out="${out}.exe"' not in text:
         fail("release.yml: windows .exe naming rule missing")
-    if 'export GOARM="${GOARM:-7}"' not in text:
-        fail("release.yml: arm builds must default GOARM=7")
+    if "GOARM" in text:
+        fail("release.yml: legacy GOARM build configuration is not allowed")
     if "sha256sum ain-* > checksums.txt" not in text:
         fail("release.yml: checksums must cover released ain-* artifacts")
     return set(platforms), False
@@ -118,7 +116,7 @@ def check_npm_asset_names(targets: set[str], platform_map: dict[str, str], arch_
         node_platform = sorted(reverse_goos[goos])[0]
         node_arch = sorted(reverse_goarch[goarch])[0]
         cases.append([node_platform, node_arch])
-        base = "ain-linux-armv7" if target == "linux/arm" else f"ain-{goos}-{goarch}"
+        base = f"ain-{goos}-{goarch}"
         filename = f"{base}.exe" if goos == "windows" else base
         expected[f"{node_platform}/{node_arch}"] = json.dumps(
             {"filename": filename, "cacheKey": base}

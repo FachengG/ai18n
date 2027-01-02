@@ -35,13 +35,12 @@ Other channels: [GitHub Releases](https://github.com/FachengG/ai18n/blob/main/do
 ### Requirements
 
 - Node.js 18+ (npm/npx) for the CLI launcher and WebAssembly API.
-- A supported platform/CPU for the CLI launcher (21 targets, matching the
-  release binaries):
-  - Linux (`linux`): x64, arm64, arm (ARMv7), ia32, loong64, ppc64/ppc64le,
-    riscv64, s390x
+- A supported platform/CPU for the CLI launcher (16 modern 64-bit targets,
+  matching the release binaries):
+  - Linux (`linux`): x64, arm64, loong64, ppc64/ppc64le, riscv64, s390x
   - macOS (`darwin`): x64, arm64
-  - Windows (`win32`): x64, arm64, ia32
-  - FreeBSD (`freebsd`): x64, arm64, arm (ARMv7), ia32
+  - Windows (`win32`): x64, arm64
+  - FreeBSD (`freebsd`): x64, arm64
   - illumos (Node reports `sunos`): x64
   - NetBSD (`netbsd`): x64
   - OpenBSD (`openbsd`): x64, arm64
@@ -87,19 +86,18 @@ On first run the launcher resolves the release binary for
 
 | Node platform (`process.platform`) | Node CPU (`process.arch`) | Binary asset |
 | --- | --- | --- |
-| Linux (`linux`) | x64, arm64, arm, ia32, loong64, ppc64/ppc64le, riscv64, s390x | `ain-linux-amd64`, `ain-linux-arm64`, `ain-linux-armv7`, `ain-linux-386`, `ain-linux-loong64`, `ain-linux-ppc64le`, `ain-linux-riscv64`, `ain-linux-s390x` |
+| Linux (`linux`) | x64, arm64, loong64, ppc64/ppc64le, riscv64, s390x | `ain-linux-amd64`, `ain-linux-arm64`, `ain-linux-loong64`, `ain-linux-ppc64le`, `ain-linux-riscv64`, `ain-linux-s390x` |
 | macOS (`darwin`) | x64, arm64 | `ain-darwin-amd64`, `ain-darwin-arm64` |
-| Windows (`win32`) | x64, arm64, ia32 | `ain-windows-amd64.exe`, `ain-windows-arm64.exe`, `ain-windows-386.exe` |
-| FreeBSD (`freebsd`) | x64, arm64, arm, ia32 | `ain-freebsd-amd64`, `ain-freebsd-arm64`, `ain-freebsd-arm`, `ain-freebsd-386` |
+| Windows (`win32`) | x64, arm64 | `ain-windows-amd64.exe`, `ain-windows-arm64.exe` |
+| FreeBSD (`freebsd`) | x64, arm64 | `ain-freebsd-amd64`, `ain-freebsd-arm64` |
 | illumos (`sunos`) | x64 | `ain-illumos-amd64` |
 | NetBSD (`netbsd`) | x64 | `ain-netbsd-amd64` |
 | OpenBSD (`openbsd`) | x64, arm64 | `ain-openbsd-amd64`, `ain-openbsd-arm64` |
 
-Node `arm` maps to the ARMv7 builds (`ain-linux-armv7`, `ain-freebsd-arm`; both
-are built with `GOARM=7`), Node `ppc64`/`ppc64le` maps to `ain-linux-ppc64le`,
-and Node `ia32` maps to the 32-bit (`386`) assets. Node `win32` on 32-bit ARM
-(`arm`) is not supported. On illumos, Node reports `process.platform` as
-`sunos` and CPU `x64`; only `illumos/amd64` is published.
+Node `ppc64`/`ppc64le` maps to `ain-linux-ppc64le`. Legacy 32-bit x86 and ARM
+targets (`ia32`/`386` and `arm`/ARMv7) are not published or supported. On
+illumos, Node reports `process.platform` as `sunos` and CPU `x64`; only
+`illumos/amd64` is published.
 
 It downloads `checksums.txt` and the binary from the matching GitHub release
 (`v<package version>`), verifies SHA-256, caches the binary under

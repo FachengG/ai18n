@@ -197,7 +197,7 @@ internal/cli           命令表驱动（name/flags/run/json），保留现有 J
 | P2 规则移植与双跑 | 新引擎实现 ternary/branch/map/容器/通用 JSX/alert/toast 规则；（当时计划）配置开关 `scan_engine: ast|legacy` + 内部环境变量双跑对比；差异逐条收敛；默认切到 ast。**最终未加入 `scan_engine` 配置或 `AI18N_SCAN_ENGINE` 环境变量，也不提供公开的新旧引擎切换。** | 语料全绿；真实项目/examples 新旧结果逐条一致（或有记录的改进）；CI 启用 ast | 4–6 天 |
 | P3 删除旧 JS 扫描 | 删除 `scan_js_lang_*.go`（-8.1k 行；已完成）与 `scan.go` 中 JS 正则路径；更新扫描规则文档（最终以 `internal/scan/rules.go` 注册表为准） | 代码净减 ~5k 行；无行为回退 | 1–2 天 |
 | P4 代码生成引擎化 | Target 注册表 + templates 抽离 + golden 测试；23 个目标输出逐字节一致 | golden 全绿；`make example-check`/`example-matrix` 通过 | 4–6 天 |
-| P5 包结构收尾与 WASM | 完成 `catalog/config/index/doctor/cli` 拆分；WASM 桥只链轻量子集；重测 21 平台 `make dist` 与 npm/wasm | 包边界无循环；WASM 体积回落；发布矩阵脚本通过 | 3–5 天 |
+| P5 包结构收尾与 WASM | 完成 `catalog/config/index/doctor/cli` 拆分；WASM 桥只链轻量子集；重测发布平台矩阵 `make dist` 与 npm/wasm | 包边界无循环；WASM 体积回落；发布矩阵脚本通过 | 3–5 天 |
 | P6 Swift/Python 适配 | Swift 掩码升级为 token 流规则（沿用同一 Rule 接口）；Python 规则归位；补文档边界说明 | 现有 Swift 语料全绿 | 2–4 天 |
 
 说明：以上人日为主观估算，用于排序而非承诺；P1–P2 是核心风险段，若 P1 适配层遇到 esbuild 语义问题，

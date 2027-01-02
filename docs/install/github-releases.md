@@ -9,8 +9,8 @@ Releases are published at
 `/releases/latest/download/` so they always resolve to the latest release.
 On macOS, direct `curl` download is the recommended installation path (no
 package manager required): use `ain-darwin-arm64` for Apple Silicon / ARM64
-and `ain-darwin-amd64` for Intel. The release assets cover all 21 targets that
-`cmd/ain` compiles with `CGO_ENABLED=0` (listed below).
+and `ain-darwin-amd64` for Intel. The release assets cover all 16 modern 64-bit
+targets that `cmd/ain` compiles with `CGO_ENABLED=0` (listed below).
 
 ## Install (Linux / macOS / BSD)
 
@@ -40,8 +40,6 @@ Replace the asset name for your platform:
 | --- | --- | --- |
 | Linux x86-64 | `ain-linux-amd64` | `ain-linux-amd64.tar.gz` |
 | Linux ARM64 | `ain-linux-arm64` | `ain-linux-arm64.tar.gz` |
-| Linux ARMv7 | `ain-linux-armv7` | `ain-linux-armv7.tar.gz` |
-| Linux x86 (32-bit) | `ain-linux-386` | `ain-linux-386.tar.gz` |
 | Linux LoongArch64 | `ain-linux-loong64` | `ain-linux-loong64.tar.gz` |
 | Linux ppc64le | `ain-linux-ppc64le` | `ain-linux-ppc64le.tar.gz` |
 | Linux RISC-V 64 | `ain-linux-riscv64` | `ain-linux-riscv64.tar.gz` |
@@ -50,21 +48,16 @@ Replace the asset name for your platform:
 | macOS Apple Silicon | `ain-darwin-arm64` | `ain-darwin-arm64.tar.gz` |
 | Windows x86-64 | `ain-windows-amd64.exe` | `ain-windows-amd64.zip` |
 | Windows ARM64 | `ain-windows-arm64.exe` | `ain-windows-arm64.zip` |
-| Windows x86 (32-bit) | `ain-windows-386.exe` | `ain-windows-386.zip` |
 | FreeBSD x86-64 | `ain-freebsd-amd64` | `ain-freebsd-amd64.tar.gz` |
-| FreeBSD x86 (32-bit) | `ain-freebsd-386` | `ain-freebsd-386.tar.gz` |
 | FreeBSD ARM64 | `ain-freebsd-arm64` | `ain-freebsd-arm64.tar.gz` |
-| FreeBSD ARMv7 | `ain-freebsd-arm` | `ain-freebsd-arm.tar.gz` |
 | illumos x86-64 | `ain-illumos-amd64` | `ain-illumos-amd64.tar.gz` |
 | NetBSD x86-64 | `ain-netbsd-amd64` | `ain-netbsd-amd64.tar.gz` |
 | OpenBSD x86-64 | `ain-openbsd-amd64` | `ain-openbsd-amd64.tar.gz` |
 | OpenBSD ARM64 | `ain-openbsd-arm64` | `ain-openbsd-arm64.tar.gz` |
 
 Asset naming is `ain-<goos>-<goarch>` (raw Windows binaries add `.exe`; archives
-are `.tar.gz`, or `.zip` on Windows), with one historical exception:
-`linux/arm` is named `ain-linux-armv7` (`ain-linux-armv7.tar.gz`).
-`linux/arm` and `freebsd/arm` are both built with `GOARM=7`; `freebsd/arm`
-keeps the name `ain-freebsd-arm` without a `v7` suffix.
+are `.tar.gz`, or `.zip` on Windows). Legacy 32-bit x86 and ARM targets
+(`386`/`armv7`) are not published.
 
 The archives contain `ain`/`ain.exe`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and
 `README.md` (this GitHub Releases channel guide, with absolute documentation
@@ -93,12 +86,12 @@ sha256sum -c checksums.txt --ignore-missing
 ```
 
 On macOS use `shasum -a 256 -c checksums.txt --ignore-missing`. `checksums.txt`
-covers every raw binary and archive for all 21 targets.
+covers every raw binary and archive for all 16 targets.
 
 ## Windows (published, not yet tested)
 
-Download the matching raw asset (`ain-windows-amd64.exe`,
-`ain-windows-arm64.exe`, or `ain-windows-386.exe`), rename it to `ain.exe`,
+Download the matching raw asset (`ain-windows-amd64.exe` or
+`ain-windows-arm64.exe`), rename it to `ain.exe`,
 and add its directory to `PATH`. Windows binaries are built and
 published, but Windows runtime behavior (including `watch`) is **not yet
 tested** by the maintainers. For WSL2, prefer running the Linux binary and keep

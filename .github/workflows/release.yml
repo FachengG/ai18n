@@ -66,8 +66,8 @@ jobs:
         run: |
           test -s dist/checksums.txt
           count="$(wc -l < dist/checksums.txt | tr -d ' ')"
-          test "$count" -eq 42
-          for name in ain-linux-amd64 ain-linux-armv7 ain-darwin-arm64 ain-windows-amd64.exe ain-windows-amd64.zip ain-freebsd-arm.tar.gz ain-illumos-amd64; do
+          test "$count" -eq 32
+          for name in ain-linux-amd64 ain-linux-arm64 ain-darwin-arm64 ain-windows-amd64.exe ain-windows-amd64.zip ain-freebsd-arm64.tar.gz ain-illumos-amd64; do
             test -s "dist/$name"
           done
           (cd dist && sha256sum -c checksums.txt >/dev/null)

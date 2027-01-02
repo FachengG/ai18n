@@ -1688,15 +1688,14 @@ also includes runnable examples and `--version` is accepted before the command.
 
 ### Release and packaging architecture
 
-Release builds are static (`CGO_ENABLED=0`) cross-compiled binaries for all 21
-`GOOS`/`GOARCH` targets that `cmd/ain` compiles with pure-Go SQLite:
+Release builds are static (`CGO_ENABLED=0`) cross-compiled binaries for 16
+modern 64-bit `GOOS`/`GOARCH` targets that `cmd/ain` compiles with pure-Go
+SQLite (legacy 32-bit x86/ARM targets are not published):
 
 | Platform | Raw binary asset | Archive |
 | --- | --- | --- |
 | Linux x86-64 | `ain-linux-amd64` | `ain-linux-amd64.tar.gz` |
 | Linux ARM64 | `ain-linux-arm64` | `ain-linux-arm64.tar.gz` |
-| Linux ARMv7 | `ain-linux-armv7` | `ain-linux-armv7.tar.gz` |
-| Linux x86 (32-bit) | `ain-linux-386` | `ain-linux-386.tar.gz` |
 | Linux LoongArch64 | `ain-linux-loong64` | `ain-linux-loong64.tar.gz` |
 | Linux ppc64le | `ain-linux-ppc64le` | `ain-linux-ppc64le.tar.gz` |
 | Linux RISC-V 64 | `ain-linux-riscv64` | `ain-linux-riscv64.tar.gz` |
@@ -1705,23 +1704,18 @@ Release builds are static (`CGO_ENABLED=0`) cross-compiled binaries for all 21
 | macOS Apple Silicon | `ain-darwin-arm64` | `ain-darwin-arm64.tar.gz` |
 | Windows x86-64 | `ain-windows-amd64.exe` | `ain-windows-amd64.zip` |
 | Windows ARM64 | `ain-windows-arm64.exe` | `ain-windows-arm64.zip` |
-| Windows x86 (32-bit) | `ain-windows-386.exe` | `ain-windows-386.zip` |
 | FreeBSD x86-64 | `ain-freebsd-amd64` | `ain-freebsd-amd64.tar.gz` |
-| FreeBSD x86 (32-bit) | `ain-freebsd-386` | `ain-freebsd-386.tar.gz` |
 | FreeBSD ARM64 | `ain-freebsd-arm64` | `ain-freebsd-arm64.tar.gz` |
-| FreeBSD ARMv7 | `ain-freebsd-arm` | `ain-freebsd-arm.tar.gz` |
 | illumos x86-64 | `ain-illumos-amd64` | `ain-illumos-amd64.tar.gz` |
 | NetBSD x86-64 | `ain-netbsd-amd64` | `ain-netbsd-amd64.tar.gz` |
 | OpenBSD x86-64 | `ain-openbsd-amd64` | `ain-openbsd-amd64.tar.gz` |
 | OpenBSD ARM64 | `ain-openbsd-arm64` | `ain-openbsd-arm64.tar.gz` |
 
 Assets are named `ain-<goos>-<goarch>` (raw Windows binaries add `.exe`;
-archives use `.tar.gz`, or `.zip` on Windows), except `linux/arm`, which keeps
-the historical `ain-linux-armv7` name; `freebsd/arm` is named
-`ain-freebsd-arm`. Both ARMv7 targets are built with `GOARM=7`.
+archives use `.tar.gz`, or `.zip` on Windows).
 
 Each raw binary is directly executable on its platform. Each archive contains
-`ain`/`ain.exe`, `LICENSE`, and `README.md`. `checksums.txt` covers all raw
+`ain`/`ain.exe`, `LICENSE`, `THIRD_PARTY_NOTICES.md`, and `README.md`. `checksums.txt` covers all raw
 binaries and archives. Assets are uploaded to GitHub Releases by the release
 workflow on `v*` tags; version is injected with
 `-ldflags "-X main.Version=<version>"`. Version lockstep is enforced before
@@ -1742,8 +1736,8 @@ as too similar to the existing `a-i18n` package; the installed command is
 
 - `npm/bin/ain.cjs`: a launcher for the `ain` binary. On first run it maps
   `process.platform`/`process.arch` to the matching raw release asset for all
-  21 targets (Node `sunos` maps to `illumos`, `win32` to `windows`, and
-  `linux`/`freebsd` Node `arm` maps to the ARMv7 assets),
+  16 targets (Node `sunos` maps to `illumos`, `win32` to `windows`, and Node
+  `ppc64`/`ppc64le` maps to `linux/ppc64le`),
   downloads `checksums.txt` and the binary from the release tagged with the
   package version, verifies SHA-256, caches the binary under
   `~/.cache/ai18n` (`$XDG_CACHE_HOME/ai18n` when set;
@@ -1780,7 +1774,7 @@ go install github.com/FachengG/ai18n/cmd/ain@latest
 # Cross-compile for any Go-supported OS/arch
 CGO_ENABLED=0 GOOS=<os> GOARCH=<arch> go build -trimpath -o ain ./cmd/ain
 
-# Build the full 21-target release matrix plus archives and checksums locally
+# Build the full 16-target release matrix plus archives and checksums locally
 make dist
 
 # Build the WebAssembly core and npm package locally
@@ -1790,25 +1784,25 @@ make npm-pack
 ```
 
 `make dist` cross-builds the full release matrix (`linux/amd64`,
-`linux/arm64`, `linux/arm` with `GOARM=7` → `ain-linux-armv7`, `linux/386`,
-`linux/loong64`, `linux/ppc64le`, `linux/riscv64`, `linux/s390x`,
-`darwin/amd64`, `darwin/arm64`, `windows/amd64`, `windows/arm64`,
-`windows/386`, `freebsd/amd64`, `freebsd/arm64`, `freebsd/arm` with
-`GOARM=7` → `ain-freebsd-arm`, `freebsd/386`, `illumos/amd64`,
+`linux/arm64`, `linux/loong64`, `linux/ppc64le`, `linux/riscv64`,
+`linux/s390x`, `darwin/amd64`, `darwin/arm64`, `windows/amd64`,
+`windows/arm64`, `freebsd/amd64`, `freebsd/arm64`, `illumos/amd64`,
 `netbsd/amd64`, `openbsd/amd64`, `openbsd/arm64`), packages `.tar.gz`
-archives (`.zip` for Windows) with `LICENSE` and `README.md`, and writes
-`checksums.txt` into `dist/`. The matrix is exactly the set of targets that
-compile with `CGO_ENABLED=0`; `modernc.org/sqlite` (pure-Go SQLite, no CGO)
-excludes platforms it rejects, including `aix`, `dragonfly`, `mips*`,
-`ppc64`, `plan9`, `solaris`, `netbsd/386`, `netbsd/arm`, `netbsd/arm64`,
-`openbsd/386`, `openbsd/arm`, `openbsd/ppc64`, and `openbsd/riscv64`.
+archives (`.zip` for Windows) with `LICENSE`, `THIRD_PARTY_NOTICES.md`, and
+`README.md`, and writes `checksums.txt` into `dist/`. The matrix covers modern
+64-bit targets that compile with `CGO_ENABLED=0`; legacy 32-bit x86/ARM
+targets (`386`, `arm`/ARMv7) are excluded, and `modernc.org/sqlite` (pure-Go
+SQLite, no CGO) excludes platforms it rejects, including `aix`, `dragonfly`,
+`mips*`, `ppc64`, `plan9`, `solaris`, `netbsd/386`, `netbsd/arm`,
+`netbsd/arm64`, `openbsd/386`, `openbsd/arm`, `openbsd/ppc64`, and
+`openbsd/riscv64`.
 Both workflows use consolidated single jobs: `.github/workflows/ci.yml` runs
 gofmt, golangci-lint, `go vet`, `go test -race -cover`, a build,
 `make release-matrix-check`, `make example-check`, `make example-matrix`,
 `make example-matrix-upgrade`, `make npm-test`, `make npm-pack`,
 `make dist`, and checksum/artifact verification; `.github/workflows/release.yml`
 validates the version, runs the same lint/test/example/npm checks,
-cross-builds all 21 targets into `dist/`, verifies the 42 artifact checksums,
+cross-builds all 16 targets into `dist/`, verifies the 32 artifact checksums,
 publishes the GitHub Release, and publishes the staged npm package.
 
 Dependencies are `github.com/FachengG/handyid v1.0.9`,
