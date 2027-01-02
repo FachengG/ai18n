@@ -385,7 +385,7 @@ func decodeStrictJSON(raw []byte, dst any) error {
 
 func addBatchInputIsInline(input string) bool {
 	trimmed := strings.TrimSpace(input)
-	if trimmed == "-" || !(strings.HasPrefix(trimmed, "[") || strings.HasPrefix(trimmed, "{")) {
+	if trimmed == "-" || (!strings.HasPrefix(trimmed, "[") && !strings.HasPrefix(trimmed, "{")) {
 		return false
 	}
 	// Existing paths (for example "[batch].json") are read as files; only

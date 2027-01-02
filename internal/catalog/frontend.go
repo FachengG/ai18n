@@ -618,7 +618,6 @@ func frontendLiteralValueAt(text string, pos int) (string, int, bool) {
 				i += 2
 				continue
 			}
-			i++
 			break
 		}
 		if text[i] == quote {
@@ -695,7 +694,7 @@ func frontendLineCommentIndex(line string) int {
 		}
 		if c == '/' && i+1 < len(line) && line[i+1] == '*' {
 			end := i + 2
-			for end+1 < len(line) && !(line[end] == '*' && line[end+1] == '/') {
+			for end+1 < len(line) && (line[end] != '*' || line[end+1] != '/') {
 				end++
 			}
 			if end+1 < len(line) {
@@ -727,7 +726,7 @@ func frontendSkipPlusTriviaBackward(scan string, i int) int {
 		}
 		// Skip a block comment ending at i (`*/`).
 		end := i - 2
-		for end > 0 && !(scan[end-1] == '/' && scan[end] == '*') {
+		for end > 0 && (scan[end-1] != '/' || scan[end] != '*') {
 			end--
 		}
 		if end <= 0 {

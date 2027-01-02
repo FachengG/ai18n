@@ -712,13 +712,14 @@ func buildAgentStandardDocument(spec agentStandardSpec) (AgentDocument, error) {
 	b.WriteString(checklist + "\n\n")
 	b.WriteString("## Agent CLI workflow\n\n")
 	b.WriteString("1. Inspect project config/status first: `ain status --json` and `ain doctor --json`; if no project exists, `ain init --source-locale en-US` (then add targets/config).\n")
-	if spec.Topic == "resource-standard" {
+	switch spec.Topic {
+	case "resource-standard":
 		b.WriteString("2. Add copy consumed by resource/data targets to the catalog with an explicit dotted key and owning scope (resource-only entries use `--usage resource`); generated locale/key-map/template/Apple resource files are outputs, never hand-edited sources:\n")
 		b.WriteString("   `ain add \"Save changes\" --key common.save_changes --scope frontend --namespace common --usage resource --description \"...\"` (omit `--usage resource` when regular UI/API call sites also use the message; add `--translation zh-CN=...` when reviewed).\n")
-	} else if spec.Topic == "swift-standard" {
+	case "swift-standard":
 		b.WriteString("2. Add Swift/Apple UI copy (and Info.plist/.lproj resource copy, using `--strings-key` for Info.plist entries) to the catalog, never as source literals:\n")
 		b.WriteString("   `ain add \"Save changes\" --key common.save_changes --scope frontend --namespace common --description \"...\"` (add `--translation zh-CN=...` when reviewed).\n")
-	} else {
+	default:
 		b.WriteString("2. Add " + agentConfigSentence(scope) + " to the catalog, never as source literals:\n")
 		b.WriteString("   `ain add \"Save changes\" --key common.save_changes --scope " + exampleScope + " --namespace common --description \"...\"` (add `--translation zh-CN=...` when reviewed).\n")
 	}

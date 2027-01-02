@@ -713,9 +713,8 @@ func (m *Manager) EditMessage(sel MessageSelector, opts EditMessageOptions) (Edi
 	}
 	oldDoc := doc
 	oldDoc.Messages = append([]ManifestMessage(nil), doc.Messages...)
-	msg := doc.Messages[index]
 	ensureAutoIdentifierSlug(&doc.Messages[index], m.KeyMaxLength)
-	msg = doc.Messages[index]
+	msg := doc.Messages[index]
 	report := EditSourceReport{
 		Tag: msg.Tag, Key: msg.Key, OldSource: msg.Source, NewSource: msg.Source,
 		OldStringsKey: msg.StringsKey, NewStringsKey: msg.StringsKey,

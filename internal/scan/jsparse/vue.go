@@ -769,9 +769,10 @@ func regexFollowsBlockBrace(text string, pos int) bool {
 			j--
 			continue
 		}
-		if c == '}' {
+		switch c {
+		case '}':
 			depth++
-		} else if c == '{' {
+		case '{':
 			depth--
 			if depth == 0 {
 				return regexBraceOpensBlock(text, j)
@@ -924,13 +925,6 @@ func findTemplateBodyEnd(text string, from int) (bodyEnd, closeEnd int) {
 		i = tagEnd
 	}
 	return -1, -1
-}
-
-// skipVueMustache returns the offset just after the "}}" closing the
-// interpolation that starts with "{{" at pos, or pos+2 when unterminated.
-func skipVueMustache(text string, pos int) int {
-	end, _ := scanVueMustache(text, pos)
-	return end
 }
 
 // scanVueMustache scans a {{ ... }} interpolation and reports whether a

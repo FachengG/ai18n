@@ -655,9 +655,10 @@ func regexFollowsBlockBraceText(source string, pos int) bool {
 			j--
 			continue
 		}
-		if c == '}' {
+		switch c {
+		case '}':
 			depth++
-		} else if c == '{' {
+		case '{':
 			depth--
 			if depth == 0 {
 				return regexBraceOpensBlockText(source, j)
